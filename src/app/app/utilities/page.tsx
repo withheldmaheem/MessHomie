@@ -1,3 +1,4 @@
+import { formatPaisa } from "@/lib/finance";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
@@ -6,7 +7,7 @@ import { RevealWifiPassword } from "./reveal-wifi-password";
 
 function taka(value: string | number | bigint | null) {
   if (value === null) return "Not set";
-  return (Number(BigInt(value)) / 100).toLocaleString("en-BD", { style: "currency", currency: "BDT" });
+  return formatPaisa(BigInt(value));
 }
 export default async function UtilitiesPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
   const mess = await getCurrentMess();
