@@ -13,7 +13,7 @@ create policy notice_acknowledgements_member_read on public.notice_acknowledgeme
 create policy notice_acknowledgements_self_insert on public.notice_acknowledgements
   for insert to authenticated with check (
     user_id=auth.uid() and public.is_mess_member(mess_id)
-    and exists(select 1 from public.notices n where n.id=notice_id and n.mess_id=mess_id)
+    and exists(select 1 from public.notices n where n.id=notice_acknowledgements.notice_id and n.mess_id=notice_acknowledgements.mess_id)
   );
 revoke update,delete on public.notice_acknowledgements from anon,authenticated;
 grant select,insert on public.notice_acknowledgements to authenticated;
