@@ -53,7 +53,7 @@ begin
   select appointee_user_id into v_next_first from public.manager_appointments where mess_id=p_mess_id and month_start=(p_month_start+interval '1 month')::date and appointed_role='first_manager';
   select appointee_user_id into v_next_second from public.manager_appointments where mess_id=p_mess_id and month_start=(p_month_start+interval '1 month')::date and appointed_role='second_manager';
 
-  select coalesce(sum(a.opening_balance_paisa+coalesce((select sum(l.amount_paisa) from public.ledger_entries l where l.account_id=a.id and l.mess_id=p_mess_id),0)),0)
+  select coalesce(sum(a.opening_balance_paisa+coalesce((select sum(l.amount_paisa) from public.ledger_entries l where l.account_id=a.id and l.mess_id=p_mess_id and l.period_month<=p_month_start),0)),0)
     into v_common from public.mess_accounts a where a.mess_id=p_mess_id and not a.is_reserve;
   select coalesce(sum(a.opening_balance_paisa+coalesce((select sum(l.amount_paisa) from public.ledger_entries l where l.account_id=a.id and l.mess_id=p_mess_id),0)),0)
     into v_reserve from public.mess_accounts a where a.mess_id=p_mess_id and a.is_reserve;
@@ -81,7 +81,7 @@ create or replace function public.accept_monthly_manager_handover(p_report_id uu
 returns uuid language plpgsql security definer set search_path=public,auth as $fn$
 declare v public.manager_handover_reports%rowtype; v_role public.mess_role;
 begin
-  if auth.uid() is null then raise exception 'Authentication required' using errcode='42501'; end if;
+  if auth.uid() is null or not public.is_mess_member((select mess_id from public.manager_handover_reports where id=p_report_id)) then raise exception 'Active mess membership required' using errcode='42501'; end if;
   select * into v from public.manager_handover_reports where id=p_report_id for update;
   if not found then raise exception 'Handover report not found'; end if;
   if v.status<>'pending' then raise exception 'Handover already accepted'; end if;
