@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
-import { saveMeal } from "./actions";
+import { saveMeal,submitGuestMeal,requestMealCorrection,reviewMealCorrection } from "./actions";
 import { redirect } from "next/navigation";
 
 function dhakaToday() {
@@ -8,30 +8,52 @@ function dhakaToday() {
   const value = (key: string) => parts.find((part)=>part.type===key)?.value ?? "";
   return `${value("year")}-${value("month")}-${value("day")}`;
 }
-export default async function MealsPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
+export default async function MealsPage({ searchParams }: { searchParams: Promise<{ saved?: string; guestSaved?:string; correctionSaved?:string; reviewed?:string; error?: string }> }) {
   const mess = await getCurrentMess();
   if (!mess) redirect("/app/setup");
   const supabase = await createClient();
   const today = dhakaToday();
-  const { data: entries, error } = await supabase.from("meal_entries")
-    .select("id,user_id,slot,units_milli,note,profiles(display_name)")
-    .eq("mess_id",mess.id).eq("meal_date",today).order("slot");
+  const [{data:entries,error},{data:guests},{data:corrections},{data:{user}}] = await Promise.all([
+    supabase.from("meal_entries").select("id,user_id,slot,units_milli,note,profiles(display_name)").eq("mess_id",mess.id).eq("meal_date",today).order("slot"),
+    supabase.from("guest_meals").select("id,guest_name,guest_count,slot,units_per_guest_milli,note").eq("mess_id",mess.id).eq("meal_date",today).order("created_at"),
+    supabase.from("meal_correction_requests").select("id,meal_entry_id,requested_by,requested_units_milli,reason,status,created_at").eq("mess_id",mess.id).eq("status","pending").order("created_at"),
+    supabase.auth.getUser()
+  ]);
   if (error) throw new Error("Unable to load meal entries");
   const params = await searchParams;
   const slots = ["breakfast","lunch","dinner"] as const;
+  const isManager=["owner","first_manager","second_manager"].includes(mess.role);
   return <div className="page-stack">
-    <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · ASIA/DHAKA</span><h1>Meals</h1><p className="muted">Record meal participation in integer milli-units.</p></div><span className="module-icon large">◷</span></div>
+    <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · ASIA/DHAKA</span><h1>Meals</h1><p className="muted">Pattern-ready meal planning with database-enforced cutoffs and correction approval.</p></div><span className="module-icon large">◷</span></div>
     {params.saved && <p className="notice-success" role="status">Meal entry saved.</p>}
-    {params.error && <p className="notice-error" role="alert">Could not save the meal entry. Check the values and try again.</p>}
-    <section className="content-panel"><div className="panel-heading"><div><h2>Record your meal</h2><p>1,000 units = one standard meal.</p></div></div><form action={saveMeal} className="data-form">
+    {params.guestSaved && <p className="notice-success" role="status">Guest meal recorded.</p>}
+    {params.correctionSaved && <p className="notice-success" role="status">Correction request submitted for review.</p>}
+    {params.reviewed && <p className="notice-success" role="status">Correction request reviewed.</p>}
+    {params.error && <p className="notice-error" role="alert">Could not complete the meal action. The cutoff may have passed or the request may be invalid.</p>}
+    <section className="content-panel"><div className="panel-heading"><div><h2>Record your meal</h2><p>1,000 units = one standard meal. Cutoff is enforced by PostgreSQL.</p></div></div><form action={saveMeal} className="data-form">
       <label>Date<input type="date" name="meal_date" defaultValue={today} required/></label>
       <label>Meal<select name="slot" defaultValue="lunch">{slots.map((slot)=><option key={slot} value={slot}>{slot[0].toUpperCase()+slot.slice(1)}</option>)}</select></label>
       <label>Meal units<select name="units" defaultValue="1000"><option value="0">OFF · 0</option><option value="500">Half · 500</option><option value="1000">Regular · 1,000</option><option value="1500">1.5 · 1,500</option><option value="2000">Double · 2,000</option></select></label>
       <label className="form-wide">Note (optional)<input name="note" maxLength={200} placeholder="Add a short note"/></label>
       <button className="primary-button" type="submit">Save meal <span>→</span></button>
     </form></section>
-    <section className="content-panel"><div className="panel-heading"><div><h2>Today’s meal register</h2><p>{today} · {entries?.length ?? 0} entries</p></div></div>
-      {entries?.length ? <div className="data-table"><div className="table-head"><span>Member</span><span>Meal</span><span>Units</span></div>{entries.map((entry)=>{const profile=Array.isArray(entry.profiles)?entry.profiles[0]:entry.profiles;return <div className="table-row" key={entry.id}><b>{profile?.display_name || "Member"}</b><span>{entry.slot}</span><strong>{entry.units_milli.toLocaleString("en-BD")}</strong></div>;})}</div> : <p className="empty-copy">No meal entries recorded for today yet.</p>}
+    <section className="content-panel"><div className="panel-heading"><div><h2>Register a guest meal</h2><p>Guest portions are tracked separately from member meals.</p></div></div>
+      <form action={submitGuestMeal} className="data-form">
+        <label>Guest name<input name="guest_name" required maxLength={100}/></label>
+        <label>Guest count<input name="guest_count" type="number" min="1" max="20" defaultValue="1" required/></label>
+        <label>Date<input type="date" name="meal_date" defaultValue={today} required/></label>
+        <label>Meal<select name="slot" defaultValue="lunch">{slots.map(slot=><option key={slot} value={slot}>{slot}</option>)}</select></label>
+        <label>Units per guest<select name="units" defaultValue="1000"><option value="500">Half · 500</option><option value="1000">Regular · 1,000</option><option value="1500">1.5 · 1,500</option><option value="2000">Double · 2,000</option></select></label>
+        <label>Note<input name="note" maxLength={200}/></label>
+        <button className="primary-button" type="submit">Record guest meal</button>
+      </form>
+      {(guests??[]).length>0&&<div className="data-table"><div className="table-head"><span>Guest</span><span>Meal</span><span>Portions</span></div>{guests!.map(g=><div className="table-row" key={g.id}><b>{g.guest_name} × {g.guest_count}</b><span>{g.slot}</span><strong>{(g.guest_count*g.units_per_guest_milli).toLocaleString("en-BD")}</strong></div>)}</div>}
     </section>
+    <section className="content-panel"><div className="panel-heading"><div><h2>Today’s meal register</h2><p>{today} · {entries?.length ?? 0} member entries</p></div></div>
+      {entries?.length ? <div className="data-table"><div className="table-head"><span>Member</span><span>Meal</span><span>Units</span></div>{entries.map((entry)=>{const profile=Array.isArray(entry.profiles)?entry.profiles[0]:entry.profiles;return <div className="table-row" key={entry.id}><b>{profile?.display_name || "Member"}</b><span>{entry.slot}</span><strong>{entry.units_milli.toLocaleString("en-BD")}</strong>{(entry.user_id===user?.id||isManager)&&<details className="form-wide"><summary>Request correction</summary><form action={requestMealCorrection} className="data-form compact-form"><input type="hidden" name="meal_entry_id" value={entry.id}/><label>Correct units<input name="units" type="number" min="0" max="5000" step="1" defaultValue={entry.units_milli} required/></label><label>Reason<input name="reason" minLength={5} maxLength={500} required/></label><button className="secondary-button" type="submit">Submit correction</button></form></details>}</div>;})}</div> : <p className="empty-copy">No meal entries recorded for today yet.</p>}
+    </section>
+    {isManager&&<section className="content-panel"><div className="panel-heading"><div><h2>Pending meal corrections</h2><p>Managers cannot approve their own correction requests.</p></div></div>
+      {(corrections??[]).length?corrections!.map(c=><article className="notification-item" key={c.id}><div className="notification-content"><b>Requested units: {c.requested_units_milli}</b><p>{c.reason}</p><small>{new Date(c.created_at).toLocaleString("en-BD",{timeZone:"Asia/Dhaka"})}</small><form action={reviewMealCorrection} className="data-form compact-form"><input type="hidden" name="request_id" value={c.id}/><label>Review note<input name="note" maxLength={500}/></label><button className="primary-button" name="decision" value="approve">Approve</button><button className="secondary-button" name="decision" value="reject">Reject</button></form></div></article>):<p className="empty-copy">No pending corrections.</p>}
+    </section>}
   </div>;
 }
