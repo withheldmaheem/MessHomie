@@ -19,7 +19,7 @@ create policy bazar_receipts_member_read on public.bazar_receipts
 create policy bazar_receipts_assignee_insert on public.bazar_receipts
   for insert to authenticated with check (
     uploaded_by=auth.uid() and public.is_mess_member(mess_id) and exists(
-      select 1 from public.bazar_lists l where l.id=list_id and l.mess_id=mess_id
+      select 1 from public.bazar_lists l where l.id=bazar_receipts.list_id and l.mess_id=bazar_receipts.mess_id
       and (l.assigned_to=auth.uid() or public.has_mess_role(mess_id,array['owner','first_manager','second_manager']::public.mess_role[]))
     )
   );
@@ -32,7 +32,7 @@ create policy bazar_lists_member_update on public.bazar_lists for update to auth
   using (public.is_mess_member(mess_id) and (assigned_to=auth.uid() or public.has_mess_role(mess_id,array['owner','first_manager','second_manager']::public.mess_role[])))
   with check (public.is_mess_member(mess_id) and (assigned_to=auth.uid() or public.has_mess_role(mess_id,array['owner','first_manager','second_manager']::public.mess_role[])));
 create policy bazar_items_member_insert on public.bazar_items for insert to authenticated
-  with check (public.is_mess_member(mess_id) and exists(select 1 from public.bazar_lists l where l.id=list_id and l.mess_id=mess_id));
+  with check (public.is_mess_member(mess_id) and exists(select 1 from public.bazar_lists l where l.id=bazar_items.list_id and l.mess_id=bazar_items.mess_id));
 create policy bazar_items_assignee_update on public.bazar_items for update to authenticated
   using (public.is_mess_member(mess_id) and exists(select 1 from public.bazar_lists l where l.id=list_id and l.mess_id=mess_id
     and (l.assigned_to=auth.uid() or public.has_mess_role(mess_id,array['owner','first_manager','second_manager']::public.mess_role[]))))
@@ -82,7 +82,7 @@ begin
   if auth.uid() is null then raise exception 'Authentication required' using errcode='42501'; end if;
   select * into v from public.bazar_lists where id=p_list_id for update;
   if not found or not public.is_mess_member(v.mess_id) then raise exception 'Shopping list unavailable' using errcode='42501'; end if;
-  if v.assigned_to<>auth.uid() and not public.has_mess_role(v.mess_id,array['owner','first_manager','second_manager']::public.mess_role[]) then
+  if v.assigned_to is distinct from auth.uid() and not public.has_mess_role(v.mess_id,array['owner','first_manager','second_manager']::public.mess_role[]) then
     raise exception 'Only the assignee or a manager can submit this expense' using errcode='42501';
   end if;
   if v.status<>'open' or v.expense_id is not null then raise exception 'Shopping list already submitted or closed'; end if;
@@ -118,4 +118,13 @@ with check (
     where l.id=((storage.foldername(name))[3])::uuid
       and l.mess_id=((storage.foldername(name))[1])::uuid
       and (l.assigned_to=auth.uid() or public.has_mess_role(l.mess_id,array['owner','first_manager','second_manager']::public.mess_role[])))
+);
+
+drop policy if exists messhub_bazar_receipt_read on storage.objects;
+create policy messhub_bazar_receipt_read on storage.objects for select to authenticated
+using (
+  bucket_id='messhub-documents' and (storage.foldername(name))[2]='bazar'
+  and exists(select 1 from public.bazar_receipts r
+    where r.storage_path=name and r.mess_id=((storage.foldername(name))[1])::uuid
+      and public.is_mess_member(r.mess_id))
 );
