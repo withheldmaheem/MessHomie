@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
-import { saveMeal,submitGuestMeal,requestMealCorrection,reviewMealCorrection,createMealPattern,saveMealPatternRule,assignMealPattern,applyMealPattern } from "./actions";
+import { saveMeal,submitGuestMeal,requestMealCorrection,reviewMealCorrection,createMealPattern,saveMealPatternRule,assignMealPattern,applyMealPattern,updateMealSettings } from "./actions";
 import { redirect } from "next/navigation";
 
 function dhakaToday() {
@@ -22,7 +22,7 @@ export default async function MealsPage({ searchParams }: { searchParams: Promis
     supabase.from("meal_pattern_rules").select("id,pattern_id,weekday,slot,units_milli").eq("mess_id",mess.id).order("weekday"),
     supabase.from("mess_memberships").select("user_id,profiles(display_name)").eq("mess_id",mess.id).eq("status","active")
   ]);
-  if (error) throw new Error("Unable to load meal entries");
+  if (error) throw new Error("Unable to load meal entries");\n  const {data:settings}=await supabase.from("mess_settings").select("default_breakfast,default_lunch,default_dinner,meal_cutoff_minutes,breakfast_at,lunch_at,dinner_at").eq("mess_id",mess.id).maybeSingle();
   const params = await searchParams;
   const slots = ["breakfast","lunch","dinner"] as const;
   const isManager=["owner","first_manager","second_manager"].includes(mess.role);
@@ -36,6 +36,17 @@ export default async function MealsPage({ searchParams }: { searchParams: Promis
 
     <section className="content-panel"><div className="panel-heading"><div><h2>Meal patterns</h2><p>Apply the selected pattern to your date. Existing manual entries are preserved.</p></div></div>
       <form action={applyMealPattern} className="data-form compact-form"><label>Apply pattern for date<input type="date" name="meal_date" defaultValue={today} required/></label><button className="primary-button" type="submit">Apply my meal pattern</button></form>
+
+      {isManager&&<><h3>Mess-wide defaults and cutoff</h3><form action={updateMealSettings} className="data-form compact-form">
+       <label><input type="checkbox" name="default_breakfast" defaultChecked={settings?.default_breakfast??false}/> Default breakfast ON</label>
+       <label><input type="checkbox" name="default_lunch" defaultChecked={settings?.default_lunch??true}/> Default lunch ON</label>
+       <label><input type="checkbox" name="default_dinner" defaultChecked={settings?.default_dinner??true}/> Default dinner ON</label>
+       <label>Breakfast starts<input type="time" name="breakfast_at" defaultValue={(settings?.breakfast_at??"08:00").slice(0,5)} required/></label>
+       <label>Lunch starts<input type="time" name="lunch_at" defaultValue={(settings?.lunch_at??"13:00").slice(0,5)} required/></label>
+       <label>Dinner starts<input type="time" name="dinner_at" defaultValue={(settings?.dinner_at??"20:00").slice(0,5)} required/></label>
+       <label>Cutoff minutes before meal<input type="number" name="cutoff" min="0" max="1440" defaultValue={settings?.meal_cutoff_minutes??0} required/></label>
+       <button className="secondary-button" type="submit">Save meal settings</button>
+      </form></>}
       {(patterns??[]).length>0&&<div className="data-table"><div className="table-head"><span>Pattern</span><span>Default</span><span>Meals</span></div>{patterns!.map(p=><div className="table-row" key={p.id}><b>{p.name}</b><span>{p.is_default?"Yes":"No"}</span><span>{[p.breakfast&&"Breakfast",p.lunch&&"Lunch",p.dinner&&"Dinner"].filter(Boolean).join(", ")||"None"}</span></div>)}</div>}
       {isManager&&<><h3>Create a pattern</h3><form action={createMealPattern} className="data-form compact-form"><label>Name<input name="name" required minLength={2} maxLength={80}/></label><label><input type="checkbox" name="breakfast"/> Breakfast</label><label><input type="checkbox" name="lunch" defaultChecked/> Lunch</label><label><input type="checkbox" name="dinner" defaultChecked/> Dinner</label><label><input type="checkbox" name="is_default"/> Set as mess default</label><button className="secondary-button" type="submit">Create pattern</button></form>
       {(patterns??[]).length>0&&<><h3>Configure weekly rule</h3><form action={saveMealPatternRule} className="data-form compact-form"><label>Pattern<select name="pattern_id" required>{patterns!.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><label>Weekday<select name="weekday">{["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"].map((day,i)=><option key={day} value={i}>{day}</option>)}</select></label><label>Meal<select name="slot">{slots.map(slot=><option key={slot} value={slot}>{slot}</option>)}</select></label><label>Units<select name="units"><option value="0">OFF · 0</option><option value="500">Half · 500</option><option value="1000">Regular · 1,000</option><option value="1500">1.5 · 1,500</option><option value="2000">Double · 2,000</option></select></label><button className="secondary-button" type="submit">Save weekly rule</button></form>
