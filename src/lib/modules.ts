@@ -18,6 +18,7 @@ export const modules = [
   { id: "disputes", href: "/app/disputes", en: "Disputes", bn: "আপত্তি", icon: "⚖", description: "Corrections and dispute resolution" },
   { id: "notifications", href: "/app/notifications", en: "Notifications", bn: "নোটিফিকেশন", icon: "♢", description: "Activity and reminders" },
   { id: "manager", href: "/app/manager", en: "Manager dashboard", bn: "ম্যানেজার", icon: "⌂", description: "Approvals and operations" },
+  { id: "governance", href: "/app/governance", en: "Manager nominations", bn: "ম্যানেজার মনোনয়ন", icon: "⚖", description: "Monthly nominations and advisory voting" },
   { id: "owner", href: "/app/owner", en: "Owner control", bn: "ওনার কন্ট্রোল", icon: "◆", description: "Mess settings and governance" },
 ] as const;
 
