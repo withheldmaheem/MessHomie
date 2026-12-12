@@ -20,6 +20,7 @@ export const modules = [
   { id: "manager", href: "/app/manager", en: "Manager dashboard", bn: "ম্যানেজার", icon: "⌂", description: "Approvals and operations" },
   { id: "governance", href: "/app/governance", en: "Manager nominations", bn: "ম্যানেজার মনোনয়ন", icon: "⚖", description: "Monthly nominations and advisory voting" },
   { id: "invitations", href: "/app/invitations", en: "Invitations & members", bn: "আমন্ত্রণ ও সদস্য", icon: "♧", description: "Invite links and member lifecycle" },
+  { id: "ocr", href: "/app/ocr", en: "Receipt OCR", bn: "রসিদ OCR", icon: "▧", description: "Scan and verify receipt expense drafts" },
   { id: "owner", href: "/app/owner", en: "Owner control", bn: "ওনার কন্ট্রোল", icon: "◆", description: "Mess settings and governance" },
 ] as const;
 
