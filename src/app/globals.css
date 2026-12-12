@@ -110,3 +110,15 @@
 .send-message-form input{min-width:0;flex:1;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:12px;font-size:12px}
 .send-message-form button{margin:0}
 @media(max-width:560px){.send-message-form{align-items:stretch;flex-direction:column}.send-message-form button{width:100%}}
+
+
+.dashboard-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.metric-card{display:grid;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:17px}
+.metric-card span{font-size:11px;color:var(--muted);font-weight:700}.metric-card b{font:800 clamp(18px,2vw,24px) 'Plus Jakarta Sans',sans-serif;font-variant-numeric:tabular-nums}.metric-card small{font-size:10px;color:var(--muted);line-height:1.5}
+.today-meals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.today-meals>div{display:grid;gap:8px;padding:15px;border-radius:12px;background:var(--surface-2)}
+.today-meals span{font-size:10px;color:var(--muted);font-weight:700}.today-meals b{font-size:18px}
+.notice-line{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.notice-line b{font-size:12px;overflow-wrap:anywhere}
+@media(max-width:1100px){.dashboard-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.dashboard-metrics{grid-template-columns:1fr 1fr}.metric-card{padding:13px}.today-meals{grid-template-columns:1fr}.notice-line{align-items:flex-start;flex-direction:column}}
