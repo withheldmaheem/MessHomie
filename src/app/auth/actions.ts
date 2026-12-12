@@ -12,7 +12,11 @@ export async function signIn(formData: FormData) {
   if (error) redirect("/auth/sign-in?error=authentication-failed");
   redirect("/app");
 }
-
+export async function signOut() {
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+  redirect("/auth/sign-in");
+}
 const registration = z.object({
   token: z.string().trim().min(24).max(256),
   name: z.string().trim().min(2).max(80),
