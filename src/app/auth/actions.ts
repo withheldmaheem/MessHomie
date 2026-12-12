@@ -34,3 +34,24 @@ export async function signUp(formData: FormData) {
   if (error) redirect("/auth/sign-up?error=invitation-registration-failed");
   redirect("/auth/sign-in?registered=1");
 }
+
+const resetRequest=z.object({email:z.string().email().max(254)});
+export async function requestPasswordReset(formData:FormData){
+ const parsed=resetRequest.safeParse({email:formData.get("email")});
+ if(!parsed.success)redirect("/auth/forgot-password?error=invalid");
+ const origin=process.env.APP_ORIGIN;
+ if(!origin)redirect("/auth/forgot-password?error=configuration");
+ const supabase=await createClient();
+ await supabase.auth.resetPasswordForEmail(parsed.data.email,{redirectTo:new URL("/auth/reset-password",origin).toString()});
+ // Do not reveal whether an email is registered.
+ redirect("/auth/forgot-password?sent=1");
+}
+const passwordUpdate=z.object({password:z.string().min(10).max(128),confirm:z.string().min(10).max(128)}).refine(v=>v.password===v.confirm,{path:["confirm"]});
+export async function updatePassword(formData:FormData){
+ const parsed=passwordUpdate.safeParse({password:formData.get("password"),confirm:formData.get("confirm")});
+ if(!parsed.success)redirect("/auth/reset-password?error=invalid");
+ const supabase=await createClient();
+ const {error}=await supabase.auth.updateUser({password:parsed.data.password});
+ if(error)redirect("/auth/reset-password?error=update");
+ redirect("/app?passwordUpdated=1");
+}
