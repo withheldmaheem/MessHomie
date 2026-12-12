@@ -22,7 +22,7 @@ using (public.is_mess_member(mess_id) and exists(
 create policy message_reactions_self_insert on public.message_reactions for insert to authenticated
 with check (user_id=auth.uid() and public.is_mess_member(mess_id) and exists(
   select 1 from public.messages m join public.conversation_members cm on cm.conversation_id=m.conversation_id and cm.mess_id=m.mess_id
-  where m.id=message_id and m.mess_id=mess_id and cm.user_id=auth.uid()
+  where m.id=message_reactions.message_id and m.mess_id=message_reactions.mess_id and cm.user_id=auth.uid()
 ));
 create policy message_reactions_self_delete on public.message_reactions for delete to authenticated
 using (user_id=auth.uid() and public.is_mess_member(mess_id) and exists(
