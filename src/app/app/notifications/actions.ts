@@ -48,3 +48,14 @@ export async function removePushSubscription(endpoint:string){
  const mess=await getCurrentMess();if(!mess)return {ok:false};const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)return {ok:false};
  await supabase.from("push_subscriptions").delete().eq("mess_id",mess.id).eq("user_id",user.id).eq("endpoint",parsed.data);return {ok:true};
 }
+
+export async function sendTestPush():Promise<{ok:boolean;message:string}>{
+ const mess=await getCurrentMess();if(!mess)return {ok:false,message:"No active mess selected."};
+ const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)return {ok:false,message:"Sign in again."};
+ const {data:notification,error}=await supabase.from("notifications").insert({mess_id:mess.id,user_id:user.id,kind:"push_test",title:"MessHub push is working",body:"This device successfully received a test notification.",target_path:"/app/notifications"}).select("id").single();
+ if(error||!notification)return {ok:false,message:"Could not create a test notification."};
+ const {data,error:pushError}=await supabase.functions.invoke("dispatch-notification-push",{body:{notification_id:notification.id}});
+ if(pushError)return {ok:false,message:"Push delivery failed. Check the VAPID configuration and Edge Function."};
+ if(!data?.sent)return {ok:false,message:"No active push subscription was found for this device."};
+ return {ok:true,message:"Test push sent to "+data.sent+" device(s)."};
+}
