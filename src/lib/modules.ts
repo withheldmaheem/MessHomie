@@ -13,6 +13,7 @@ export const modules = [
   { id: "documents", href: "/app/documents", en: "Documents", bn: "ডকুমেন্ট", icon: "▧", description: "Shared document vault" },
   { id: "maintenance", href: "/app/maintenance", en: "Maintenance", bn: "রক্ষণাবেক্ষণ", icon: "⚒", description: "Repairs and maintenance requests" },
   { id: "budget", href: "/app/budget", en: "Budget planner", bn: "বাজেট", icon: "▥", description: "Plan shared spending" },
+  { id: "bills", href: "/app/bills", en: "Bill reminders", bn: "বিল রিমাইন্ডার", icon: "◴", description: "Rent and utility due dates" },
   { id: "leave", href: "/app/leave", en: "Leave calendar", bn: "ছুটির ক্যালেন্ডার", icon: "◫", description: "Member leave and meal exclusions" },
   { id: "disputes", href: "/app/disputes", en: "Disputes", bn: "আপত্তি", icon: "⚖", description: "Corrections and dispute resolution" },
   { id: "notifications", href: "/app/notifications", en: "Notifications", bn: "নোটিফিকেশন", icon: "♢", description: "Activity and reminders" },
