@@ -63,3 +63,13 @@
 
 .resolution-note{background:var(--surface-2);border-radius:10px;padding:12px}
 .resolution-note b{font-size:11px}.resolution-note p{font-size:12px;color:var(--muted);margin:6px 0 0;line-height:1.6}
+
+
+.appointment-card{display:grid;gap:12px;padding:16px 0;border-bottom:1px solid var(--line)}
+.appointment-card>div b{font-size:13px}.appointment-card>div p{font-size:11px;color:var(--muted);margin:5px 0}
+.appointment-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
+.appointment-form label{display:grid;gap:7px;font-size:11px;font-weight:700;color:var(--muted)}
+.appointment-form select{min-width:0;border:1px solid var(--line);border-radius:10px;padding:11px;background:var(--bg);color:var(--ink)}
+.appointment-form .primary-button{grid-column:1/-1;max-width:240px}
+.owner-rules{margin:0;padding-left:20px;display:grid;gap:9px;color:var(--muted);font-size:12px;line-height:1.6}
+@media(max-width:560px){.appointment-form{grid-template-columns:1fr}.appointment-form .primary-button{grid-column:1}}
