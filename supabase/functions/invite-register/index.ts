@@ -15,7 +15,7 @@ Deno.serve(async (request) => {
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
   const origin = request.headers.get("origin");
   if (!allowedOrigin) return json({ error: "Registration service is not configured" }, 503);
-  if (origin !== allowedOrigin) return json({ error: "Origin not allowed" }, 403);
+  if (origin && origin !== allowedOrigin) return json({ error: "Origin not allowed" }, 403);
 
   let body: { token?: string; name?: string; username?: string; email?: string; password?: string };
   try { body = await request.json(); } catch { return json({ error: "Invalid request" }, 400); }
