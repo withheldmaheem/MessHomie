@@ -1,10 +1,11 @@
+import { formatPaisa } from "@/lib/finance";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
 import { saveBudget } from "./actions";
 
 function taka(value: string | number | bigint) {
-  return (Number(BigInt(value)) / 100).toLocaleString("en-BD", { style: "currency", currency: "BDT" });
+  return formatPaisa(BigInt(value));
 }
 function currentMonth() {
   const p = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit" }).format(new Date());
