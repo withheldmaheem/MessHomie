@@ -4,10 +4,8 @@ import { getCurrentMess } from "@/lib/mess-context";
 import { createPost } from "./actions";
 export default async function FeedPage({searchParams}:{searchParams:Promise<{saved?:string;error?:string}>}){
  const mess=await getCurrentMess();if(!mess)redirect("/app/setup");
- const supabase=await createClient();const [{data:posts,error},{data:{user}}]=await Promise.all([
-  supabase.from("feed_posts").select("id,body,visibility,created_at,author_id,profiles(display_name)").eq("mess_id",mess.id).order("created_at",{ascending:false}).limit(50),
-  supabase.auth.getUser()
- ]);
+ const supabase=await createClient();
+ const {data:posts,error}=await supabase.from("feed_posts").select("id,body,visibility,created_at,author_id,profiles(display_name)").eq("mess_id",mess.id).order("created_at",{ascending:false}).limit(50);
  if(error)throw new Error("Unable to load feed");const params=await searchParams;
  return <div className="page-stack"><div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()}</span><h1>Community feed</h1><p className="muted">Updates and everyday moments from your mess.</p></div><span className="module-icon large">▤</span></div>
  {params.saved&&<p className="notice-success" role="status">Post published.</p>}{params.error&&<p className="notice-error" role="alert">Could not publish the post.</p>}
