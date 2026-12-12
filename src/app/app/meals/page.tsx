@@ -22,7 +22,8 @@ export default async function MealsPage({ searchParams }: { searchParams: Promis
     supabase.from("meal_pattern_rules").select("id,pattern_id,weekday,slot,units_milli").eq("mess_id",mess.id).order("weekday"),
     supabase.from("mess_memberships").select("user_id,profiles(display_name)").eq("mess_id",mess.id).eq("status","active")
   ]);
-  if (error) throw new Error("Unable to load meal entries");\n  const {data:settings}=await supabase.from("mess_settings").select("default_breakfast,default_lunch,default_dinner,meal_cutoff_minutes,breakfast_at,lunch_at,dinner_at").eq("mess_id",mess.id).maybeSingle();
+  if (error) throw new Error("Unable to load meal entries");
+  const {data:settings}=await supabase.from("mess_settings").select("default_breakfast,default_lunch,default_dinner,meal_cutoff_minutes,breakfast_at,lunch_at,dinner_at").eq("mess_id",mess.id).maybeSingle();
   const params = await searchParams;
   const slots = ["breakfast","lunch","dinner"] as const;
   const isManager=["owner","first_manager","second_manager"].includes(mess.role);
