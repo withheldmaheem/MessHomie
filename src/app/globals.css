@@ -88,3 +88,10 @@
 .wifi-secret{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .wifi-secret code{background:var(--surface-2);padding:9px 12px;border-radius:8px;font-size:12px;overflow-wrap:anywhere}
 .wifi-secret button{margin:0}
+
+
+.document-row{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+.document-meta{display:grid;gap:4px;flex:1;min-width:0}
+.document-meta b{font-size:12px;overflow-wrap:anywhere}.document-meta small{font-size:10px;color:var(--muted)}
+.document-row .secondary-button{white-space:nowrap;text-decoration:none}
+@media(max-width:560px){.document-row{align-items:flex-start;flex-wrap:wrap}.document-meta{min-width:calc(100% - 60px)}.document-row .secondary-button{margin-left:50px}}
