@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
-import { markAllNotificationsRead, markNotificationRead } from "./actions";
+import { markAllNotificationsRead, markNotificationRead } from "./actions";\nimport { PushControls } from "./push-controls";
 
 export default async function NotificationsPage({ searchParams }: { searchParams: Promise<{ updated?: string; error?: string }> }) {
   const mess = await getCurrentMess();
@@ -17,7 +17,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   const unread = visible.filter((item) => !item.read_at);
   return <div className="page-stack">
     <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · INBOX</span><h1>Notifications</h1><p className="muted">Your personal activity inbox for this mess.</p></div><span className="module-icon large">♢</span></div>
-    {params.updated && <p className="notice-success" role="status">Notification status updated.</p>}
+    <PushControls publicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""}/>\n    {params.updated && <p className="notice-success" role="status">Notification status updated.</p>
     {params.error && <p className="notice-error" role="alert">Could not update the notification.</p>}
     <section className="content-panel">
       <div className="panel-heading"><div><h2>Inbox</h2><p>{unread.length} unread · expired items are hidden</p></div>
