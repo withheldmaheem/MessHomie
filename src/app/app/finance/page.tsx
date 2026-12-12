@@ -4,7 +4,7 @@ import { getCurrentMess } from "@/lib/mess-context";
 import { createAccount, submitExpense, submitDeposit, reviewExpense, reviewDeposit } from "./actions";
 
 function todayDhaka(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Dhaka",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const v=(k:string)=>p.find(x=>x.type===k)?.value??"";return `${v("year")}-${v("month")}-${v("day")}`;}
-function taka(paisa:string|number|bigint){return `৳${(Number(paisa)/100).toLocaleString("en-BD",{minimumFractionDigits:2,maximumFractionDigits:2})}`;}
+function taka(paisa:string|number|bigint){return formatPaisa(BigInt(paisa));}
 export default async function FinancePage({searchParams}:{searchParams:Promise<{saved?:string;reviewed?:string;error?:string}>}){
  const mess=await getCurrentMess();if(!mess)redirect("/app/setup");
  const supabase=await createClient();
