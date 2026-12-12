@@ -42,7 +42,7 @@ export default async function MessagesPage({searchParams}:{searchParams:Promise<
     const title=conversation.title||(conversation.kind==="private"?(names[0]||"Private chat"):"Mess group");
     return <article className="content-panel conversation-card" key={conversation.id}>
      <div className="panel-heading"><div><h2>{title}</h2><p>{conversation.kind} · {names.join(", ")}</p></div><form action={markConversationRead}><input type="hidden" name="conversation_id" value={conversation.id}/><button className="text-action" type="submit">Mark read</button></form></div>
-     <RealtimeThread conversationId={conversation.id} userId={user.id} initialMessages={thread} readers={readers}/>
+     <RealtimeThread conversationId={conversation.id} messId={mess.id} userId={user.id} initialMessages={thread} readers={readers}/>
      <form action={sendMessage} className="send-message-form" encType="multipart/form-data"><input type="hidden" name="conversation_id" value={conversation.id}/><label className="sr-only" htmlFor={"message-"+conversation.id}>Message</label><input id={"message-"+conversation.id} name="body" maxLength={10000} placeholder="Write a message…"/><label className="attachment-picker">Attach<input type="file" name="attachment" accept="image/jpeg,image/png,image/webp,application/pdf,text/plain"/></label><button className="primary-button" type="submit">Send</button></form>
      <small className="muted">Attachments: images, PDF or text · maximum 10 MB</small>
     </article>;
