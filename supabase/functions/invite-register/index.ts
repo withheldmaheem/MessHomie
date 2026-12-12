@@ -17,11 +17,11 @@ Deno.serve(async (request) => {
   if (!allowedOrigin) return json({ error: "Registration service is not configured" }, 503);
   if (origin !== allowedOrigin) return json({ error: "Origin not allowed" }, 403);
 
-  let body: { token?: string; name?: string; email?: string; password?: string };
+  let body: { token?: string; name?: string; username?: string; email?: string; password?: string };
   try { body = await request.json(); } catch { return json({ error: "Invalid request" }, 400); }
   const token = body.token?.trim() ?? "";
   const name = body.name?.trim() ?? "";
-  const email = body.email?.trim().toLowerCase() ?? "";
+  const username = body.username?.trim().toLowerCase() ?? "";\n  const email = body.email?.trim().toLowerCase() ?? "";
   const password = body.password ?? "";
   if (token.length < 24 || token.length > 256 || name.length < 2 || name.length > 80 ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 10 || password.length > 128) {
@@ -37,7 +37,7 @@ Deno.serve(async (request) => {
   const tokenHash = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 
   const { data: created, error: createError } = await admin.auth.admin.createUser({
-    email, password, email_confirm: false, user_metadata: { display_name: name },
+    email, password, email_confirm: true, user_metadata: { display_name: name, username },
   });
   if (createError || !created.user) return json({ error: "Could not create account. Check the email and try again." }, 400);
 
@@ -48,5 +48,5 @@ Deno.serve(async (request) => {
     await admin.auth.admin.deleteUser(created.user.id);
     return json({ error: "Invitation is invalid, expired, revoked, already used, or does not match this email." }, 400);
   }
-  return json({ success: true, message: "Account created. Verify your email before signing in." }, 201);
+  return json({ success: true, message: "Account created. You can now sign in." }, 201);
 });
