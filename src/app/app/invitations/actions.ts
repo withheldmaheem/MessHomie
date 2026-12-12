@@ -4,7 +4,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
 export async function createInvitation(formData:FormData):Promise<{token?:string;error?:string}>{
- const schema=z.object({email_hint:z.string().trim().email().max(254).optional().or(z.literal("")),role:z.enum(["member","first_manager","second_manager"]),hours:z.coerce.number().int().min(1).max(720)});
+ const schema=z.object({email_hint:z.string().trim().email().max(254).optional().or(z.literal("")),role:z.literal("member"),hours:z.coerce.number().int().min(1).max(720)});
  const parsed=schema.safeParse({email_hint:formData.get("email_hint")||"",role:formData.get("role"),hours:formData.get("hours")});
  if(!parsed.success)return {error:"Check the email, role and expiry duration."};
  const mess=await getCurrentMess();if(!mess)return {error:"No active mess selected."};
