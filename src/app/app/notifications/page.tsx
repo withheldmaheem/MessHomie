@@ -9,7 +9,8 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   const mess = await getCurrentMess();
   if (!mess) redirect("/app/setup");
   const supabase = await createClient();
-  const { data: notifications, error } = await supabase.from("notifications").select("id,kind,title,body,target_path,read_at,expires_at,created_at")
+  const { data: notifications, error } = await supabase.from("notifications")
+    .select("id,kind,title,body,target_path,read_at,expires_at,created_at")
     .eq("mess_id", mess.id).order("created_at", { ascending: false }).limit(100);
   if (error) throw new Error("Unable to load notifications");
   const params = await searchParams;
@@ -18,7 +19,8 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   const unread = visible.filter((item) => !item.read_at);
   return <div className="page-stack">
     <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · INBOX</span><h1>Notifications</h1><p className="muted">Your personal activity inbox for this mess.</p></div><span className="module-icon large">♢</span></div>
-    <PushControls publicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""}/>\n    {params.updated && <p className="notice-success" role="status">Notification status updated.</p>
+    <PushControls publicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""}/>
+    {params.updated && <p className="notice-success" role="status">Notification status updated.</p>}
     {params.error && <p className="notice-error" role="alert">Could not update the notification.</p>}
     <section className="content-panel">
       <div className="panel-heading"><div><h2>Inbox</h2><p>{unread.length} unread · expired items are hidden</p></div>
