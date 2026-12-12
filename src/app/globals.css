@@ -59,3 +59,7 @@
 .ticket-update select{border:1px solid var(--line);border-radius:9px;padding:9px;background:var(--bg);color:var(--ink)}
 .ticket-update button{margin:0}
 @media(max-width:560px){.ticket-heading{align-items:flex-start;flex-direction:column}}
+
+
+.resolution-note{background:var(--surface-2);border-radius:10px;padding:12px}
+.resolution-note b{font-size:11px}.resolution-note p{font-size:12px;color:var(--muted);margin:6px 0 0;line-height:1.6}
