@@ -36,9 +36,9 @@ create policy bazar_items_member_insert on public.bazar_items for insert to auth
   with check (public.is_mess_member(mess_id) and exists(select 1 from public.bazar_lists l where l.id=bazar_items.list_id and l.mess_id=bazar_items.mess_id));
 create policy bazar_items_assignee_update on public.bazar_items for update to authenticated
   using (public.is_mess_member(mess_id) and exists(select 1 from public.bazar_lists l where l.id=bazar_items.list_id and l.mess_id=bazar_items.mess_id
-    and (l.assigned_to=auth.uid() or public.has_mess_role(mess_id,array['owner','first_manager','second_manager']::public.mess_role[]))))
+    and (l.assigned_to=auth.uid() or public.has_mess_role(bazar_items.mess_id,array['owner','first_manager','second_manager']::public.mess_role[]))))
   with check (public.is_mess_member(mess_id) and exists(select 1 from public.bazar_lists l where l.id=bazar_items.list_id and l.mess_id=bazar_items.mess_id
-    and (l.assigned_to=auth.uid() or public.has_mess_role(mess_id,array['owner','first_manager','second_manager']::public.mess_role[]))));
+    and (l.assigned_to=auth.uid() or public.has_mess_role(bazar_items.mess_id,array['owner','first_manager','second_manager']::public.mess_role[]))));
 
 create or replace function public.assign_bazar_list(p_list_id uuid,p_assignee uuid)
 returns uuid language plpgsql security definer set search_path=public,auth as $fn$
