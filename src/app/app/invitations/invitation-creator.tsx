@@ -10,7 +10,7 @@ export function InvitationCreator(){
   <div className="panel-heading"><div><h2>Create invitation</h2><p>Token is shown once. Copy it before leaving this page.</p></div></div>
   <form action={submit} className="data-form">
    <label>Email restriction (optional)<input name="email_hint" type="email" placeholder="member@example.com"/></label>
-   <label>Role<select name="role"><option value="member">Member</option><option value="first_manager">First Manager</option><option value="second_manager">Second Manager</option></select></label>
+   <label>Role<select name="role"><option value="member">Member</option></select></label>
    <label>Expires in<select name="hours"><option value="24">24 hours</option><option value="72">3 days</option><option value="168">7 days</option><option value="720">30 days</option></select></label>
    <button className="primary-button" type="submit" disabled={busy}>{busy?"Creating…":"Generate invitation"}</button>
   </form>
