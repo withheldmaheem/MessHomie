@@ -5,28 +5,42 @@ import { deleteMessage,editMessage,toggleMessageReaction } from "./actions";
 type Reaction={reaction:string;count:number;mine:boolean};
 type ChatMessage={id:string;sender_id:string;body:string;created_at:string;edited_at:string|null;deleted_at:string|null;attachment_name:string|null;attachment_mime_type:string|null;attachmentUrl:string|null;senderName:string;reactions:Reaction[]};
 type Reader={user_id:string;display_name:string;last_read_at:string|null};
-export function RealtimeThread({conversationId,userId,initialMessages,readers}:{conversationId:string;userId:string;initialMessages:ChatMessage[];readers:Reader[]}){
+export function RealtimeThread({conversationId,messId,userId,initialMessages,readers}:{conversationId:string;messId:string;userId:string;initialMessages:ChatMessage[];readers:Reader[]}){
  const [messages,setMessages]=useState(initialMessages);
+ const [readerState,setReaderState]=useState(readers);
  useEffect(()=>{
   const supabase=createClient();
   const channel=supabase.channel("messhub-thread-"+conversationId)
    .on("postgres_changes",{event:"*",schema:"public",table:"messages",filter:"conversation_id=eq."+conversationId},async payload=>{
     const row=(payload.new??payload.old) as Record<string,unknown>;
     if(!row?.id)return;
-    if(payload.eventType==="DELETE"){setMessages(current=>current.filter(m=>m.id!==row.id));return;}
+    if(payload.eventType==="DELETE"){setMessages(current=>current.filter(m=>m.id!==String(row.id)));return;}
     const id=String(row.id);
     const {data:profile}=await supabase.from("profiles").select("display_name").eq("id",String(row.sender_id)).maybeSingle();
-    const path=typeof row.attachment_path==="string"?row.attachment_path:null;
-    const {data:signed}=path?await supabase.storage.from("messhub-chat").createSignedUrl(path,300):{data:null};
+    const attachmentPath=typeof row.attachment_path==="string"?row.attachment_path:null;
+    const {data:signed}=attachmentPath?await supabase.storage.from("messhub-chat").createSignedUrl(attachmentPath,300):{data:null};
     const next:ChatMessage={id,sender_id:String(row.sender_id),body:String(row.body??""),created_at:String(row.created_at),edited_at:row.edited_at?String(row.edited_at):null,deleted_at:row.deleted_at?String(row.deleted_at):null,attachment_name:row.attachment_name?String(row.attachment_name):null,attachment_mime_type:row.attachment_mime_type?String(row.attachment_mime_type):null,attachmentUrl:signed?.signedUrl??null,senderName:profile?.display_name||"Member",reactions:[]};
     setMessages(current=>{const index=current.findIndex(m=>m.id===id);if(index<0)return [...current,next].sort((a,b)=>a.created_at.localeCompare(b.created_at));const copy=[...current];copy[index]={...copy[index],...next,reactions:copy[index].reactions};return copy;});
+   })
+   .on("postgres_changes",{event:"*",schema:"public",table:"conversation_members",filter:"conversation_id=eq."+conversationId},async payload=>{
+    const row=(payload.new??payload.old) as Record<string,unknown>;if(!row?.user_id)return;
+    const id=String(row.user_id);
+    if(payload.eventType==="DELETE"){setReaderState(current=>current.filter(r=>r.user_id!==id));return;}
+    const {data:profile}=await supabase.from("profiles").select("display_name").eq("id",id).maybeSingle();
+    const next:Reader={user_id:id,display_name:profile?.display_name||"Member",last_read_at:row.last_read_at?String(row.last_read_at):null};
+    setReaderState(current=>{const index=current.findIndex(r=>r.user_id===id);if(index<0)return [...current,next];const copy=[...current];copy[index]=next;return copy;});
+   })
+   .on("postgres_changes",{event:"*",schema:"public",table:"message_reactions",filter:"mess_id=eq."+messId},payload=>{
+    const row=(payload.new??payload.old) as Record<string,unknown>;if(!row?.message_id||!row?.reaction||!row?.user_id)return;
+    const messageId=String(row.message_id),reaction=String(row.reaction),actor=String(row.user_id),delta=payload.eventType==="DELETE"?-1:1;
+    setMessages(current=>current.map(m=>{if(m.id!==messageId)return m;const existing=m.reactions.find(r=>r.reaction===reaction);const reactions=m.reactions.filter(r=>r.reaction!==reaction);reactions.push({reaction,count:Math.max(0,(existing?.count||0)+delta),mine:actor===userId?delta>0:Boolean(existing?.mine)});return {...m,reactions};}));
    }).subscribe();
   return()=>{void supabase.removeChannel(channel);};
- },[conversationId]);
+ },[conversationId,messId,userId]);
  return <div className="message-history" aria-live="polite" aria-relevant="additions text">
   {messages.map(message=>{
    const mine=message.sender_id===userId;
-   const readBy=mine?readers.filter(r=>r.user_id!==userId&&r.last_read_at&&new Date(r.last_read_at)>=new Date(message.created_at)):[];
+   const readBy=mine?readerState.filter(r=>r.user_id!==userId&&r.last_read_at&&new Date(r.last_read_at)>=new Date(message.created_at)):[];
    return <div className={mine?"message-bubble mine":"message-bubble"} key={message.id}>
     <b>{mine?"You":message.senderName}</b>
     <p>{message.body}</p>
