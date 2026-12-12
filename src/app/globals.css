@@ -73,3 +73,12 @@
 .appointment-form .primary-button{grid-column:1/-1;max-width:240px}
 .owner-rules{margin:0;padding-left:20px;display:grid;gap:9px;color:var(--muted);font-size:12px;line-height:1.6}
 @media(max-width:560px){.appointment-form{grid-template-columns:1fr}.appointment-form .primary-button{grid-column:1}}
+
+
+.manager-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.manager-stat{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:7px}
+.manager-stat span{font-size:11px;color:var(--muted);font-weight:700}.manager-stat b{font:800 28px 'Plus Jakarta Sans',sans-serif}.manager-stat small{font-size:10px;color:var(--muted)}
+.manager-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.manager-links a{display:flex;justify-content:space-between;gap:10px;padding:13px;border:1px solid var(--line);border-radius:10px;font-size:12px;font-weight:700}
+.manager-links a:hover{background:var(--surface-2);color:var(--purple-dark)}
+@media(max-width:560px){.manager-stats{grid-template-columns:1fr}.manager-links{grid-template-columns:1fr}}
