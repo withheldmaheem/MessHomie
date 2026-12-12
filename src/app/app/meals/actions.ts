@@ -67,3 +67,12 @@ export async function applyMealPattern(formData:FormData){
  const {error}=await supabase.rpc("apply_meal_pattern",{p_mess_id:mess.id,p_meal_date:parsed.data.meal_date});
  if(error)redirect("/app/meals?error=pattern-apply");redirect("/app/meals?patternApplied=1");
 }
+
+export async function updateMealSettings(formData:FormData){
+ const schema=z.object({cutoff:z.coerce.number().int().min(0).max(1440),breakfast_at:z.string().regex(/^([01]\\d|2[0-3]):[0-5]\\d$/),lunch_at:z.string().regex(/^([01]\\d|2[0-3]):[0-5]\\d$/),dinner_at:z.string().regex(/^([01]\\d|2[0-3]):[0-5]\\d$/)});
+ const parsed=schema.safeParse({cutoff:formData.get("cutoff"),breakfast_at:formData.get("breakfast_at"),lunch_at:formData.get("lunch_at"),dinner_at:formData.get("dinner_at")});
+ if(!parsed.success)redirect("/app/meals?error=settings");
+ const mess=await getCurrentMess();if(!mess||!["owner","first_manager","second_manager"].includes(mess.role))redirect("/app/meals?error=forbidden");
+ const supabase=await createClient();const {error}=await supabase.rpc("update_mess_meal_settings",{p_mess_id:mess.id,p_default_breakfast:formData.get("default_breakfast")==="on",p_default_lunch:formData.get("default_lunch")==="on",p_default_dinner:formData.get("default_dinner")==="on",p_cutoff_minutes:parsed.data.cutoff,p_breakfast_at:parsed.data.breakfast_at,p_lunch_at:parsed.data.lunch_at,p_dinner_at:parsed.data.dinner_at});
+ if(error)redirect("/app/meals?error=settings");redirect("/app/meals?patternSaved=1");
+}
