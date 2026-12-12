@@ -3,9 +3,9 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 
-const credentials = z.object({ email: z.string().email().max(254), password: z.string().min(8).max(128) });
+const credentials = z.object({ identifier: z.string().trim().min(3).max(254), password: z.string().min(8).max(128) });
 export async function signIn(formData: FormData) {
-  const parsed = credentials.safeParse({ email: formData.get("email"), password: formData.get("password") });
+  const parsed = credentials.safeParse({ identifier: formData.get("identifier"), password: formData.get("password") });
   if (!parsed.success) redirect("/auth/sign-in?error=invalid-input");
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
