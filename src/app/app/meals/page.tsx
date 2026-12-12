@@ -8,7 +8,7 @@ function dhakaToday() {
   const value = (key: string) => parts.find((part)=>part.type===key)?.value ?? "";
   return `${value("year")}-${value("month")}-${value("day")}`;
 }
-export default async function MealsPage({ searchParams }: { searchParams: Promise<{ saved?: string; guestSaved?:string; correctionSaved?:string; reviewed?:string; error?: string }> }) {
+export default async function MealsPage({ searchParams }: { searchParams: Promise<{ saved?: string; guestSaved?:string; correctionSaved?:string; reviewed?:string; patternSaved?:string; patternApplied?:string; error?: string }> }) {
   const mess = await getCurrentMess();
   if (!mess) redirect("/app/setup");
   const supabase = await createClient();
@@ -17,7 +17,10 @@ export default async function MealsPage({ searchParams }: { searchParams: Promis
     supabase.from("meal_entries").select("id,user_id,slot,units_milli,note,profiles(display_name)").eq("mess_id",mess.id).eq("meal_date",today).order("slot"),
     supabase.from("guest_meals").select("id,guest_name,guest_count,slot,units_per_guest_milli,note").eq("mess_id",mess.id).eq("meal_date",today).order("created_at"),
     supabase.from("meal_correction_requests").select("id,meal_entry_id,requested_by,requested_units_milli,reason,status,created_at").eq("mess_id",mess.id).eq("status","pending").order("created_at"),
-    supabase.auth.getUser()
+    supabase.auth.getUser(),
+    supabase.from("meal_patterns").select("id,name,breakfast,lunch,dinner,is_default").eq("mess_id",mess.id).order("created_at"),
+    supabase.from("meal_pattern_rules").select("id,pattern_id,weekday,slot,units_milli").eq("mess_id",mess.id).order("weekday"),
+    supabase.from("mess_memberships").select("user_id,profiles(display_name)").eq("mess_id",mess.id).eq("status","active")
   ]);
   if (error) throw new Error("Unable to load meal entries");
   const params = await searchParams;
