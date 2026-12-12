@@ -34,3 +34,17 @@ export async function markAllNotificationsRead() {
   if (error) redirect("/app/notifications?error=read-all");
   redirect("/app/notifications?updated=1");
 }
+
+const pushSchema=z.object({endpoint:z.string().url().max(2048),p256dh:z.string().min(20).max(512),auth_secret:z.string().min(10).max(512),expiration_time:z.number().nullable().optional(),user_agent:z.string().max(500).optional()});
+export async function savePushSubscription(payload:unknown){
+ const parsed=pushSchema.safeParse(payload);if(!parsed.success)return {ok:false,error:"Invalid browser subscription."};
+ const mess=await getCurrentMess();if(!mess)return {ok:false,error:"No active mess selected."};
+ const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)return {ok:false,error:"Sign in again."};
+ const {error}=await supabase.from("push_subscriptions").upsert({mess_id:mess.id,user_id:user.id,endpoint:parsed.data.endpoint,p256dh:parsed.data.p256dh,auth_secret:parsed.data.auth_secret,expiration_time:parsed.data.expiration_time?new Date(parsed.data.expiration_time).toISOString():null,user_agent:parsed.data.user_agent??null,last_seen_at:new Date().toISOString()},{onConflict:"endpoint"});
+ if(error)return {ok:false,error:"Could not save this device subscription."};return {ok:true};
+}
+export async function removePushSubscription(endpoint:string){
+ const parsed=z.string().url().max(2048).safeParse(endpoint);if(!parsed.success)return {ok:false};
+ const mess=await getCurrentMess();if(!mess)return {ok:false};const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)return {ok:false};
+ await supabase.from("push_subscriptions").delete().eq("mess_id",mess.id).eq("user_id",user.id).eq("endpoint",parsed.data);return {ok:true};
+}
