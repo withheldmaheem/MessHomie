@@ -21,10 +21,12 @@ Deno.serve(async (request) => {
   try { body = await request.json(); } catch { return json({ error: "Invalid request" }, 400); }
   const token = body.token?.trim() ?? "";
   const name = body.name?.trim() ?? "";
-  const username = body.username?.trim().toLowerCase() ?? "";\n  const email = body.email?.trim().toLowerCase() ?? "";
+  const username = body.username?.trim().toLowerCase() ?? "";
+  const email = body.email?.trim().toLowerCase() ?? "";
   const password = body.password ?? "";
   if (token.length < 24 || token.length > 256 || name.length < 2 || name.length > 80 ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 10 || password.length > 128) {
+      !/^[a-z0-9_]{3,24}$/.test(username) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+      password.length < 10 || password.length > 128) {
     return json({ error: "Invalid registration details" }, 400);
   }
 
@@ -39,7 +41,7 @@ Deno.serve(async (request) => {
   const { data: created, error: createError } = await admin.auth.admin.createUser({
     email, password, email_confirm: true, user_metadata: { display_name: name, username },
   });
-  if (createError || !created.user) return json({ error: "Could not create account. Check the email and try again." }, 400);
+  if (createError || !created.user) return json({ error: "Could not create account. Check the email, username and try again." }, 400);
 
   const { error: redeemError } = await admin.rpc("redeem_mess_invitation", {
     p_token_hash: tokenHash, p_email: email, p_user_id: created.user.id,
