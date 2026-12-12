@@ -13,7 +13,7 @@ const json = (body: unknown, status = 200) =>
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
-  if (!allowedOrigin || request.headers.get("origin") !== allowedOrigin) return json({ error: "Not allowed" }, 403);
+  if (!allowedOrigin || (request.headers.get("origin") && request.headers.get("origin") !== allowedOrigin)) return json({ error: "Not allowed" }, 403);
 
   let body: { username?: string; password?: string };
   try { body = await request.json(); } catch { return json({ error: "Invalid credentials" }, 400); }
