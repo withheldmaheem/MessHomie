@@ -9,7 +9,7 @@ create table public.meal_pattern_assignments (
   assigned_by uuid not null references auth.users(id),
   created_at timestamptz not null default now(),
   foreign key(pattern_id,mess_id) references public.meal_patterns(id,mess_id) on delete cascade,
-  foreign key(user_id,mess_id) references public.mess_memberships(user_id,mess_id) on delete cascade,
+  foreign key(mess_id,user_id) references public.mess_memberships(mess_id,user_id) on delete cascade,
   check(end_date is null or end_date>=start_date)
 );
 alter table public.meal_pattern_assignments enable row level security;
