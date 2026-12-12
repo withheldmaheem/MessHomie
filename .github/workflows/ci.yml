@@ -92,6 +92,18 @@ jobs:
             echo "Applying $migration"
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
           done
+          echo "Running tenant RLS integration checks"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rls_integration.sql
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Typecheck Edge Functions
+        run: |
+          for function in supabase/functions/*/index.ts; do
+            echo "Checking $function"
+            deno check "$function"
+          done
       - name: Production build
         run: npm run build
         env:
