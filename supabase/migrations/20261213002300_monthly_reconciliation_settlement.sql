@@ -96,7 +96,6 @@ begin
   from participants p left join member_deposits d on d.member_user_id=p.user_id
     left join member_costs c on c.user_id=p.user_id;
 
-  drop table if exists pg_temp.messhub_settlement_work;
   create temporary table messhub_settlement_work(user_id uuid primary key,balance bigint not null) on commit drop;
   insert into pg_temp.messhub_settlement_work(user_id,balance)
     select user_id,net_amount_paisa from public.settlements where month_period_id=v_period.id;
