@@ -10,7 +10,7 @@ export function RevealWifiPassword({ utilityId }: { utilityId: string }) {
   async function reveal() {
     setLoading(true);
     setError("");
-    try { setValue(await revealWifiPassword(utilityId)); }
+    try { setValue((await revealWifiPassword(utilityId)) ?? ""); }
     catch { setError("Credential could not be revealed. Contact the mess Owner."); }
     finally { setLoading(false); }
   }
