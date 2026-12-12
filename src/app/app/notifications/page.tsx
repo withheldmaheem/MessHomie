@@ -8,11 +8,8 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   const mess = await getCurrentMess();
   if (!mess) redirect("/app/setup");
   const supabase = await createClient();
-  const [{ data: notifications, error }, { data: { user } }] = await Promise.all([
-    supabase.from("notifications").select("id,kind,title,body,target_path,read_at,expires_at,created_at")
-      .eq("mess_id", mess.id).order("created_at", { ascending: false }).limit(100),
-    supabase.auth.getUser(),
-  ]);
+  const { data: notifications, error } = await supabase.from("notifications").select("id,kind,title,body,target_path,read_at,expires_at,created_at")
+    .eq("mess_id", mess.id).order("created_at", { ascending: false }).limit(100);
   if (error) throw new Error("Unable to load notifications");
   const params = await searchParams;
   const now = Date.now();
