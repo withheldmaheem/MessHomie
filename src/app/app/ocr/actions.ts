@@ -1,0 +1,30 @@
+"use server";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { randomUUID } from "node:crypto";
+import { createClient } from "@/lib/supabase/server";
+import { getCurrentMess } from "@/lib/mess-context";
+import { parseTakaToPaisa } from "@/lib/finance";
+export async function uploadReceiptDraft(formData:FormData){
+ const file=formData.get("receipt");const rawText=String(formData.get("raw_text")??"").slice(0,12000);
+ const merchant=String(formData.get("merchant")??"").trim().slice(0,120);
+ const amount=String(formData.get("amount")??"").trim().slice(0,20);
+ const date=String(formData.get("incurred_on")??"").trim();
+ if(!(file instanceof File)||file.size<1||file.size>10*1024*1024||!["image/jpeg","image/png","image/webp"].includes(file.type)||rawText.length<1)redirect("/app/ocr?error=invalid");
+ const mess=await getCurrentMess();if(!mess)redirect("/app/setup");const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/auth/sign-in");
+ const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100)||"receipt-image";
+ const storagePath=mess.id+"/ocr/"+user.id+"/"+randomUUID()+"-"+safeName;
+ const {error:uploadError}=await supabase.storage.from("messhub-documents").upload(storagePath,await file.arrayBuffer(),{contentType:file.type,upsert:false});
+ if(uploadError)redirect("/app/ocr?error=upload");
+ const {error}=await supabase.from("ocr_receipt_drafts").insert({mess_id:mess.id,uploaded_by:user.id,storage_path:storagePath,extracted_fields:{raw_text:rawText,merchant,amount_taka:amount,incurred_on:date,source:"tesseract.js-browser"},status:"needs_review"});
+ if(error){await supabase.storage.from("messhub-documents").remove([storagePath]);redirect("/app/ocr?error=save");}
+ redirect("/app/ocr?saved=1");
+}
+export async function acceptOcrDraft(formData:FormData){
+ const schema=z.object({draft_id:z.string().uuid(),account_id:z.string().uuid(),amount:z.string().min(1).max(20),category:z.string().trim().min(1).max(80),description:z.string().trim().min(1).max(300),incurred_on:z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/),split_policy:z.enum(["equal","meal_weighted"])});
+ const parsed=schema.safeParse({draft_id:formData.get("draft_id"),account_id:formData.get("account_id"),amount:formData.get("amount"),category:formData.get("category"),description:formData.get("description"),incurred_on:formData.get("incurred_on"),split_policy:formData.get("split_policy")});
+ if(!parsed.success)redirect("/app/ocr?error=details");
+ let paisa:string;try{paisa=parseTakaToPaisa(parsed.data.amount).toString();if(BigInt(paisa)<=0n)throw new Error("amount");}catch{redirect("/app/ocr?error=amount");}
+ const supabase=await createClient();const {error}=await supabase.rpc("accept_ocr_receipt_draft",{p_draft_id:parsed.data.draft_id,p_account_id:parsed.data.account_id,p_category:parsed.data.category,p_description:parsed.data.description,p_incurred_on:parsed.data.incurred_on,p_amount_paisa:paisa,p_split_policy:parsed.data.split_policy});
+ if(error)redirect("/app/ocr?error=submit");redirect("/app/finance?saved=1");
+}
