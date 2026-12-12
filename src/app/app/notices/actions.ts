@@ -13,3 +13,11 @@ export async function publishNotice(formData:FormData){
  const {error}=await supabase.from("notices").insert({mess_id:mess.id,published_by:user.id,...parsed.data});
  if(error)redirect("/app/notices?error=publish");redirect("/app/notices?saved=1");
 }
+
+export async function acknowledgeNotice(formData:FormData){
+ const id=z.string().uuid().safeParse(formData.get("notice_id"));if(!id.success)redirect("/app/notices?error=acknowledgement");
+ const mess=await getCurrentMess();if(!mess)redirect("/app/setup");const supabase=await createClient();
+ const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/auth/sign-in");
+ const {error}=await supabase.from("notice_acknowledgements").insert({mess_id:mess.id,notice_id:id.data,user_id:user.id});
+ if(error)redirect("/app/notices?error=acknowledgement");redirect("/app/notices?acknowledged=1");
+}
