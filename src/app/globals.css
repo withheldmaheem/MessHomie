@@ -134,3 +134,14 @@
 .preference-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
 .preference-button{min-height:38px;padding:0 11px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink);font-size:11px;font-weight:800;cursor:pointer}
 .preference-actions .top-action{margin-left:0}
+
+@media print {
+  body { background: #fff !important; color: #111 !important; }
+  .sidebar, .topbar, .scrim, .menu-toggle, .preference-actions, .report-export-actions,
+  .primary-button, .secondary-button, button, form { display: none !important; }
+  .workspace, .workspace-main, .page-content, .report-page { display: block !important; width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
+  .report-page .content-panel { break-inside: avoid; border: 1px solid #bbb !important; box-shadow: none !important; }
+  .report-page .data-table { display: block !important; }
+  .report-page .table-row, .report-page .table-head { break-inside: avoid; color: #111 !important; }
+  a { color: #111 !important; text-decoration: none !important; }
+}
