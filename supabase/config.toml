@@ -1,0 +1,4 @@
+project_id = "messhub"
+
+[functions.invite-register]
+verify_jwt = false
