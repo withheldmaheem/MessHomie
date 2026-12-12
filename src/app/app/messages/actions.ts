@@ -48,8 +48,12 @@ export async function editMessage(formData:FormData){
 }
 export async function deleteMessage(formData:FormData){
  const id=z.string().uuid().safeParse(formData.get("message_id"));if(!id.success)redirect("/app/messages?error=delete");
- const supabase=await createClient();const {error}=await supabase.rpc("delete_messhub_message",{p_message_id:id.data});
- if(error)redirect("/app/messages?error=delete");redirect("/app/messages?deleted=1");
+ const supabase=await createClient();
+ const {data:message}=await supabase.from("messages").select("attachment_path").eq("id",id.data).maybeSingle();
+ const {error}=await supabase.rpc("delete_messhub_message",{p_message_id:id.data});
+ if(error)redirect("/app/messages?error=delete");
+ if(message?.attachment_path)await supabase.storage.from("messhub-chat").remove([message.attachment_path]);
+ redirect("/app/messages?deleted=1");
 }
 export async function toggleMessageReaction(formData:FormData){
  const schema=z.object({message_id:z.string().uuid(),reaction:z.enum(["like","heart","laugh","sad","wow"])});
