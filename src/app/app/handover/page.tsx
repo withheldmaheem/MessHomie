@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
 import { createHandover,acceptHandover } from "./actions";
 import { formatPaisa } from "@/lib/finance";
-function previousMonth(){const now=new Date();const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Dhaka",year:"numeric",month:"2-digit"}).formatToParts(new Date(now.getTime()-25*24*60*60*1000));const y=p.find(x=>x.type==="year")?.value??"";const m=p.find(x=>x.type==="month")?.value??"";return y+"-"+m+"-01";}
+function previousMonth(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Dhaka",year:"numeric",month:"2-digit"}).formatToParts(new Date());let y=Number(p.find(x=>x.type==="year")?.value);let m=Number(p.find(x=>x.type==="month")?.value)-1;if(m===0){m=12;y-=1;}return String(y)+"-"+String(m).padStart(2,"0")+"-01";}
 export default async function HandoverPage({searchParams}:{searchParams:Promise<{created?:string;accepted?:string;error?:string}>}){
  const mess=await getCurrentMess();if(!mess)redirect("/app/setup");if(!["owner","first_manager","second_manager"].includes(mess.role))redirect("/app?error=manager-only");
  const supabase=await createClient();const [{data:reports,error},{data:{user}}]=await Promise.all([
