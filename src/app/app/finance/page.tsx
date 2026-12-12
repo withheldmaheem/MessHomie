@@ -2,7 +2,7 @@ import { formatPaisa } from "@/lib/finance";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
-import { createAccount, submitExpense, submitDeposit, reviewExpense, reviewDeposit } from "./actions";
+import { createAccount, submitExpense, submitDeposit, reviewExpense, reviewDeposit, freezeMonth, reopenMonth, generateSettlement, recordSettlementPayment } from "./actions";
 
 function todayDhaka(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Dhaka",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const v=(k:string)=>p.find(x=>x.type===k)?.value??"";return `${v("year")}-${v("month")}-${v("day")}`;}
 function taka(paisa:string|number|bigint){return formatPaisa(BigInt(paisa));}
@@ -17,6 +17,15 @@ export default async function FinancePage({searchParams}:{searchParams:Promise<{
   supabase.auth.getUser()
  ]);
  if(aErr||eErr||dErr||lErr)throw new Error("Unable to load finance records");
+ const month=todayDhaka().slice(0,7)+"-01";
+ const {data:period}=await supabase.from("month_periods").select("id,status").eq("mess_id",mess.id).eq("month_start",month).maybeSingle();
+ const [{data:settlements},{data:transfers}]=period?await Promise.all([
+  supabase.from("settlements").select("user_id,net_amount_paisa").eq("mess_id",mess.id).eq("month_period_id",period.id),
+  supabase.from("settlement_transfers").select("id,from_user_id,to_user_id,amount_paisa,status,payment_reference").eq("mess_id",mess.id).eq("month_period_id",period.id).order("created_at")
+ ]):[{data:[]},{data:[]}];
+ const transferUsers=[...new Set((transfers??[]).flatMap(t=>[t.from_user_id,t.to_user_id].filter((id):id is string=>Boolean(id))))];
+ const {data:transferProfiles}=transferUsers.length?await supabase.from("profiles").select("id,display_name").in("id",transferUsers):{data:[]};
+ const transferName=(id:string|null)=>id===null?"Common fund":transferProfiles?.find(p=>p.id===id)?.display_name||"Member";
  const params=await searchParams;const canManage=["owner","first_manager","second_manager"].includes(mess.role);
  const pendingExpenses=(expenses??[]).filter(x=>x.status==="pending"&&x.submitted_by!==user?.id);
  const pendingDeposits=(deposits??[]).filter(x=>x.status==="pending"&&x.submitted_by!==user?.id);
@@ -41,6 +50,15 @@ export default async function FinancePage({searchParams}:{searchParams:Promise<{
   </section>}
   <section className="content-panel"><div className="panel-heading"><div><h2>Ledger</h2><p>Latest posted transactions · immutable entries</p></div></div>
    {ledger?.length?<div className="data-table"><div className="table-head"><span>Transaction</span><span>Month</span><span>Amount</span></div>{ledger.map(x=><div className="table-row" key={x.id}><b>{x.description}</b><span>{x.period_month}</span><strong className={Number(x.amount_paisa)<0?"negative":"positive"}>{taka(x.amount_paisa)}</strong></div>)}</div>:<p className="empty-copy">No approved transactions have been posted yet.</p>}
+  </section>
+
+  <section className="content-panel"><div className="panel-heading"><div><h2>Monthly reconciliation · {month}</h2><p>Freeze stops new meal edits and finance approvals. Settlement is generated from approved deposits and expense allocations.</p></div><span className="status-chip">{period?.status??"open"}</span></div>
+   {mess.role==="owner"&&!period&&<form action={freezeMonth} className="data-form compact-form"><input type="hidden" name="month_start" value={month}/><p>No period has been frozen for this month.</p><button className="primary-button" type="submit">Freeze month for reconciliation</button></form>}
+   {mess.role==="owner"&&period?.status==="open"&&<form action={freezeMonth} className="data-form compact-form"><input type="hidden" name="month_start" value={month}/><button className="primary-button" type="submit">Freeze month for reconciliation</button></form>}
+   {mess.role==="owner"&&period?.status==="frozen"&&(settlements??[]).length===0&&<><form action={generateSettlement} className="data-form compact-form"><input type="hidden" name="month_start" value={month}/><label>Common-fund account<select name="account_id" required>{(accounts??[]).filter(a=>!a.is_reserve).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label><button className="primary-button" type="submit">Generate settlement plan</button></form><form action={reopenMonth} className="data-form compact-form"><input type="hidden" name="month_start" value={month}/><label>Reason to reopen<input name="reason" minLength={10} maxLength={500} required/></label><button className="secondary-button" type="submit">Reopen month</button></form></>}
+   {(settlements??[]).length>0&&<><div className="data-table"><div className="table-head"><span>Member</span><span>Net position</span><span>BDT</span></div>{settlements!.map(s=><div className="table-row" key={s.user_id}><b>{transferName(s.user_id)}</b><span>{BigInt(s.net_amount_paisa)>=0n?"Credit":"Due"}</span><strong className={BigInt(s.net_amount_paisa)>=0n?"positive":"negative"}>{taka(s.net_amount_paisa)}</strong></div>)}</div>
+    <h3>Settlement transfers</h3>{(transfers??[]).map(t=><article className="approval-item" key={t.id}><div><b>{transferName(t.from_user_id)} → {transferName(t.to_user_id)}</b><small>{taka(t.amount_paisa)} · {t.status}</small></div>{t.status==="pending"&&canManage&&<form action={recordSettlementPayment}><input type="hidden" name="transfer_id" value={t.id}/><label>Reference<input name="reference" maxLength={120}/></label><button className="mini-approve" type="submit">Record payment</button></form>}</article>)}</>}
+   {period?.status==="settled"&&<p className="notice-success">Monthly settlement plan generated. The month is closed to normal edits.</p>}
   </section>
  </div>;
 }
