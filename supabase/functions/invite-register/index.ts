@@ -1,7 +1,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
+const allowedOrigin = Deno.env.get("APP_ORIGIN");
 const cors = {
-  "Access-Control-Allow-Origin": Deno.env.get("APP_ORIGIN") ?? "*",
+  "Access-Control-Allow-Origin": allowedOrigin ?? "null",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
@@ -13,8 +14,8 @@ Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
   const origin = request.headers.get("origin");
-  const allowedOrigin = Deno.env.get("APP_ORIGIN");
-  if (allowedOrigin && origin !== allowedOrigin) return json({ error: "Origin not allowed" }, 403);
+  if (!allowedOrigin) return json({ error: "Registration service is not configured" }, 503);
+  if (origin !== allowedOrigin) return json({ error: "Origin not allowed" }, 403);
 
   let body: { token?: string; name?: string; email?: string; password?: string };
   try { body = await request.json(); } catch { return json({ error: "Invalid request" }, 400); }
