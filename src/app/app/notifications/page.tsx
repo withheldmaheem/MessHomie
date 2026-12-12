@@ -2,7 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
-import { markAllNotificationsRead, markNotificationRead } from "./actions";\nimport { PushControls } from "./push-controls";
+import { markAllNotificationsRead, markNotificationRead } from "./actions";
+import { PushControls } from "./push-controls";
 
 export default async function NotificationsPage({ searchParams }: { searchParams: Promise<{ updated?: string; error?: string }> }) {
   const mess = await getCurrentMess();
