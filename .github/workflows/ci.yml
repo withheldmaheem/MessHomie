@@ -87,6 +87,8 @@ jobs:
             $fn$;
           GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;
           GRANT SELECT ON auth.users TO anon, authenticated, service_role;
+          ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role;
+          ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO anon, authenticated, service_role;
           SQL
           for migration in supabase/migrations/*.sql; do
             echo "Applying $migration"
