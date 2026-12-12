@@ -55,7 +55,7 @@ begin
 
   select coalesce(sum(a.opening_balance_paisa+coalesce((select sum(l.amount_paisa) from public.ledger_entries l where l.account_id=a.id and l.mess_id=p_mess_id and l.period_month<=p_month_start),0)),0)
     into v_common from public.mess_accounts a where a.mess_id=p_mess_id and not a.is_reserve;
-  select coalesce(sum(a.opening_balance_paisa+coalesce((select sum(l.amount_paisa) from public.ledger_entries l where l.account_id=a.id and l.mess_id=p_mess_id),0)),0)
+  select coalesce(sum(a.opening_balance_paisa+coalesce((select sum(l.amount_paisa) from public.ledger_entries l where l.account_id=a.id and l.mess_id=p_mess_id and l.period_month<=p_month_start),0)),0)
     into v_reserve from public.mess_accounts a where a.mess_id=p_mess_id and a.is_reserve;
 
   insert into public.manager_handover_reports(mess_id,month_start,outgoing_first_manager,outgoing_second_manager,
