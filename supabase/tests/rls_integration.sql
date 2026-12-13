@@ -77,16 +77,17 @@ BEGIN
 END $$;
 
 -- A future appointment does not grant manager privileges early.
-DO $
+SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
+DO $test$
 BEGIN
   IF public.has_mess_role('20000000-0000-4000-8000-000000000001',array['first_manager']::public.mess_role[]) THEN
     RAISE EXCEPTION 'Future manager appointment granted privileges early';
   END IF;
-END $;
+END $test$;
 
 -- Owner reconciliation produces a balanced debtor-to-creditor transfer and closes the period.
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
-DO $
+DO $test$
 DECLARE v_count integer; v_from uuid; v_to uuid; v_amount bigint; v_status text;
 BEGIN
   v_count:=public.generate_mess_settlement('20000000-0000-4000-8000-000000000001','2026-11-01','30000000-0000-4000-8000-000000000001');
@@ -98,7 +99,7 @@ BEGIN
   END IF;
   SELECT status INTO v_status FROM public.month_periods WHERE id='40000000-0000-4000-8000-000000000001';
   IF v_status<>'settled' THEN RAISE EXCEPTION 'Month was not marked settled'; END IF;
-END $;
+END $test$;
 
 -- A normal member cannot create manager-only meal patterns.
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
