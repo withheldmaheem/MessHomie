@@ -101,6 +101,15 @@ BEGIN
       AND kind='notice.published' LIMIT 1)) THEN
     RAISE EXCEPTION 'Service role could not claim a notification push';
   END IF;
+  FOR i IN 1..8 LOOP
+    IF NOT public.consume_username_login_limits(repeat('a',64),repeat('b',64)) THEN
+      RAISE EXCEPTION 'Username login rate limiter blocked an attempt before the configured limit';
+    END IF;
+  END LOOP;
+  IF public.consume_username_login_limits(repeat('a',64),repeat('b',64)) THEN
+    RAISE EXCEPTION 'Username login rate limiter allowed an attempt after the configured limit';
+  END IF;
+  PERFORM public.clear_username_login_limit(repeat('a',64));
 END $push_claim$;
 RESET ROLE;
 SELECT set_config('request.jwt.claim.role','authenticated',true);
@@ -180,6 +189,25 @@ BEGIN
     RAISE EXCEPTION 'Fund settlement transfer was not marked paid';
   END IF;
 END $test$;
+
+-- The outbox scheduler enqueues due-bill notifications under service-role authorization.
+SELECT set_config('request.jwt.claim.role','service_role',true);
+SET LOCAL ROLE service_role;
+DO $due_bill_enqueue$
+DECLARE v_count integer;
+BEGIN
+  v_count:=public.enqueue_due_bill_notifications();
+  IF v_count<1 THEN RAISE EXCEPTION 'Due bill scheduler did not enqueue any due reminders'; END IF;
+END $due_bill_enqueue$;
+RESET ROLE;
+SELECT set_config('request.jwt.claim.role','authenticated',true);
+DO $due_bill_notification$
+BEGIN
+  IF NOT EXISTS(select 1 from public.notifications where mess_id='20000000-0000-4000-8000-000000000001'
+    and user_id='10000000-0000-4000-8000-000000000002' and kind='bill.due') THEN
+    RAISE EXCEPTION 'Due bill reminder did not notify the current manager';
+  END IF;
+END $due_bill_notification$;
 
 -- Custom allocations must be configured by an active manager and reconcile every paisa.
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
