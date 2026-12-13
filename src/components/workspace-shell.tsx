@@ -2,11 +2,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { modules } from "@/lib/modules";
+import { getVisibleModules } from "@/lib/modules";
 import { signOut } from "@/app/auth/actions";
 
-export function WorkspaceShell({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
+export function WorkspaceShell({ children, role }: { children: React.ReactNode; role: string }) {
+  const pathname = usePathname();\n  const visibleModules = getVisibleModules(role);
   const [open, setOpen] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [locale, setLocale] = useState<"bn" | "en">("en");
@@ -40,7 +40,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
       <Link className="brand" href="/app"><span className="brand-mark">M</span><span><b>MessHomie</b><small>Smart shared living</small></span></Link>
       <div className="side-label">WORKSPACE</div>
       <nav className="side-nav" aria-label="Main navigation">
-        {modules.map((item) => <Link key={item.id} href={item.href} onClick={() => setOpen(false)} className={pathname === item.href ? "nav-link active" : "nav-link"} aria-current={pathname === item.href ? "page" : undefined}><span className="nav-icon" aria-hidden="true">{item.icon}</span><span>{locale === "bn" ? item.bn : item.en}</span></Link>)}
+        {visibleModules.map((item) => <Link key={item.id} href={item.href} onClick={() => setOpen(false)} className={pathname === item.href ? "nav-link active" : "nav-link"} aria-current={pathname === item.href ? "page" : undefined}><span className="nav-icon" aria-hidden="true">{item.icon}</span><span>{locale === "bn" ? item.bn : item.en}</span></Link>)}
       </nav>
       <div className="sidebar-bottom"><span className="avatar" aria-hidden="true">M</span><span className="profile-label"><b>My account</b><small>Mess member</small></span><form action={signOut}><button className="signout" type="submit" aria-label="Sign out">↗</button></form></div>
     </aside>
