@@ -19,6 +19,12 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
     document.documentElement.dataset.theme = nextTheme;
     document.documentElement.lang = nextLocale;
   }, []);
+  useEffect(() => {
+    if (!open) return;
+    const handleEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, [open]);
   function toggleTheme() {
     const next = theme === "light" ? "dark" : "light";
     setTheme(next); document.documentElement.dataset.theme = next; localStorage.setItem("messhub-theme", next);
@@ -32,12 +38,12 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
       <Link className="brand" href="/app"><span className="brand-mark">M</span><span><b>MessHub</b><small>Smart shared living</small></span></Link>
       <div className="side-label">WORKSPACE</div>
       <nav className="side-nav" aria-label="Main navigation">
-        {modules.map((item) => <Link key={item.id} href={item.href} onClick={() => setOpen(false)} className={pathname === item.href ? "nav-link active" : "nav-link"}><span className="nav-icon" aria-hidden="true">{item.icon}</span><span>{locale === "bn" ? item.bn : item.en}</span></Link>)}
+        {modules.map((item) => <Link key={item.id} href={item.href} onClick={() => setOpen(false)} className={pathname === item.href ? "nav-link active" : "nav-link"} aria-current={pathname === item.href ? "page" : undefined}><span className="nav-icon" aria-hidden="true">{item.icon}</span><span>{locale === "bn" ? item.bn : item.en}</span></Link>)}
       </nav>
       <div className="sidebar-bottom"><span className="avatar" aria-hidden="true">M</span><span className="profile-label"><b>My account</b><small>Mess member</small></span><form action={signOut}><button className="signout" type="submit" aria-label="Sign out">↗</button></form></div>
     </aside>
     {open && <button aria-label="Close navigation" className="scrim" onClick={() => setOpen(false)} />}
-    <main className="workspace-main">
+    <main className="workspace-main" id="main-content" tabIndex={-1}>
       <header className="topbar"><button className="menu-toggle" onClick={() => setOpen(!open)} aria-label="Toggle navigation" aria-expanded={open}>☰</button><div><span className="eyebrow">MESSHUB WORKSPACE</span><strong>Manage your shared living, simply.</strong></div><div className="preference-actions"><button type="button" className="preference-button" onClick={toggleLocale} aria-label="Change language">{locale === "en" ? "বাংলা" : "English"}</button><button type="button" className="preference-button" onClick={toggleTheme} aria-label="Toggle color theme" aria-pressed={theme === "dark"}>{theme === "dark" ? "☀" : "☾"}</button><Link href="/app/notifications" className="top-action" aria-label="Notifications">♢</Link></div></header>
       <div className="page-content">{children}</div>
     </main>
