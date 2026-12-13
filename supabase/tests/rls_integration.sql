@@ -217,6 +217,7 @@ BEGIN
 END $due_bill_enqueue$;
 RESET ROLE;
 SELECT set_config('request.jwt.claim.role','authenticated',true);
+SET LOCAL ROLE authenticated;
 DO $due_bill_notification$
 BEGIN
   IF NOT EXISTS(select 1 from public.notifications where mess_id='20000000-0000-4000-8000-000000000001'
