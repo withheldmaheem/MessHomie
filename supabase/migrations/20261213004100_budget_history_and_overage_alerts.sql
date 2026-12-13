@@ -12,7 +12,12 @@ begin
   select coalesce(sum(amount_paisa),0)::bigint into v_actual from public.expenses
   where mess_id=p_mess_id and status='approved' and category=p_category
     and incurred_on>=p_month and incurred_on<(p_month+interval '1 month')::date;
-  if v_actual<=v_budget.planned_amount_paisa then return false; end if;
+  if v_actual<=v_budget.planned_amount_paisa then
+    if v_budget.overage_notified_at is not null then
+      update public.budgets set overage_notified_at=null where id=v_budget.id;
+    end if;
+    return false;
+  end if;
   for v_manager in
     select m.user_id from public.mess_memberships m
     where m.mess_id=p_mess_id and m.status='active' and (
