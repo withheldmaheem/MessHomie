@@ -49,7 +49,7 @@ export async function reviewDeposit(formData:FormData){
  if(error)redirect("/app/finance?error=review-failed");redirect("/app/finance?reviewed=1");
 }
 
-const monthSchema=z.object({month_start:z.string().regex(/^\\d{4}-\\d{2}-01$/)});
+const monthSchema=z.object({month_start:z.string().regex(/^\d{4}-\d{2}-01$/)});
 export async function freezeMonth(formData:FormData){
  const parsed=monthSchema.safeParse({month_start:formData.get("month_start")});if(!parsed.success)redirect("/app/finance?error=month");
  const mess=await getCurrentMess();if(!mess||mess.role!=="owner")redirect("/app/finance?error=forbidden");
