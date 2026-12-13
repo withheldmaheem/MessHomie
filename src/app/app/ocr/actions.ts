@@ -11,7 +11,8 @@ export async function uploadReceiptDraft(formData:FormData){
  const merchant=String(formData.get("merchant")??"").trim().slice(0,120);
  const amount=String(formData.get("amount")??"").trim().slice(0,20);
  const date=String(formData.get("incurred_on")??"").trim();
- if(!(file instanceof File)||file.size<1||file.size>10*1024*1024||!["image/jpeg","image/png","image/webp"].includes(file.type)||rawText.length<1)redirect("/app/ocr?error=invalid");
+ if(!(file instanceof File)||file.size<1||file.size>10*1024*1024||!["image/jpeg","image/png","image/webp"].includes(file.type)||rawText.length<1||!isoDateSchema.safeParse(date).success)redirect("/app/ocr?error=invalid");
+ if(amount){try{const paisa=parseTakaToPaisa(amount);if(paisa<=0n||paisa>9223372036854775807n)throw new Error("amount");}catch{redirect("/app/ocr?error=amount");}}
  const mess=await getCurrentMess();if(!mess)redirect("/app/setup");const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/auth/sign-in");
  const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100)||"receipt-image";
  const storagePath=mess.id+"/ocr/"+user.id+"/"+randomUUID()+"-"+safeName;
