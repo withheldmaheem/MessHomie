@@ -50,6 +50,8 @@ Notes:
 
 ## Implementation checks
 
+- **Critical RBAC resolver issue fixed on this branch:** the same-mess membership SELECT policy exposes peer membership rows for the directory, so role resolution must filter `mess_memberships.user_id = auth.uid()`. `getUserMesses()` now obtains the authenticated user first and scopes its membership query to that user's own row. A regression test asserts this filter is present and applied before deriving roles.
+
 - Workspace navigation now filters the module registry by the active role.
 - The Owner, Manager, Invitations and Handover pages have server-side role guards. Hiding a link is not treated as authorization.
 - Sensitive database writes use role-checking RPCs or RLS policies; do not rely on client-side visibility.
