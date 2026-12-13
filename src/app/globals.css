@@ -167,3 +167,6 @@
 
 :root, :root[data-theme="light"] { --muted: #625c70; }
 .side-label { color: #625c70; }
+
+html:lang(bn), html:lang(bn) body { font-family: "Noto Sans Bengali", "Noto Sans", sans-serif; }
+html:lang(bn) :is(h1,h2,h3,h4,strong,b,button,input,select,textarea,label) { font-family: inherit; }
