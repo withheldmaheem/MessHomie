@@ -10,7 +10,9 @@ import { parseTakaToPaisa } from "@/lib/finance";
 const createSchema = z.object({
   title: z.string().trim().min(3).max(120),
   amount: z.string().max(18).optional(),
-  due_at: dhakaLocalDateTimeSchema,\n  recurrence_frequency: z.enum(["none","monthly","quarterly","yearly"]),\n  recurrence_until: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/).optional(),
+  due_at: dhakaLocalDateTimeSchema,
+  recurrence_frequency: z.enum(["none","monthly","quarterly","yearly"]),
+  recurrence_until: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
 });
 const statusSchema = z.object({ id: z.string().uuid(), status: z.enum(["paid", "dismissed", "pending"]) });
 
@@ -18,7 +20,9 @@ export async function createBillReminder(formData: FormData) {
   const parsed = createSchema.safeParse({
     title: formData.get("title"),
     amount: formData.get("amount") || undefined,
-    due_at: formData.get("due_at"),\n    recurrence_frequency: formData.get("recurrence_frequency") ?? "none",\n    recurrence_until: formData.get("recurrence_until") || undefined,
+    due_at: formData.get("due_at"),
+    recurrence_frequency: formData.get("recurrence_frequency") ?? "none",
+    recurrence_until: formData.get("recurrence_until") || undefined,
   });
   if (!parsed.success) redirect("/app/bills?error=invalid");
   const mess = await getCurrentMess();
