@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { SubmitButton } from "@/components/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
 import { createEvent, respondToEvent } from "./actions";
@@ -43,7 +44,7 @@ export default async function EventsPage({
         <label>Ends at · Dhaka<input name="ends_at" type="datetime-local"/></label>
         <label>Location<input name="location" maxLength={180} placeholder="Mess rooftop"/></label>
         <label className="form-wide">Description<textarea name="description" rows={3} maxLength={3000} placeholder="What should members know?"/></label>
-        <button className="primary-button" type="submit">Create event</button>
+        <SubmitButton className="primary-button" type="submit">Create event</SubmitButton>
       </form>
     </section>
     <section className="page-stack">
@@ -57,7 +58,7 @@ export default async function EventsPage({
           <form action={respondToEvent} className="event-rsvp">
             <input type="hidden" name="event_id" value={event.id}/>
             <label>Your response<select name="response" defaultValue={mine?.response ?? "going"}><option value="going">Going</option><option value="maybe">Maybe</option><option value="not_going">Not going</option></select></label>
-            <button className="primary-button" type="submit">Save RSVP</button>
+            <SubmitButton className="primary-button" type="submit">Save RSVP</SubmitButton>
           </form>
           <p className="muted">{attendees.length} member responses · {attendees.filter((item) => item.response === "maybe").length} maybe · {attendees.filter((item) => item.response === "not_going").length} not going</p>
         </article>;
