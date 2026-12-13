@@ -43,7 +43,13 @@ jobs:
       - name: Dependency security audit
         run: |
           npm audit --json > npm-audit.json || true
-          node -e "const r=require('./npm-audit.json'); console.log(JSON.stringify({metadata:r.metadata?.vulnerabilities, findings:Object.entries(r.vulnerabilities||{}).filter(([,v])=>['high','critical'].includes(v.severity)).map(([name,v])=>({name,severity:v.severity,isDirect:v.isDirect,fixAvailable:v.fixAvailable,via:v.via.map(x=>typeof x==='string'?x:x.title)}))},null,2))"
+          npm ls --depth=0 || true
+          node -e "const r=require('./npm-audit.json'); console.log(JSON.stringify({metadata:r.metadata?.vulnerabilities, findings:Object.entries(r.vulnerabilities||{}).filter(([,v])=>['high','critical'].includes(v.severity)).map(([name,v])=>({name,severity:v.severity,isDirect:v.isDirect,fixAvailable:v.fixAvailable,via:v.via.map(x=>typeof x==='string'?x:{title:x.title,url:x.url,range:x.range})}))},null,2))"
+          echo "Latest compatible major versions:"
+          npm view next@15 version --json
+          npm view zod@3 version --json
+          npm view vitest@3 version --json
+          npm view exceljs@4 version --json
       - name: Lint
         run: npm run lint
       - name: Typecheck
