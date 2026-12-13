@@ -45,6 +45,8 @@ This inventory distinguishes source code that exists from a complete end-to-end 
 - Recurring bill reminders generate the next monthly/quarterly/yearly occurrence after payment and enqueue due notifications through the outbox.
 - Username login now uses database-backed per-username/per-IP rate limits.
 
+- Dependency audit currently reports 14 vulnerabilities (8 moderate, 4 high, 2 critical) across ExcelJS/Unzipper, Next/PostCSS, Vitest/Tinypool and Zod; production release is blocked until patched versions and a committed lockfile are verified.
+
 ## Deployment gates
 
 1. CI must pass lint, typecheck, unit tests, full migration smoke test, SQL regression tests, Edge Function typecheck, Playwright and production build.
