@@ -30,3 +30,10 @@ for (const route of routes) {
     }))).toEqual([]);
   });
 }
+
+test("Bengali locale translates rendered landing content", async ({ page, context }) => {
+  await context.addCookies([{ name: "messhub-locale", value: "bn", domain: "127.0.0.1", path: "/" }]);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /একটি বাসা/ })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "bn");
+});
