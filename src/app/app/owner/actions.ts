@@ -6,6 +6,19 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
 import { monthStartSchema } from "@/lib/validation";
 
+const messNameSchema = z.object({ name: z.string().trim().min(2).max(80) });
+
+export async function updateMessName(formData: FormData) {
+  const parsed = messNameSchema.safeParse({ name: formData.get("name") });
+  if (!parsed.success) redirect("/app/owner?error=invalid-name");
+  const mess = await getCurrentMess();
+  if (!mess || mess.role !== "owner") redirect("/app/owner?error=forbidden");
+  const supabase = await createClient();
+  const { error } = await supabase.from("messes").update({ name: parsed.data.name }).eq("id", mess.id);
+  if (error) redirect("/app/owner?error=mess-update");
+  redirect("/app/owner?updated=1");
+}
+
 const schema = z.object({
   user_id: z.string().uuid(),
   role: z.enum(["first_manager", "second_manager"]),
