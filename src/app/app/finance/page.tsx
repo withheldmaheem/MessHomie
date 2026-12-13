@@ -6,12 +6,12 @@ import { createAccount, submitExpense, submitDeposit, reviewExpense, reviewDepos
 
 function todayDhaka(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Dhaka",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const v=(k:string)=>p.find(x=>x.type===k)?.value??"";return `${v("year")}-${v("month")}-${v("day")}`;}
 function taka(paisa:string|number|bigint){return formatPaisa(BigInt(paisa));}
-export default async function FinancePage({searchParams}:{searchParams:Promise<{saved?:string;reviewed?:string;error?:string}>}){
+export default async function FinancePage({searchParams}:{searchParams:Promise<{saved?:string;reviewed?:string;weightsSaved?:string;error?:string}>}){
  const mess=await getCurrentMess();if(!mess)redirect("/app/setup");
  const supabase=await createClient();
  const [{data:accounts,error:aErr},{data:expenses,error:eErr},{data:deposits,error:dErr},{data:ledger,error:lErr},{data:{user}}]=await Promise.all([
   supabase.from("mess_accounts").select("id,name,kind,is_reserve").eq("mess_id",mess.id).order("created_at"),
-  supabase.from("expenses").select("id,amount_paisa,category,description,incurred_on,status,submitted_by").eq("mess_id",mess.id).order("created_at",{ascending:false}).limit(30),
+  supabase.from("expenses").select("id,amount_paisa,category,description,incurred_on,status,submitted_by,split_policy").eq("mess_id",mess.id).order("created_at",{ascending:false}).limit(30),
   supabase.from("deposits").select("id,amount_paisa,received_on,status,member_user_id,reference,submitted_by").eq("mess_id",mess.id).order("created_at",{ascending:false}).limit(30),
   supabase.from("ledger_entries").select("id,kind,amount_paisa,description,period_month,created_at").eq("mess_id",mess.id).order("created_at",{ascending:false}).limit(30),
   supabase.auth.getUser()
