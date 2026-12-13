@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { SubmitButton } from "@/components/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
 import { appointManager, offboardMember, updateMessName } from "./actions";
@@ -34,7 +35,7 @@ export default async function OwnerPage({ searchParams }: { searchParams: Promis
     {params.offboarded && <p className="notice-success" role="status">Member access archived. Financial and historical records were preserved.</p>}
     {params.error === "offboard-self" && <p className="notice-error" role="alert">The Owner cannot offboard their own account.</p>}
     {params.error?.startsWith("offboard") && params.error !== "offboard-self" && <p className="notice-error" role="alert">Member access could not be archived. Check the reason and active membership.</p>}
-    <section className="content-panel"><div className="panel-heading"><div><h2>Mess profile</h2><p>Update the shared workspace name. Its unique URL and accounting history remain unchanged.</p></div></div><form action={updateMessName} className="data-form compact-form"><label>Mess name<input name="name" required minLength={2} maxLength={80} defaultValue={mess.name}/></label><button className="primary-button" type="submit">Save mess name</button></form></section>
+    <section className="content-panel"><div className="panel-heading"><div><h2>Mess profile</h2><p>Update the shared workspace name. Its unique URL and accounting history remain unchanged.</p></div></div><form action={updateMessName} className="data-form compact-form"><label>Mess name<input name="name" required minLength={2} maxLength={80} defaultValue={mess.name}/></label><SubmitButton className="primary-button" type="submit">Save mess name</SubmitButton></form></section>
     {params.error && !params.error.startsWith("offboard") && <p className="notice-error" role="alert">Could not save this Owner action. Check the member and current role.</p>}
     <section className="content-panel"><div className="panel-heading"><div><h2>{month} manager appointments</h2><p>The Owner has final appointment authority. Member voting may be recorded as advisory input.</p></div><span className="status-chip">OWNER AUTHORITY</span></div>
       {(["first_manager", "second_manager"] as const).map((role) => {
@@ -45,7 +46,7 @@ export default async function OwnerPage({ searchParams }: { searchParams: Promis
             <input type="hidden" name="role" value={role}/><input type="hidden" name="month_start" value={month}/>
             <label>Appoint member<select name="user_id" required defaultValue={current?.appointee_user_id ?? ""}><option value="" disabled>Select an active member</option>{managerOptions.map((member) => {const profile=Array.isArray(member.profiles)?member.profiles[0]:member.profiles;return <option key={member.user_id} value={member.user_id}>{profile?.display_name||"Member"} · {member.role.replaceAll("_"," ")}</option>;})}</select></label>
             <label>Appointment basis<select name="mode" defaultValue="direct"><option value="direct">Direct Owner appointment</option><option value="after_vote">After member vote (advisory)</option></select></label>
-            <button className="primary-button" type="submit">Save appointment</button>
+            <SubmitButton className="primary-button" type="submit">Save appointment</SubmitButton>
           </form>
         </div>;
       })}
@@ -57,7 +58,7 @@ export default async function OwnerPage({ searchParams }: { searchParams: Promis
           <input type="hidden" name="user_id" value={member.user_id}/>
           <div><b>{profile?.display_name || "Mess member"}</b><p>{member.role.replaceAll("_", " ")}</p></div>
           <label>Reason for archiving<input name="reason" required minLength={5} maxLength={300} placeholder="Member moved out of the mess"/></label>
-          <button className="secondary-button" type="submit">Archive member access</button>
+          <SubmitButton className="secondary-button" type="submit">Archive member access</SubmitButton>
         </form>;
       }) : <p className="empty-copy">No active members available to archive.</p>}
     </section>
