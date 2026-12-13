@@ -15,7 +15,7 @@ export async function createAccount(formData:FormData){
  if(!parsed.success)redirect("/app/finance?error=invalid-account");
  const mess=await getCurrentMess();if(!mess)redirect("/app/setup");
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/auth/sign-in");
- const {error}=await supabase.from("mess_accounts").insert({mess_id:mess.id,name:parsed.data.name,kind:parsed.data.kind,is_reserve:parsed.data.is_reserve==="yes",created_by:user.id});
+ const {error}=await supabase.rpc("create_mess_account",{p_mess_id:mess.id,p_name:parsed.data.name,p_kind:parsed.data.kind,p_is_reserve:parsed.data.is_reserve==="yes"});
  if(error)redirect("/app/finance?error=account-create-failed");redirect("/app/finance?saved=1");
 }
 export async function submitExpense(formData:FormData){
