@@ -546,6 +546,29 @@ Object.assign(bn, {
  "Set up a workspace for your shared home. You will become its Owner and can invite other members later.":"আপনার যৌথ বাসস্থানের জন্য ওয়ার্কস্পেস তৈরি করুন। আপনি Owner হবেন এবং পরে অন্য সদস্যদের আমন্ত্রণ জানাতে পারবেন।",
  "Mess name":"মেসের নাম",
  "Create workspace":"ওয়ার্কস্পেস তৈরি করুন",
+
+ "Smart shared living":"স্মার্ট যৌথ বাসস্থান ব্যবস্থাপনা","WELCOME BACK":"আবার স্বাগতম","Sign in to your mess":"আপনার মেসে সাইন ইন করুন",
+ "Use your username or registered email address.":"আপনার ইউজারনেম অথবা নিবন্ধিত ইমেইল ব্যবহার করুন।",
+ "Account created. You can now sign in.":"অ্যাকাউন্ট তৈরি হয়েছে। এখন সাইন ইন করতে পারবেন।",
+ "Could not sign in. Check your username/email and password.":"সাইন ইন করা যায়নি। ইউজারনেম/ইমেইল ও পাসওয়ার্ড যাচাই করুন।",
+ "Username or email":"ইউজারনেম অথবা ইমেইল","Password":"পাসওয়ার্ড","Continue":"চালিয়ে যান","Forgot password?":"পাসওয়ার্ড ভুলে গেছেন?",
+ "New to MessHub?":"MessHub-এ নতুন?","Create account with invitation":"আমন্ত্রণের মাধ্যমে অ্যাকাউন্ট তৈরি করুন",
+ "INVITATION REQUIRED":"আমন্ত্রণ আবশ্যক","Create your account":"আপনার অ্যাকাউন্ট তৈরি করুন",
+ "MessHub registration is invitation-only. Ask your mess Owner or Manager for a valid invitation link.":"MessHub-এ শুধু আমন্ত্রণের মাধ্যমে নিবন্ধন করা যায়। আপনার মেসের Owner বা Manager-এর কাছ থেকে বৈধ আমন্ত্রণ লিংক নিন।",
+ "Registration failed. Check your invitation, username, email and password.":"নিবন্ধন ব্যর্থ হয়েছে। আমন্ত্রণ, ইউজারনেম, ইমেইল ও পাসওয়ার্ড যাচাই করুন।",
+ "Invitation token":"আমন্ত্রণ টোকেন","Your name":"আপনার নাম","Username":"ইউজারনেম","Email address":"ইমেইল ঠিকানা",
+ "Already registered?":"আগেই নিবন্ধিত?","Sign in":"সাইন ইন",
+ "ACCOUNT RECOVERY":"অ্যাকাউন্ট পুনরুদ্ধার","Reset your password":"পাসওয়ার্ড রিসেট করুন",
+ "Enter your account email. If it is registered, Supabase will send a secure recovery link.":"আপনার অ্যাকাউন্টের ইমেইল লিখুন। নিবন্ধিত থাকলে Supabase একটি নিরাপদ রিকভারি লিংক পাঠাবে।",
+ "If the account exists, a recovery email has been sent.":"অ্যাকাউন্টটি থাকলে একটি রিকভারি ইমেইল পাঠানো হয়েছে।",
+ "Could not request recovery. Check configuration and try again.":"রিকভারি অনুরোধ করা যায়নি। কনফিগারেশন যাচাই করে আবার চেষ্টা করুন।",
+ "Send recovery link":"রিকভারি লিংক পাঠান","Back to sign in":"সাইন ইন-এ ফিরে যান",
+ "SECURE YOUR ACCOUNT":"আপনার অ্যাকাউন্ট সুরক্ষিত করুন","Choose a new password":"নতুন পাসওয়ার্ড নির্ধারণ করুন",
+ "Open this page from your recovery email, then set a new password.":"রিকভারি ইমেইল থেকে এই পেজ খুলে নতুন পাসওয়ার্ড নির্ধারণ করুন।",
+ "The recovery session may have expired or the password is invalid. Request a new link.":"রিকভারি সেশনের মেয়াদ শেষ হতে পারে অথবা পাসওয়ার্ডটি সঠিক নয়। নতুন লিংক নিন।",
+ "New password":"নতুন পাসওয়ার্ড","Confirm password":"পাসওয়ার্ড নিশ্চিত করুন","Update password":"পাসওয়ার্ড হালনাগাদ",
+ "Request another recovery link":"আরেকটি রিকভারি লিংক নিন","GET STARTED":"শুরু করুন",
+
 });
 
 function translate(value:string){
