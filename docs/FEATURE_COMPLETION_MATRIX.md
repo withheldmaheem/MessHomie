@@ -41,7 +41,7 @@ This matrix distinguishes source implementation from verified behavior. A route 
 - **Database:** Production catalogue inspection found 48/48 public tables with RLS enabled and 0 without RLS. RLS is enabled, not forced; privileged service-role operations intentionally use trusted server paths.
 - **SECURITY DEFINER:** Production inspection found no EXECUTE grant to `anon`. Sensitive RPCs inspected check membership/role/actor before writes.
 - **Current active role:** Owner is permanent; Manager appointment is scoped to the active Dhaka calendar month; expired Manager falls back to member.
-- **CI:** lockfile generation and patched PostCSS override are in progress on this branch. Do not treat the audit as green until the latest head passes dependency gate, lint, typecheck, unit, SQL, Edge Function and browser smoke jobs.
+- **CI:** latest audited code commit passed npm ci, 0-vulnerability npm audit, lint, typecheck, unit tests, PostgreSQL/RLS integration, Edge Function typecheck, production build, and browser smoke/accessibility tests. Later documentation-only commits will rerun CI.
 - **Production:** 37 migrations are applied. Migrations 038–041 are branch-only. Updated Edge Functions and notification scheduler delivery remain unverified.
 
 ## Explicitly incomplete / not assumed
