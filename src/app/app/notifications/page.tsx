@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SubmitButton } from "@/components/submit-button";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
@@ -24,14 +25,14 @@ export default async function NotificationsPage({ searchParams }: { searchParams
     {params.error && <p className="notice-error" role="alert">Could not update the notification.</p>}
     <section className="content-panel">
       <div className="panel-heading"><div><h2>Inbox</h2><p>{unread.length} unread · expired items are hidden</p></div>
-        {unread.length > 0 && <form action={markAllNotificationsRead}><button className="secondary-button" type="submit">Mark all as read</button></form>}
+        {unread.length > 0 && <form action={markAllNotificationsRead}><SubmitButton className="secondary-button" type="submit">Mark all as read</SubmitButton></form>}
       </div>
       {visible.length ? visible.map((item) => <article className={item.read_at ? "notification-item is-read" : "notification-item is-unread"} key={item.id}>
         <span className="notification-dot" aria-hidden="true"/>
         <div className="notification-content"><div className="notification-meta"><b>{item.title}</b><span>{new Date(item.created_at).toLocaleString("en-BD", { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" })}</span></div>
           {item.body && <p>{item.body}</p>}
           <div className="notification-actions">{item.target_path && item.target_path.startsWith("/") && <Link href={item.target_path}>Open related item →</Link>}
-            {!item.read_at && <form action={markNotificationRead}><input type="hidden" name="id" value={item.id}/><button className="text-action" type="submit">Mark as read</button></form>}
+            {!item.read_at && <form action={markNotificationRead}><input type="hidden" name="id" value={item.id}/><SubmitButton className="text-action" type="submit">Mark as read</SubmitButton></form>}
           </div>
         </div>
       </article>) : <p className="empty-copy">You are all caught up. New mess activity will appear here.</p>}

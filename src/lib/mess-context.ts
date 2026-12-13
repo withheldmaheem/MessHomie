@@ -1,9 +1,11 @@
 import "server-only";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { resolveEffectiveMessRole } from "@/lib/roles";
 
 export type MessSummary = { id: string; name: string; slug: string; role: string };
+
 function currentDhakaMonth() {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit" }).formatToParts(new Date());
   const year = parts.find((part) => part.type === "year")?.value ?? "";
@@ -11,7 +13,9 @@ function currentDhakaMonth() {
   return year + "-" + month + "-01";
 }
 
-export async function getUserMesses(): Promise<MessSummary[]> {
+// React cache deduplicates this work within a single server render/request only.
+// It does not persist user or tenant data across requests.
+export const getUserMesses = cache(async function getUserMessesCached(): Promise<MessSummary[]> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return [];
@@ -37,12 +41,12 @@ export async function getUserMesses(): Promise<MessSummary[]> {
     const role = resolveEffectiveMessRole(row.role, roleByMess.get(row.mess_id));
     return [{ id: mess.id, name: mess.name, slug: mess.slug, role }];
   });
-}
+});
 
-export async function getCurrentMess(): Promise<MessSummary | null> {
+export const getCurrentMess = cache(async function getCurrentMessCached(): Promise<MessSummary | null> {
   const messes = await getUserMesses();
   if (messes.length === 0) return null;
   const store = await cookies();
   const selected = store.get("messhub_active_mess")?.value;
   return messes.find((mess) => mess.id === selected) ?? messes[0];
-}
+});

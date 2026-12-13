@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { SubmitButton } from "@/components/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
 import { openDispute, reviewDispute } from "./actions";
@@ -26,7 +27,7 @@ export default async function DisputesPage({ searchParams }: { searchParams: Pro
         <label>Related record type<input name="related_entity_type" maxLength={40} placeholder="expense / meal / deposit"/></label>
         <label>Record reference<input name="related_entity_id" maxLength={100} placeholder="Optional record ID"/></label>
         <label className="form-wide">Details<textarea name="details" rows={4} required minLength={10} maxLength={5000} placeholder="Explain what you believe is incorrect and why."/></label>
-        <button className="primary-button" type="submit">Submit dispute</button>
+        <SubmitButton className="primary-button" type="submit">Submit dispute</SubmitButton>
       </form>
     </section>
     <section className="content-panel"><div className="panel-heading"><div><h2>Dispute history</h2><p>{disputes?.length ?? 0} records</p></div></div>
@@ -38,7 +39,7 @@ export default async function DisputesPage({ searchParams }: { searchParams: Pro
           <input type="hidden" name="id" value={item.id}/>
           <label>Decision<select name="status" defaultValue={item.status === "open" ? "under_review" : item.status}><option value="under_review">Under review</option><option value="resolved">Resolved</option><option value="dismissed">Dismissed</option></select></label>
           <label className="form-wide">Resolution / manager note<textarea name="resolution" rows={2} required minLength={3} maxLength={2000}/></label>
-          <button className="secondary-button" type="submit">Save review</button>
+          <SubmitButton className="secondary-button" type="submit">Save review</SubmitButton>
         </form>}
       </article>) : <p className="empty-copy">No disputes have been raised.</p>}
     </section>

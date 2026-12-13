@@ -16,9 +16,15 @@ export function RealtimeThread({conversationId,messId,userId,initialMessages,rea
     if(!row?.id)return;
     if(payload.eventType==="DELETE"){setMessages(current=>current.filter(m=>m.id!==String(row.id)));return;}
     const id=String(row.id);
-    const {data:profile}=await supabase.from("profiles").select("display_name").eq("id",String(row.sender_id)).maybeSingle();
     const attachmentPath=typeof row.attachment_path==="string"?row.attachment_path:null;
-    const {data:signed}=attachmentPath?await supabase.storage.from("messhub-chat").createSignedUrl(attachmentPath,300):{data:null};
+    const [profileResult, signedResult] = await Promise.all([
+      supabase.from("profiles").select("display_name").eq("id",String(row.sender_id)).maybeSingle(),
+      attachmentPath
+        ? supabase.storage.from("messhub-chat").createSignedUrl(attachmentPath,300)
+        : Promise.resolve({ data: null }),
+    ]);
+    const profile=profileResult.data;
+    const signed=signedResult.data;
     const next:ChatMessage={id,sender_id:String(row.sender_id),body:String(row.body??""),created_at:String(row.created_at),edited_at:row.edited_at?String(row.edited_at):null,deleted_at:row.deleted_at?String(row.deleted_at):null,attachment_name:row.attachment_name?String(row.attachment_name):null,attachment_mime_type:row.attachment_mime_type?String(row.attachment_mime_type):null,attachmentUrl:signed?.signedUrl??null,senderName:profile?.display_name||"Member",reactions:[]};
     setMessages(current=>{const index=current.findIndex(m=>m.id===id);if(index<0)return [...current,next].sort((a,b)=>a.created_at.localeCompare(b.created_at));const copy=[...current];copy[index]={...copy[index],...next,reactions:copy[index].reactions};return copy;});
    })
@@ -33,7 +39,14 @@ export function RealtimeThread({conversationId,messId,userId,initialMessages,rea
    .on("postgres_changes",{event:"*",schema:"public",table:"message_reactions",filter:"mess_id=eq."+messId},payload=>{
     const row=(payload.new??payload.old) as Record<string,unknown>;if(!row?.message_id||!row?.reaction||!row?.user_id)return;
     const messageId=String(row.message_id),reaction=String(row.reaction),actor=String(row.user_id),delta=payload.eventType==="DELETE"?-1:1;
-    setMessages(current=>current.map(m=>{if(m.id!==messageId)return m;const existing=m.reactions.find(r=>r.reaction===reaction);const reactions=m.reactions.filter(r=>r.reaction!==reaction);reactions.push({reaction,count:Math.max(0,(existing?.count||0)+delta),mine:actor===userId?delta>0:Boolean(existing?.mine)});return {...m,reactions};}));
+    setMessages(current=>current.map(m=>{
+      if(m.id!==messageId)return m;
+      const existing=m.reactions.find(r=>r.reaction===reaction);
+      const count=Math.max(0,(existing?.count||0)+delta);
+      const reactions=m.reactions.filter(r=>r.reaction!==reaction);
+      if(count>0)reactions.push({reaction,count,mine:actor===userId?delta>0:Boolean(existing?.mine)});
+      return {...m,reactions};
+    }));
    }).subscribe();
   return()=>{void supabase.removeChannel(channel);};
  },[conversationId,messId,userId]);

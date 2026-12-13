@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { SubmitButton } from "@/components/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
 import { createMaintenanceTicket, updateMaintenanceTicket } from "./actions";
@@ -24,14 +25,14 @@ export default async function MaintenancePage({ searchParams }: { searchParams: 
         <label>Category<select name="category"><option value="plumbing">Plumbing</option><option value="electrical">Electrical</option><option value="appliance">Appliance</option><option value="cleaning">Cleaning</option><option value="safety">Safety</option><option value="general">General</option></select></label>
         <label>Priority<select name="priority"><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select></label>
         <label className="form-wide">Details<textarea name="description" rows={3} maxLength={3000} placeholder="Add details that will help resolve the issue."/></label>
-        <button className="primary-button" type="submit">Submit request</button>
+        <SubmitButton className="primary-button" type="submit">Submit request</SubmitButton>
       </form>
     </section>
     <section className="content-panel"><div className="panel-heading"><div><h2>Request tracker</h2><p>{tickets?.length ?? 0} requests recorded</p></div></div>
       {tickets?.length ? tickets.map((ticket) => <article className="ticket-item" key={ticket.id}>
         <div className="ticket-heading"><div><b>{ticket.title}</b><p>{ticket.category} · {ticket.priority} · {new Date(ticket.created_at).toLocaleDateString("en-BD", { timeZone: "Asia/Dhaka", dateStyle: "medium" })}</p></div><span className="status-chip">{ticket.status.replaceAll("_", " ")}</span></div>
         {ticket.description && <p className="muted">{ticket.description}</p>}
-        {canManage && <form action={updateMaintenanceTicket} className="ticket-update"><input type="hidden" name="id" value={ticket.id}/><label>Update status<select name="status" defaultValue={ticket.status}><option value="open">Open</option><option value="in_progress">In progress</option><option value="blocked">Blocked</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select></label><button className="secondary-button" type="submit">Save status</button></form>}
+        {canManage && <form action={updateMaintenanceTicket} className="ticket-update"><input type="hidden" name="id" value={ticket.id}/><label>Update status<select name="status" defaultValue={ticket.status}><option value="open">Open</option><option value="in_progress">In progress</option><option value="blocked">Blocked</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select></label><SubmitButton className="secondary-button" type="submit">Save status</SubmitButton></form>}
       </article>) : <p className="empty-copy">No maintenance requests. The home is all good for now.</p>}
     </section>
   </div>;
