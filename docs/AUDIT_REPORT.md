@@ -105,3 +105,10 @@ See [ROLE_ACCESS_MATRIX.md](ROLE_ACCESS_MATRIX.md) for the current role map and 
 - Dependency security/reproducible install gate remains open; the current CI install issue is being investigated separately.
 - The Owner control center currently includes workspace rename, manager appointment and member offboarding; broader billing plan, ownership transfer, destructive mess deletion or configurable timezone/currency settings are not implemented and are not being assumed as requirements.
 
+
+
+### Critical RBAC resolver finding — fixed in source, pending CI
+
+The production `memberships_select_same_mess` RLS policy intentionally exposes peer membership rows within the same mess for the member directory. The application role resolver previously queried all active membership rows without filtering `user_id`, and then interpreted each row's stored role. This could cause a regular member's resolver to treat another member's Owner row as the caller's own role. This was a critical server-side authorization defect.
+
+Fix on `audit/role-feature-completion`: `getUserMesses()` now fetches the authenticated user first and filters `mess_memberships` by `user_id = user.id` before mapping roles. Added `src/lib/mess-context.test.ts` to prevent regression. Re-run the full CI and authenticated direct-route denial tests before treating this fix as accepted.
