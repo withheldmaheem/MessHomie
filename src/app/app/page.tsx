@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess, getUserMesses } from "@/lib/mess-context";
 import { setActiveMess } from "./actions";
-import { modules } from "@/lib/modules";
+import { getVisibleModules } from "@/lib/modules";
 import { formatPaisa } from "@/lib/finance";
 
 function dhakaDateParts() {
@@ -86,6 +86,6 @@ export default async function DashboardPage() {
       {eventResult.data?.length ? eventResult.data.map((event) => <div className="table-row" key={event.id}><b>{event.title}</b><span>{new Date(event.starts_at).toLocaleString("en-BD", { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" })}</span><span>{event.location ?? "—"}</span></div>) : <p className="empty-copy">No upcoming events.</p>}
     </section>
     <div className="section-heading"><div><span className="eyebrow">WORKSPACE</span><h2>Quick access</h2></div><span className="muted">Your role: {mess.role.replaceAll("_", " ")}</span></div>
-    <section className="module-grid">{modules.filter((item) => !["overview", "manager", "owner"].includes(item.id)).slice(0,12).map((item) => <Link href={item.href} className="module-card" key={item.id}><span className="module-icon">{item.icon}</span><span className="module-title">{item.en}</span><span className="module-desc">{item.description}</span><span className="module-arrow">↗</span></Link>)}</section>
+    <section className="module-grid">{getVisibleModules(mess.role).filter((item) => !["overview", "manager", "owner"].includes(item.id)).slice(0,12).map((item) => <Link href={item.href} className="module-card" key={item.id}><span className="module-icon">{item.icon}</span><span className="module-title">{item.en}</span><span className="module-desc">{item.description}</span><span className="module-arrow">↗</span></Link>)}</section>
   </div>;
 }
