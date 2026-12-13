@@ -7,7 +7,7 @@ on:
     branches: ["main"]
 
 permissions:
-  contents: write
+  contents: read
 
 # Keep every run; feature commits must not cancel the validation of earlier commits.
 concurrency:
@@ -41,17 +41,7 @@ jobs:
       - name: Upgrade npm for peer-resolution fix
         run: npm install --global npm@11.6.0
       - name: Install dependencies
-        run: npm install
-      - name: Commit generated lockfile when absent
-        if: github.event_name == 'push'
-        run: |
-          test -f package-lock.json || { echo 'npm did not create package-lock.json'; exit 1; }
-          if git diff --quiet -- package-lock.json; then echo 'Lockfile is already in sync'; exit 0; fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json
-          git commit -m "build: sync reproducible npm lockfile"
-          git push
+        run: npm ci
       - name: Dependency security audit
         run: |
           npm audit --json > npm-audit.json || true
