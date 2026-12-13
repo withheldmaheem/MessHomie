@@ -18,6 +18,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
     setTheme(nextTheme); setLocale(nextLocale);
     document.documentElement.dataset.theme = nextTheme;
     document.documentElement.lang = nextLocale;
+    document.cookie = "messhub-locale=" + nextLocale + "; Path=/; Max-Age=31536000; SameSite=Lax";
   }, []);
   useEffect(() => {
     if (!open) return;
@@ -31,7 +32,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   }
   function toggleLocale() {
     const next = locale === "en" ? "bn" : "en";
-    setLocale(next); document.documentElement.lang = next; localStorage.setItem("messhub-locale", next);
+    setLocale(next); document.documentElement.lang = next; localStorage.setItem("messhub-locale", next); document.cookie = "messhub-locale=" + next + "; Path=/; Max-Age=31536000; SameSite=Lax"; window.location.reload();
   }
   return <div className="workspace">
     <a className="skip-link" href="#main-content">Skip to content</a>
