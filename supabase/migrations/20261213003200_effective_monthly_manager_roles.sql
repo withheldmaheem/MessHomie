@@ -7,7 +7,7 @@ returns boolean language sql stable security definer set search_path=public,auth
         and mm.role='owner' and 'owner'=any(p_roles))
     or exists(select 1 from public.mess_memberships mm
       where mm.mess_id=p_mess_id and mm.user_id=auth.uid() and mm.status='active'
-        and mm.role='member' and 'member'=any(p_roles))
+        and mm.role not in ('owner','archived_member') and 'member'=any(p_roles))
     or exists(select 1 from public.manager_appointments ma
       join public.mess_memberships mm on mm.mess_id=ma.mess_id and mm.user_id=ma.appointee_user_id
       where ma.mess_id=p_mess_id and ma.appointee_user_id=auth.uid() and mm.status='active'
