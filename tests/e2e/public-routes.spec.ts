@@ -37,3 +37,11 @@ test("Bengali locale translates rendered landing content", async ({ page, contex
   await expect(page.getByRole("heading", { name: /একটি বাসা/ })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "bn");
 });
+
+test("Bengali locale translates authentication forms and keeps document language", async ({ page, context }) => {
+  await context.addCookies([{ name: "messhub-locale", value: "bn", domain: "127.0.0.1", path: "/" }]);
+  await page.goto("/auth/sign-in");
+  await expect(page.getByRole("heading", { name: "আপনার মেসে সাইন ইন করুন" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "bn");
+  await expect(page.getByLabel("ইউজারনেম অথবা ইমেইল")).toBeVisible();
+});
