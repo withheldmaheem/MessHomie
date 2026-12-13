@@ -7,8 +7,8 @@ import { parseTakaToPaisa } from "@/lib/finance";
 import { isoDateSchema, monthStartSchema } from "@/lib/validation";
 
 const accountSchema=z.object({name:z.string().trim().min(2).max(60),kind:z.enum(["cash","bank","mobile_wallet"]),is_reserve:z.enum(["yes","no"])});
-const expenseSchema=z.object({account_id:z.string().uuid(),amount:z.string().min(1).max(18),category:z.string().trim().min(2).max(50),description:z.string().trim().min(2).max(240),incurred_on:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),split_policy:z.enum(["equal","meal_weighted"])});
-const depositSchema=z.object({account_id:z.string().uuid(),amount:z.string().min(1).max(18),received_on:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),reference:z.string().trim().max(100).optional()});
+const expenseSchema=z.object({account_id:z.string().uuid(),amount:z.string().min(1).max(18),category:z.string().trim().min(2).max(50),description:z.string().trim().min(2).max(240),incurred_on:isoDateSchema,split_policy:z.enum(["equal","meal_weighted"])});
+const depositSchema=z.object({account_id:z.string().uuid(),amount:z.string().min(1).max(18),received_on:isoDateSchema,reference:z.string().trim().max(100).optional()});
 function amount(value:string){const parsed=parseTakaToPaisa(value);if(parsed<=0n||parsed>9223372036854775807n)throw new RangeError("Amount is outside supported range");return parsed.toString();}
 export async function createAccount(formData:FormData){
  const parsed=accountSchema.safeParse({name:formData.get("name"),kind:formData.get("kind"),is_reserve:formData.get("is_reserve")});
