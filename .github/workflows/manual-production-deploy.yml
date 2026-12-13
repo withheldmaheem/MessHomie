@@ -70,7 +70,7 @@ jobs:
         run: npm test
 
       - name: Install Vercel CLI
-        run: npm install --global vercel@latest
+        run: npm install --global vercel@69.1.0
 
       - name: Pull Production environment configuration
         run: vercel pull --yes --environment=production
