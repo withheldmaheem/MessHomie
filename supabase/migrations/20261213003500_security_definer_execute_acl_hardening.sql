@@ -24,4 +24,11 @@ revoke all on function public.reject_ledger_mutation() from public, anon, authen
 revoke all on function public.guard_meal_correction_month() from public, anon, authenticated;
 revoke all on function public.protect_notification_push_state() from public, anon, authenticated;
 revoke all on function public.require_advisory_vote_for_appointment() from public, anon, authenticated;
-revoke all on function public.rls_auto_enable() from public, anon, authenticated;
+-- Some Supabase projects ship this event-trigger helper; CI's clean Postgres harness does not.
+do $
+begin
+  if to_regprocedure('public.rls_auto_enable()') is not null then
+    execute 'revoke all on function public.rls_auto_enable() from public, anon, authenticated';
+  end if;
+end
+$;
