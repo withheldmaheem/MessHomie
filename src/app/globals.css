@@ -149,3 +149,14 @@
 .skip-link { position: fixed; top: 8px; left: 8px; z-index: 1000; transform: translateY(-160%); padding: 10px 14px; border: 2px solid var(--ink); background: var(--surface); color: var(--ink); font-weight: 800; }
 .skip-link:focus { transform: translateY(0); }
 :where(a,button,input,select,textarea,[tabindex]):focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+@media print {
+  @page { size: A4; margin: 14mm; }
+  html, body { background: #fff !important; color: #111 !important; }
+  .sidebar, .topbar, .skip-link, .report-export-actions, .menu-toggle, .preference-actions, .signout { display: none !important; }
+  .workspace-main { margin: 0 !important; min-height: auto !important; }
+  .page-content { max-width: none !important; padding: 0 !important; }
+  .content-panel, .stat-card, .module-card { break-inside: avoid; box-shadow: none !important; border: 1px solid #bbb !important; }
+  a { text-decoration: none !important; }
+  button, input, select, textarea { display: none !important; }
+}
