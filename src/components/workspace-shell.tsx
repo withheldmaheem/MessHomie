@@ -37,7 +37,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   return <div className="workspace">
     <a className="skip-link" href="#main-content">Skip to content</a>
     <aside className={open ? "sidebar sidebar-open" : "sidebar"}>
-      <Link className="brand" href="/app"><span className="brand-mark">M</span><span><b>MessHub</b><small>Smart shared living</small></span></Link>
+      <Link className="brand" href="/app"><span className="brand-mark">M</span><span><b>MessHomie</b><small>Smart shared living</small></span></Link>
       <div className="side-label">WORKSPACE</div>
       <nav className="side-nav" aria-label="Main navigation">
         {modules.map((item) => <Link key={item.id} href={item.href} onClick={() => setOpen(false)} className={pathname === item.href ? "nav-link active" : "nav-link"} aria-current={pathname === item.href ? "page" : undefined}><span className="nav-icon" aria-hidden="true">{item.icon}</span><span>{locale === "bn" ? item.bn : item.en}</span></Link>)}
@@ -46,7 +46,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
     </aside>
     {open && <button aria-label="Close navigation" className="scrim" onClick={() => setOpen(false)} />}
     <main className="workspace-main" id="main-content" tabIndex={-1}>
-      <header className="topbar"><button className="menu-toggle" onClick={() => setOpen(!open)} aria-label="Toggle navigation" aria-expanded={open}>☰</button><div><span className="eyebrow">MESSHUB WORKSPACE</span><strong>Manage your shared living, simply.</strong></div><div className="preference-actions"><button type="button" className="preference-button" onClick={toggleLocale} aria-label="Change language">{locale === "en" ? "বাংলা" : "English"}</button><button type="button" className="preference-button" onClick={toggleTheme} aria-label="Toggle color theme" aria-pressed={theme === "dark"}>{theme === "dark" ? "☀" : "☾"}</button><Link href="/app/notifications" className="top-action" aria-label="Notifications">♢</Link></div></header>
+      <header className="topbar"><button className="menu-toggle" onClick={() => setOpen(!open)} aria-label="Toggle navigation" aria-expanded={open}>☰</button><div><span className="eyebrow">MESSHOMIE WORKSPACE</span><strong>Manage your shared living, simply.</strong></div><div className="preference-actions"><button type="button" className="preference-button" onClick={toggleLocale} aria-label="Change language">{locale === "en" ? "বাংলা" : "English"}</button><button type="button" className="preference-button" onClick={toggleTheme} aria-label="Toggle color theme" aria-pressed={theme === "dark"}>{theme === "dark" ? "☀" : "☾"}</button><Link href="/app/notifications" className="top-action" aria-label="Notifications">♢</Link></div></header>
       <div className="page-content">{children}</div>
     </main>
   </div>;
