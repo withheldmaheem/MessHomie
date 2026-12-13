@@ -1,0 +1,54 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { createClient } from "@/lib/supabase/server";
+import { getCurrentMess } from "@/lib/mess-context";
+import { dhakaLocalDateTimeSchema } from "@/lib/validation";
+import { parseTakaToPaisa } from "@/lib/finance";
+
+const createSchema = z.object({
+  title: z.string().trim().min(3).max(120),
+  amount: z.string().max(18).optional(),
+  due_at: dhakaLocalDateTimeSchema,
+});
+const statusSchema = z.object({ id: z.string().uuid(), status: z.enum(["paid", "dismissed", "pending"]) });
+
+export async function createBillReminder(formData: FormData) {
+  const parsed = createSchema.safeParse({
+    title: formData.get("title"),
+    amount: formData.get("amount") || undefined,
+    due_at: formData.get("due_at"),
+  });
+  if (!parsed.success) redirect("/app/bills?error=invalid");
+  const mess = await getCurrentMess();
+  if (!mess || !["owner", "first_manager", "second_manager"].includes(mess.role)) redirect("/app/bills?error=forbidden");
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/auth/sign-in");
+  let amount: string | null = null;
+  if (parsed.data.amount) {
+    try { const value = parseTakaToPaisa(parsed.data.amount); if (value < 0n || value > 9223372036854775807n) throw new Error(); amount = value.toString(); }
+    catch { redirect("/app/bills?error=amount"); }
+  }
+  const due = new Date(`${parsed.data.due_at}:00+06:00`);
+  if (!Number.isFinite(due.getTime())) redirect("/app/bills?error=date");
+  const { error } = await supabase.from("bill_reminders").insert({
+    mess_id: mess.id, created_by: user.id, title: parsed.data.title,
+    amount_paisa: amount, due_at: due.toISOString(),
+  });
+  if (error) redirect("/app/bills?error=create");
+  redirect("/app/bills?saved=1");
+}
+
+export async function updateBillStatus(formData: FormData) {
+  const parsed = statusSchema.safeParse({ id: formData.get("id"), status: formData.get("status") });
+  if (!parsed.success) redirect("/app/bills?error=invalid-status");
+  const mess = await getCurrentMess();
+  if (!mess || !["owner", "first_manager", "second_manager"].includes(mess.role)) redirect("/app/bills?error=forbidden");
+  const supabase = await createClient();
+  const { error } = await supabase.from("bill_reminders").update({ status: parsed.data.status })
+    .eq("id", parsed.data.id).eq("mess_id", mess.id);
+  if (error) redirect("/app/bills?error=update");
+  redirect("/app/bills?updated=1");
+}

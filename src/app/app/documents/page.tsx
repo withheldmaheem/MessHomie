@@ -1,0 +1,39 @@
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { getCurrentMess } from "@/lib/mess-context";
+import { uploadDocument } from "./actions";
+
+export default async function DocumentsPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
+  const mess = await getCurrentMess();
+  if (!mess) redirect("/app/setup");
+  const supabase = await createClient();
+  const { data: documents, error } = await supabase.from("documents")
+    .select("id,title,storage_path,mime_type,byte_size,visibility,created_at")
+    .eq("mess_id", mess.id).order("created_at", { ascending: false }).limit(100);
+  if (error) throw new Error("Unable to load document vault");
+  const params = await searchParams;
+  const canUpload = ["owner", "first_manager", "second_manager"].includes(mess.role);
+  const files = await Promise.all((documents ?? []).map(async (document) => {
+    const { data } = await supabase.storage.from("messhub-documents").createSignedUrl(document.storage_path, 60);
+    return { ...document, url: data?.signedUrl ?? null };
+  }));
+  return <div className="page-stack">
+    <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · PRIVATE STORAGE</span><h1>Document vault</h1><p className="muted">Store agreements, utility bills and important shared-home documents.</p></div><span className="module-icon large">▧</span></div>
+    {params.saved && <p className="notice-success" role="status">Document uploaded.</p>}
+    {params.error && <p className="notice-error" role="alert">Upload failed. Check file type, 20 MB size limit and your manager permissions.</p>}
+    {canUpload && <section className="content-panel"><div className="panel-heading"><div><h2>Upload a document</h2><p>Private storage · PDF, JPG, PNG, WEBP, TXT, DOCX or XLSX · 20 MB maximum.</p></div></div>
+      <form action={uploadDocument} className="data-form">
+        <label>Document title<input name="title" required minLength={2} maxLength={160} placeholder="House rental agreement"/></label>
+        <label>Who can view?<select name="visibility"><option value="managers">Managers and Owner</option><option value="all_members">All active members</option></select></label>
+        <label className="form-wide">Choose file<input name="file" type="file" required accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.docx,.xlsx"/></label>
+        <button className="primary-button" type="submit">Upload securely</button>
+      </form>
+    </section>}
+    <section className="content-panel"><div className="panel-heading"><div><h2>Stored documents</h2><p>{files.length} files · signed download links expire after 60 seconds</p></div></div>
+      {files.length ? files.map((document) => <article className="document-row" key={document.id}>
+        <span className="module-icon">▧</span><div className="document-meta"><b>{document.title}</b><small>{document.mime_type.split("/").pop()?.toUpperCase()} · {(document.byte_size / 1024).toFixed(0)} KB · {document.visibility === "managers" ? "Managers only" : "All members"}</small><small>{new Date(document.created_at).toLocaleDateString("en-BD", { timeZone: "Asia/Dhaka", dateStyle: "medium" })}</small></div>
+        {document.url ? <a className="secondary-button" href={document.url} target="_blank" rel="noreferrer">Download</a> : <span className="muted">Unavailable</span>}
+      </article>) : <p className="empty-copy">No documents have been uploaded.</p>}
+    </section>
+  </div>;
+}

@@ -1,0 +1,21 @@
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { getCurrentMess } from "@/lib/mess-context";
+import { publishNotice,acknowledgeNotice } from "./actions";
+export default async function NoticesPage({searchParams}:{searchParams:Promise<{saved?:string;acknowledged?:string;error?:string}>}){
+ const mess=await getCurrentMess();if(!mess)redirect("/app/setup");const supabase=await createClient();
+ const [{data:notices,error},{data:acks},{data:{user}}]=await Promise.all([
+  supabase.from("notices").select("id,title,body,priority,published_at").eq("mess_id",mess.id).order("published_at",{ascending:false}).limit(50),
+  supabase.from("notice_acknowledgements").select("notice_id,user_id,acknowledged_at").eq("mess_id",mess.id),
+  supabase.auth.getUser()
+ ]);
+ if(error)throw new Error("Unable to load notices");
+ const ackUserIds=[...new Set((acks??[]).map(a=>a.user_id))];
+ const {data:profiles}=ackUserIds.length?await supabase.from("profiles").select("id,display_name").in("id",ackUserIds):{data:[]};
+ const profileName=(id:string)=>profiles?.find(p=>p.id===id)?.display_name||"Member";
+ const params=await searchParams;const canPublish=["owner","first_manager","second_manager"].includes(mess.role);const isManager=canPublish;
+ return <div className="page-stack"><div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()}</span><h1>Notices</h1><p className="muted">Important information for everyone in the mess.</p></div><span className="module-icon large">⚑</span></div>
+ {params.saved&&<p className="notice-success" role="status">Notice published.</p>}{params.acknowledged&&<p className="notice-success" role="status">Notice acknowledgement saved.</p>}{params.error&&<p className="notice-error" role="alert">Could not complete notice action. Check your role and input.</p>}
+ {canPublish&&<section className="content-panel"><div className="panel-heading"><div><h2>Publish a notice</h2><p>Only Owners and Managers can publish official notices.</p></div></div><form action={publishNotice} className="data-form single-form"><label>Title<input name="title" required maxLength={120}/></label><label>Details<textarea name="body" rows={4} required maxLength={5000}/></label><label>Priority<select name="priority"><option value="normal">Normal</option><option value="important">Important</option><option value="urgent">Urgent</option></select></label><button className="primary-button" type="submit">Publish notice</button></form></section>}
+ <section className="feed-list">{notices?.length?notices.map(n=>{const seen=(acks??[]).filter(a=>a.notice_id===n.id);const mine=seen.some(a=>a.user_id===user?.id);return <article className="content-panel" key={n.id}><div className="post-meta"><span className="status-chip">{n.priority.toUpperCase()}</span><small>{new Date(n.published_at).toLocaleString("en-BD",{timeZone:"Asia/Dhaka"})}</small></div><h2>{n.title}</h2><p className="notice-body">{n.body}</p><div className="notification-actions"><span className="muted">{seen.length} member{seen.length===1?"":"s"} acknowledged</span>{!mine&&<form action={acknowledgeNotice}><input type="hidden" name="notice_id" value={n.id}/><button className="secondary-button" type="submit">Acknowledge</button></form>}</div>{isManager&&seen.length>0&&<details><summary>Seen by</summary><p className="muted">{seen.map(a=>profileName(a.user_id)).join(", ")}</p></details>}</article>}):<section className="content-panel"><p className="empty-copy">No notices have been published.</p></section>}</section></div>;
+}

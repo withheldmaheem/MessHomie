@@ -1,0 +1,52 @@
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { getCurrentMess } from "@/lib/mess-context";
+import { appointManager } from "./actions";
+
+function currentMonth() {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit" }).format(new Date());
+  return parts + "-01";
+}
+export default async function OwnerPage({ searchParams }: { searchParams: Promise<{ appointed?: string; error?: string }> }) {
+  const mess = await getCurrentMess();
+  if (!mess) redirect("/app/setup");
+  if (mess.role !== "owner") redirect("/app?error=owner-only");
+  const supabase = await createClient();
+  const [{ data: members, error: memberError }, { data: appointments, error: appointmentError }] = await Promise.all([
+    supabase.from("mess_memberships").select("user_id,role,profiles(display_name)")
+      .eq("mess_id", mess.id).eq("status", "active").neq("role", "owner").order("joined_at"),
+    supabase.from("manager_appointments").select("id,month_start,appointee_user_id,appointed_role,appointment_mode")
+      .eq("mess_id", mess.id).eq("month_start", currentMonth()),
+  ]);
+  if (memberError || appointmentError) throw new Error("Unable to load owner controls");
+  const params = await searchParams;
+  const month = currentMonth();
+  const managerOptions = (members ?? []).filter((member) => ["member", "first_manager", "second_manager"].includes(member.role));
+  const nameFor = (id: string) => {
+    const member = managerOptions.find((item) => item.user_id === id);
+    const profile = member && (Array.isArray(member.profiles) ? member.profiles[0] : member.profiles);
+    return profile?.display_name || "Mess member";
+  };
+  return <div className="page-stack">
+    <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · OWNER ONLY</span><h1>Owner control center</h1><p className="muted">Manage monthly governance and review who holds manager responsibilities.</p></div><span className="module-icon large">◆</span></div>
+    {params.appointed && <p className="notice-success" role="status">Monthly manager appointment saved and audited.</p>}
+    {params.error && <p className="notice-error" role="alert">Could not appoint this manager. Check the member and current role.</p>}
+    <section className="content-panel"><div className="panel-heading"><div><h2>{month} manager appointments</h2><p>The Owner has final appointment authority. Member voting may be recorded as advisory input.</p></div><span className="status-chip">OWNER AUTHORITY</span></div>
+      {(["first_manager", "second_manager"] as const).map((role) => {
+        const current = appointments?.find((item) => item.appointed_role === role);
+        return <div className="appointment-card" key={role}>
+          <div><b>{role === "first_manager" ? "First Manager" : "Second Manager"}</b><p>{current ? `Current appointee: ${nameFor(current.appointee_user_id)} · ${current.appointment_mode.replaceAll("_", " ")}` : "No appointment recorded for this month."}</p></div>
+          <form action={appointManager} className="appointment-form">
+            <input type="hidden" name="role" value={role}/><input type="hidden" name="month_start" value={month}/>
+            <label>Appoint member<select name="user_id" required defaultValue={current?.appointee_user_id ?? ""}><option value="" disabled>Select an active member</option>{managerOptions.map((member) => {const profile=Array.isArray(member.profiles)?member.profiles[0]:member.profiles;return <option key={member.user_id} value={member.user_id}>{profile?.display_name||"Member"} · {member.role.replaceAll("_"," ")}</option>;})}</select></label>
+            <label>Appointment basis<select name="mode" defaultValue="direct"><option value="direct">Direct Owner appointment</option><option value="after_vote">After member vote (advisory)</option></select></label>
+            <button className="primary-button" type="submit">Save appointment</button>
+          </form>
+        </div>;
+      })}
+    </section>
+    <section className="content-panel"><div className="panel-heading"><div><h2>Governance rules</h2><p>Appointments are recorded in the audit trail.</p></div></div>
+      <ul className="owner-rules"><li>Only the Owner can appoint or replace monthly managers.</li><li>Managers must be active, non-owner members of this mess.</li><li>A member cannot hold both manager positions at the same time.</li><li>Manager appointments are stored with the month, role, mode and actor.</li><li>Financial approvals still enforce maker-checker independently.</li></ul>
+    </section>
+  </div>;
+}

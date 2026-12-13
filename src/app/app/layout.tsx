@@ -1,0 +1,13 @@
+import { WorkspaceShell } from "@/components/workspace-shell";
+import { NotificationLive } from "@/components/notification-live";
+import { createClient } from "@/lib/supabase/server";
+import { getCurrentMess } from "@/lib/mess-context";
+
+export default async function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const [mess, supabase] = await Promise.all([getCurrentMess(), createClient()]);
+  const { data: { user } } = await supabase.auth.getUser();
+  return <WorkspaceShell>
+    {mess && user && <NotificationLive messId={mess.id} userId={user.id} />}
+    {children}
+  </WorkspaceShell>;
+}

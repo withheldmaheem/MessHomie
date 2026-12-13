@@ -1,0 +1,26 @@
+import { redirect } from "next/navigation";
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
+import { getCurrentMess } from "@/lib/mess-context";
+import { ReceiptOcr } from "./receipt-ocr";
+import { acceptOcrDraft } from "./actions";
+function todayDhaka(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Dhaka",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const v=(k:string)=>p.find(x=>x.type===k)?.value??"";return v("year")+"-"+v("month")+"-"+v("day");}
+export default async function OcrPage({searchParams}:{searchParams:Promise<{saved?:string;error?:string}>}){
+ const mess=await getCurrentMess();if(!mess)redirect("/app/setup");const supabase=await createClient();
+ const [{data:drafts,error},{data:accounts},{data:{user}}]=await Promise.all([
+  supabase.from("ocr_receipt_drafts").select("id,uploaded_by,storage_path,extracted_fields,status,created_at").eq("mess_id",mess.id).order("created_at",{ascending:false}).limit(30),
+  supabase.from("mess_accounts").select("id,name").eq("mess_id",mess.id),
+  supabase.auth.getUser()
+ ]);
+ if(error)throw new Error("Unable to load receipt drafts");const params=await searchParams;const isManager=["owner","first_manager","second_manager"].includes(mess.role);
+ const visible=(drafts??[]).filter(d=>d.uploaded_by===user?.id||isManager);
+ const enriched=await Promise.all(visible.map(async d=>{const {data}=await supabase.storage.from("messhub-documents").createSignedUrl(d.storage_path,300);return {...d,receiptUrl:data?.signedUrl??null};}));
+ return <div className="page-stack"><div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · EXPENSE EVIDENCE</span><h1>Receipt OCR</h1><p className="muted">OCR suggestions are untrusted drafts. Review and confirm them before they become a pending expense.</p></div><span className="module-icon large">▧</span></div>
+ {params.saved&&<p className="notice-success" role="status">Receipt saved as a review draft.</p>}{params.error&&<p className="notice-error" role="alert">Could not process this receipt. Check the image, extracted text and account.</p>}
+ <ReceiptOcr today={todayDhaka()}/>
+ <section className="content-panel"><div className="panel-heading"><div><h2>Your receipt drafts</h2><p>Accepted drafts create pending expenses; only a different manager can approve them.</p></div></div>
+  {enriched.length?enriched.map(d=>{const fields=(d.extracted_fields??{}) as Record<string,string>;return <article className="notification-item" key={d.id}><div className="notification-content"><div className="notification-meta"><b>{fields.merchant||"Receipt draft"}</b><span>{d.status.replaceAll("_"," ")}</span></div><p>{fields.raw_text?.slice(0,280)||"No OCR text stored."}</p>{d.receiptUrl&&<p><Link href={d.receiptUrl} target="_blank" rel="noreferrer">Open private receipt image</Link></p>}
+   {d.status==="needs_review"&&<form action={acceptOcrDraft} className="data-form"><input type="hidden" name="draft_id" value={d.id}/><label>Pay from account<select name="account_id" required>{(accounts??[]).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label><label>Amount (৳)<input name="amount" defaultValue={fields.amount_taka||""} required inputMode="decimal"/></label><label>Category<input name="category" defaultValue="bazar" maxLength={80} required/></label><label>Description<input name="description" defaultValue={fields.merchant||"Receipt expense"} maxLength={300} required/></label><label>Date<input name="incurred_on" type="date" defaultValue={fields.incurred_on||todayDhaka()} required/></label><label>Split policy<select name="split_policy"><option value="meal_weighted">Meal weighted</option><option value="equal">Equal</option></select></label><button className="primary-button" type="submit">Confirm and submit expense</button></form>}
+  </div></article>}):<p className="empty-copy">No receipt drafts yet.</p>}
+ </section></div>;
+}
