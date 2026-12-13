@@ -7,8 +7,8 @@ import { getCurrentMess } from "@/lib/mess-context";
 import { isoDateSchema } from "@/lib/validation";
 
 const requestSchema = z.object({
-  starts_on: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/),
-  ends_on: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/),
+  starts_on: isoDateSchema,
+  ends_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   reason: z.string().trim().max(500).optional(),
 });
 const reviewSchema = z.object({
