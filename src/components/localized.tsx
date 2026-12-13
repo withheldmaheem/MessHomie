@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 
 const bn: Record<string,string> = {
  "Overview":"সারসংক্ষেপ",
@@ -653,10 +653,9 @@ function applyBengali(root:HTMLElement){
  }
 }
 export function Localized({children}:{children:React.ReactNode}){
- const rootRef=useRef<HTMLDivElement>(null);
  useEffect(()=>{
-  const root=rootRef.current;
-  if(!root||localeFromCookie()!=="bn")return;
+  const root=document.body;
+  if(localeFromCookie()!=="bn")return;
   let applying=false;
   const translate=()=>{
    if(applying)return;
@@ -669,5 +668,5 @@ export function Localized({children}:{children:React.ReactNode}){
   observer.observe(root,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["placeholder","aria-label","title","alt"]});
   return()=>observer.disconnect();
  },[]);
- return <div ref={rootRef} className="locale-root" style={{display:"contents"}}>{children}</div>;
+ return <>{children}</>;
 }
