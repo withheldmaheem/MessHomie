@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
 import { parseTakaToPaisa } from "@/lib/finance";
 
-const listSchema=z.object({title:z.string().trim().min(2).max(100),needed_on:z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/).optional()});
+const listSchema=z.object({title:z.string().trim().min(2).max(100),needed_on:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional()});
 const itemSchema=z.object({list_id:z.string().uuid(),name:z.string().trim().min(1).max(100),quantity:z.coerce.number().positive().max(100000),unit:z.string().trim().min(1).max(20)});
 export async function createBazarList(formData:FormData){
  const parsed=listSchema.safeParse({title:formData.get("title"),needed_on:formData.get("needed_on")||undefined});if(!parsed.success)redirect("/app/bazar?error=invalid");
@@ -48,7 +48,7 @@ export async function uploadBazarReceipt(formData:FormData){
  redirect("/app/bazar?receiptSaved=1");
 }
 export async function submitBazarExpense(formData:FormData){
- const schema=z.object({list_id:z.string().uuid(),account_id:z.string().uuid(),category:z.string().trim().min(1).max(80),description:z.string().trim().min(1).max(300),incurred_on:z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/),split_policy:z.enum(["equal","meal_weighted","custom"])});
+ const schema=z.object({list_id:z.string().uuid(),account_id:z.string().uuid(),category:z.string().trim().min(1).max(80),description:z.string().trim().min(1).max(300),incurred_on:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),split_policy:z.enum(["equal","meal_weighted","custom"])});
  const parsed=schema.safeParse({list_id:formData.get("list_id"),account_id:formData.get("account_id"),category:formData.get("category"),description:formData.get("description"),incurred_on:formData.get("incurred_on"),split_policy:formData.get("split_policy")});
  if(!parsed.success)redirect("/app/bazar?error=expense-invalid");
  const supabase=await createClient();const {error}=await supabase.rpc("submit_bazar_expense",{p_list_id:parsed.data.list_id,p_account_id:parsed.data.account_id,p_category:parsed.data.category,p_description:parsed.data.description,p_incurred_on:parsed.data.incurred_on,p_split_policy:parsed.data.split_policy});
