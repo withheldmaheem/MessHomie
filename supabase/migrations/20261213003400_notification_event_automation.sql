@@ -190,3 +190,15 @@ end;
 $guard$;
 create trigger notifications_protect_push_state before update on public.notifications
   for each row execute function public.protect_notification_push_state();
+
+create or replace function public.notify_manager_appointment()
+returns trigger language plpgsql security definer set search_path=public as $fn$
+begin
+  perform public.insert_mess_notification(new.mess_id,new.appointee_user_id,new.appointed_by,
+    'governance.manager_appointed','You have been appointed as '||replace(new.appointed_role::text,'_',' '),
+    'Your monthly manager appointment begins '||new.month_start::text||'.','/app/owner');
+  return new;
+end;
+$fn$;
+create trigger manager_appointment_notify_member after insert on public.manager_appointments
+  for each row execute function public.notify_manager_appointment();
