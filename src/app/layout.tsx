@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PwaRegister } from "@/components/pwa-register";
 import { Localized } from "@/components/localized";
+import { LocaleSwitcher } from "@/components/locale-switcher";
 import "./globals.css";
 export const metadata: Metadata = {
   title: "MessHub — Shared Living, Simplified",
@@ -10,5 +11,5 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "MessHub", statusBarStyle: "default" },
 };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en" suppressHydrationWarning><body><PwaRegister /><Localized>{children}</Localized></body></html>;
+  return <html lang="en" suppressHydrationWarning><body><PwaRegister /><LocaleSwitcher /><Localized>{children}</Localized></body></html>;
 }
