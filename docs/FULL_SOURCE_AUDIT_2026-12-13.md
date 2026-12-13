@@ -9,12 +9,12 @@ Production Supabase project: `dtroepfbsssmnlpqndfq`
 
 ## Scope and method
 
-Repository inventory: 163 tracked files, 25 registered workspace modules, 41 SQL migration files, 4 Supabase Edge Functions, Next.js App Router routes/server actions, unit tests, Playwright tests, GitHub Actions workflows, package/lock files and architecture/role/security documentation.
+Current audit-branch inventory: 169 tracked files, 25 registered workspace modules, 27 App Router page files (including the generic fallback), 22 Server Action files, 43 SQL migration files and 4 Supabase Edge Functions. Also reviewed unit tests, Playwright tests, GitHub Actions workflows, package/lock files and architecture/role/security documentation.
 
 Reviewed in this pass:
 - Module registry, role resolver, middleware, tenant context, Supabase server/client setup.
 - Authentication actions and sign-in/sign-up paths.
-- Core server actions for meals, finance, bazar, bills, budget, notifications, messages, invitations, documents, disputes, events, feed, governance, handover, leave, maintenance, notices, polls, OCR and utilities.
+- All 22 workspace Server Action files; 20 form-heavy module pages were also scanned for submit controls, feedback and role-dependent visibility. Specific checks included meals, finance, bazar, bills, budget, notifications, messages, invitations, documents, disputes, events, feed, governance, handover, leave, maintenance, notices, polls, OCR, reports and utilities.
 - All four Edge Function source files and relevant Production deployed function snapshots.
 - Migrations 038–041 and Production migration/schema/function state.
 - CI and manual Production deployment workflows.
@@ -92,6 +92,12 @@ Latest Production advisor snapshot reports:
 | Unused indexes | 3 | Do not drop based on a short observation window; compare workload and query plans first. |
 
 A read-only review of Production SECURITY DEFINER functions found no `anon` EXECUTE grant in the inspected catalog. Several authenticated-callable functions are intentional RPCs and contain caller/role checks. One exception needing explicit review is `meal_cutoff_passed(mess_id,date,slot)`: it is SECURITY DEFINER, executable by authenticated users, and its body does not verify membership. If no client calls it directly, revoke client EXECUTE and keep its internal use through privileged functions.
+
+### P1/P2 — Date/time and client/server state mismatches
+
+- Poll `closes_at` was submitted as a timezone-less browser `datetime-local` string, which could be interpreted as UTC by PostgreSQL instead of Bangladesh time. The audit branch now uses a shared Asia/Dhaka-to-UTC converter, rejects past deadlines and displays the timezone in the form. Events and bill reminders now share the same tested converter.
+- Push disable previously ignored the server-side subscription deletion result and then unsubscribed locally, allowing a stale server subscription row. The client now checks both server deletion and browser unsubscription before reporting the device disabled.
+- Excel export used an over-escaped digit regex, so paisa values were emitted as text cells; negative values were also excluded. The numeric-cell matcher is corrected for signed integers.
 
 ### P2 — Action feedback and error observability
 
