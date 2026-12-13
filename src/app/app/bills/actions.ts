@@ -12,7 +12,8 @@ const createSchema = z.object({
   amount: z.string().max(18).optional(),
   due_at: dhakaLocalDateTimeSchema,
   recurrence_frequency: z.enum(["none","monthly","quarterly","yearly"]),
-  recurrence_until: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),\n  assigned_to: z.string().uuid().optional(),
+  recurrence_until: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  assigned_to: z.string().uuid().optional(),
 });
 const statusSchema = z.object({ id: z.string().uuid(), status: z.enum(["paid", "dismissed", "pending"]) });
 
@@ -22,7 +23,8 @@ export async function createBillReminder(formData: FormData) {
     amount: formData.get("amount") || undefined,
     due_at: formData.get("due_at"),
     recurrence_frequency: formData.get("recurrence_frequency") ?? "none",
-    recurrence_until: formData.get("recurrence_until") || undefined,\n    assigned_to: formData.get("assigned_to") || undefined,
+    recurrence_until: formData.get("recurrence_until") || undefined,
+    assigned_to: formData.get("assigned_to") || undefined,
   });
   if (!parsed.success) redirect("/app/bills?error=invalid");
   const mess = await getCurrentMess();
@@ -35,11 +37,16 @@ export async function createBillReminder(formData: FormData) {
     try { const value = parseTakaToPaisa(parsed.data.amount); if (value < 0n || value > 9223372036854775807n) throw new Error(); amount = value.toString(); }
     catch { redirect("/app/bills?error=amount"); }
   }
+  if(parsed.data.assigned_to){
+    const {data:assignee}=await supabase.from("mess_memberships").select("user_id")
+      .eq("mess_id",mess.id).eq("user_id",parsed.data.assigned_to).eq("status","active").maybeSingle();
+    if(!assignee)redirect("/app/bills?error=assignee");
+  }
   const due = new Date(`${parsed.data.due_at}:00+06:00`);
   if (!Number.isFinite(due.getTime())) redirect("/app/bills?error=date");
   const { error } = await supabase.from("bill_reminders").insert({
     mess_id: mess.id, created_by: user.id, title: parsed.data.title,
-    amount_paisa: amount, due_at: due.toISOString(),
+    amount_paisa: amount, due_at: due.toISOString(), assigned_to: parsed.data.assigned_to ?? null,
   });
   if (error) redirect("/app/bills?error=create");
   redirect("/app/bills?saved=1");
