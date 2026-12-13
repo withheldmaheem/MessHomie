@@ -8,7 +8,7 @@ Production Supabase project: `dtroepfbsssmnlpqndfq`
 
 ## Scope and method
 
-Current audit-branch inventory: 169 tracked files, 25 registered workspace modules, 27 App Router page files (including the generic fallback), 22 Server Action files, 43 SQL migration files and 4 Supabase Edge Functions.
+Current audit-branch inventory: 169 tracked files, 25 registered workspace modules, 27 App Router page files (including the generic fallback), 22 Server Action files, 44 SQL migration files and 4 Supabase Edge Functions.
 
 Reviewed:
 - Module registry, role resolver, middleware, tenant context and Supabase server/client setup.
@@ -26,7 +26,7 @@ This is a staged audit, not a claim that every visual component, SQL policy sema
 
 ### P0 — Production schema and application source are out of sync
 
-Repository contains migrations 038–043, but Production has only migrations through 037.
+Repository contains migrations 038–044, but Production has only migrations through 037.
 
 Read-only Production schema probes confirmed these are absent:
 - `expense_custom_weights`
@@ -45,7 +45,7 @@ Consequences:
 5. Updated outbox source calls `enqueue_due_bill_notifications()`, which is absent in Production.
 6. Production Edge Function version-6 snapshots do not contain the repository's newer rate-limit, per-device retry or due-bill dispatch logic. Deployed source and repository source are not the same release.
 
-**Release rule:** do not deploy the new Edge Function source or claim these features are live until migrations 038–043 and their matching functions are reviewed, applied/deployed in order, and verified together. No Production changes were made during this audit.
+**Release rule:** do not deploy the new Edge Function source or claim these features are live until migrations 038–044 and their matching functions are reviewed, applied/deployed in order, and verified together. No Production changes were made during this audit.
 
 ### P1 — Private conversation authorization fix is present in source migrations but not Production
 
@@ -74,7 +74,7 @@ Latest Production advisor snapshot reports:
 | Authenticated-executable SECURITY DEFINER functions | 37 | Not automatically vulnerabilities; each must be checked for caller, tenant, role, state transition, search_path and grants. |
 | Multiple permissive policies | 19 advisor findings | PostgreSQL combines permissive policies with OR. Catalog grouping found two overlapping command/table groups: one exact duplicate INSERT policy and one pair of different UPDATE predicates. Authenticated UPDATE privilege on `bazar_lists` is revoked by migration 028; the exact duplicate INSERT policy is removed in migration 042. Re-run the advisor after the migration is applied. |
 | Unindexed foreign keys | 152 | Prioritize hot tenant joins and delete/update paths; do not blindly add 152 indexes without query-plan review. |
-| Duplicate indexes | 2 | Remove only after verifying constraints/dependencies. |
+| Duplicate indexes | 2 | Catalog inspection confirmed two redundant standalone unique indexes; migration 044 drops only those duplicates and retains the composite unique indexes referenced by foreign keys. |
 | Unused indexes | 3 | Do not drop based on a short observation window; compare workload/query plans first. |
 
 A structural scan of all 105 public RLS policies found each policy uses at least one user, tenant-membership, role or conversation-membership guard pattern. This does not replace semantic negative-path testing. The Production catalog contains 54 SECURITY DEFINER functions; all 54 have a configured `search_path`. Of these, 37 are executable by `authenticated`, and none are executable by `anon`. A static guard-pattern scan found `meal_cutoff_passed(mess_id,date,slot)` as the only authenticated-executable function without a caller/tenant guard pattern. Migration 043 revokes direct client execution of this internal helper; trusted SECURITY DEFINER callers retain owner execution. A full semantic review of the remaining 36 is still required.
@@ -109,7 +109,7 @@ The full PR CI workflow runs PostgreSQL migration/RLS tests, Edge Function typec
 9. Added migration 043 to revoke direct client execution of the internal `meal_cutoff_passed()` SECURITY DEFINER helper.
 10. Added module-registry role enforcement to the generic workspace fallback route.
 11. Centralized Asia/Dhaka local date-time conversion for poll deadlines, events and bills, with regression tests.
-12. Corrected Excel export numeric-cell detection for positive and negative paisa amounts.\n13. Finance now gracefully disables custom allocations until the required table/RPC migration is available, without breaking other Finance actions.
+12. Corrected Excel export numeric-cell detection for positive and negative paisa amounts.\n13. Finance now gracefully disables custom allocations until the required table/RPC migration is available, without breaking other Finance actions.\n14. Migration 044 removes the two confirmed standalone duplicate unique indexes while preserving the FK-backed composite indexes; regression assertions verify both sides.
 
 ## Production findings deliberately not changed
 
@@ -122,7 +122,7 @@ The full PR CI workflow runs PostgreSQL migration/RLS tests, Edge Function typec
 ## Remaining audit and remediation work
 
 1. Complete manual review of every remaining component and interaction, including keyboard, mobile and failure states.
-2. After migrations 042–043 are separately approved/applied, re-run Supabase advisors and verify all 48 init-plan findings clear; re-evaluate the remaining multiple-permissive-policy findings.
+2. After migrations 042–044 are separately approved/applied, re-run Supabase advisors and verify all 48 init-plan findings clear; re-evaluate the remaining multiple-permissive-policy findings.
 3. Complete semantic review of all 37 client-callable SECURITY DEFINER functions and verify each caller, tenant, role, state transition, search_path and grant.
 4. Inspect all 152 unindexed foreign keys against existing indexes and query plans; add only justified indexes.
 5. Add authenticated Playwright journeys for Member, Manager and Owner, including cross-tenant negative paths, private messages, invitation lifecycle, meal cutoff/corrections, Bazar-to-expense, maker-checker finance, settlement, bills, budgets, OCR and documents.
