@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { SubmitButton } from "@/components/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
 import { submitLeaveRequest, reviewLeaveRequest } from "./actions";
@@ -29,7 +30,7 @@ export default async function LeavePage({ searchParams }: { searchParams: Promis
         <label>First day away<input type="date" name="starts_on" required/></label>
         <label>Last day away<input type="date" name="ends_on" required/></label>
         <label className="form-wide">Reason (optional)<input name="reason" maxLength={500} placeholder="Travelling home"/></label>
-        <button className="primary-button" type="submit">Submit leave request</button>
+        <SubmitButton className="primary-button" type="submit">Submit leave request</SubmitButton>
       </form>
     </section>
     <section className="content-panel"><div className="panel-heading"><div><h2>Mess leave calendar</h2><p>Requests are visible to active members of this mess.</p></div><span className="muted">{requests?.length ?? 0} requests</span></div>
@@ -39,7 +40,7 @@ export default async function LeavePage({ searchParams }: { searchParams: Promis
         return <article className="leave-item" key={request.id}>
           <div><b>{profile?.display_name ?? (own ? "You" : "Mess member")}{own ? " · You" : ""}</b><p>{dhakaDate(request.starts_on)} – {dhakaDate(request.ends_on)}</p>{request.reason && <small>{request.reason}</small>}</div>
           <div className="leave-status"><span className="status-chip">{request.status}</span>
-            {canReview && request.status === "pending" && !own && <form action={reviewLeaveRequest}><input type="hidden" name="id" value={request.id}/><button name="decision" value="approved" className="mini-approve">Approve</button><button name="decision" value="rejected" className="mini-reject">Reject</button></form>}
+            {canReview && request.status === "pending" && !own && <form action={reviewLeaveRequest}><input type="hidden" name="id" value={request.id}/><SubmitButton name="decision" value="approved" className="mini-approve">Approve</SubmitButton><SubmitButton name="decision" value="rejected" className="mini-reject">Reject</SubmitButton></form>}
           </div>
         </article>;
       }) : <p className="empty-copy">No leave requests yet.</p>}
