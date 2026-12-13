@@ -22,7 +22,7 @@ export async function uploadReceiptDraft(formData:FormData){
  redirect("/app/ocr?saved=1");
 }
 export async function acceptOcrDraft(formData:FormData){
- const schema=z.object({draft_id:z.string().uuid(),account_id:z.string().uuid(),amount:z.string().min(1).max(20),category:z.string().trim().min(1).max(80),description:z.string().trim().min(1).max(300),incurred_on:z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/),split_policy:z.enum(["equal","meal_weighted"])});
+ const schema=z.object({draft_id:z.string().uuid(),account_id:z.string().uuid(),amount:z.string().min(1).max(20),category:z.string().trim().min(1).max(80),description:z.string().trim().min(1).max(300),incurred_on:isoDateSchema,split_policy:z.enum(["equal","meal_weighted"])});
  const parsed=schema.safeParse({draft_id:formData.get("draft_id"),account_id:formData.get("account_id"),amount:formData.get("amount"),category:formData.get("category"),description:formData.get("description"),incurred_on:formData.get("incurred_on"),split_policy:formData.get("split_policy")});
  if(!parsed.success)redirect("/app/ocr?error=details");
  let paisa:string;try{paisa=parseTakaToPaisa(parsed.data.amount).toString();if(BigInt(paisa)<=0n)throw new Error("amount");}catch{redirect("/app/ocr?error=amount");}
