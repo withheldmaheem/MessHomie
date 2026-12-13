@@ -34,6 +34,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
     setLocale(next); document.documentElement.lang = next; localStorage.setItem("messhub-locale", next);
   }
   return <div className="workspace">
+    <a className="skip-link" href="#main-content">Skip to content</a>
     <aside className={open ? "sidebar sidebar-open" : "sidebar"}>
       <Link className="brand" href="/app"><span className="brand-mark">M</span><span><b>MessHub</b><small>Smart shared living</small></span></Link>
       <div className="side-label">WORKSPACE</div>
