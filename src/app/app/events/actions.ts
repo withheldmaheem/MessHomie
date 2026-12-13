@@ -9,8 +9,8 @@ import { dhakaLocalDateTimeSchema } from "@/lib/validation";
 const eventSchema = z.object({
   title: z.string().trim().min(3).max(120),
   description: z.string().trim().max(3000).optional(),
-  starts_at: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$/),
-  ends_at: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$/).optional(),
+  starts_at: dhakaLocalDateTimeSchema,
+  ends_at: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/).optional(),
   location: z.string().trim().max(180).optional(),
 });
 const rsvpSchema = z.object({
