@@ -2,7 +2,11 @@
 import ExcelJS from "exceljs";
 
 type AuditRow={date:string;type:string;description:string;category:string;amount_paisa:string};
-function csvCell(value:string){return '"'+value.replace(/"/g,'""')+'"';}
+function csvCell(value:string,allowNumericNegative=false){
+ const dangerous=/^[\\s]*[=+@]/.test(value)||(!allowNumericNegative&&/^[\\s]*-/.test(value));
+ const safe=dangerous?"'"+value:value;
+ return '"'+safe.replace(/"/g,'""')+'"';
+}
 function download(name:string,content:BlobPart,type:string){
  const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const a=document.createElement("a");
  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -10,7 +14,7 @@ function download(name:string,content:BlobPart,type:string){
 export function ReportExport({rows}:{rows:AuditRow[]}){
  function exportCsv(){
   const headers=["Date","Type","Description","Category","Amount (paisa)"];
-  const lines=[headers,...rows.map(r=>[r.date,r.type,r.description,r.category,r.amount_paisa])].map(row=>row.map(csvCell).join(","));
+  const lines=[headers,...rows.map(r=>[r.date,r.type,r.description,r.category,r.amount_paisa])].map(row=>row.map((value,index)=>csvCell(value,index===4&&/^-?\\d+$/.test(value))).join(","));
   download("messhub-personal-audit.csv","\uFEFF"+lines.join("\r\n"),"text/csv;charset=utf-8");
  }
  async function exportExcel(){
