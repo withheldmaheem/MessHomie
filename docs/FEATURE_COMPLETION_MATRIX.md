@@ -35,6 +35,7 @@ This matrix distinguishes source implementation from verified behavior. A route 
 
 ## Cross-cutting verification
 
+- **Role resolution:** fixed on this branch. `getUserMesses()` filters membership rows to the authenticated user's own `user_id`; this prevents a regular member from inheriting the Owner role from another member's directory row. A regression test covers the query filter.
 - **Navigation:** fixed on this branch. Module registry marks member/manager/owner access; navigation now uses the active role.
 - **Direct URL access:** Owner, Manager, Invitations and Handover server routes check role. Tests must still verify these denials with real authenticated users.
 - **Database:** Production catalogue inspection found 48/48 public tables with RLS enabled and 0 without RLS. RLS is enabled, not forced; privileged service-role operations intentionally use trusted server paths.
