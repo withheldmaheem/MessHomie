@@ -32,5 +32,8 @@
     "vitest": "4.1.11",
     "@playwright/test": "^1.56.1",
     "@axe-core/playwright": "^4.10.2"
+  },
+  "overrides": {
+    "postcss": "8.5.23"
   }
 }
