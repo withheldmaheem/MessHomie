@@ -63,6 +63,11 @@ insert into public.expense_allocations(mess_id,expense_id,user_id,allocated_pais
 ('20000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001',500,1000),
 ('20000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000003',500,1000);
 
+insert into public.expenses(id,mess_id,account_id,amount_paisa,category,description,incurred_on,split_policy,submitted_by)
+values('60000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001',101,'custom-test','Custom allocation regression',date_trunc('month',timezone('Asia/Dhaka',now()))::date,'custom','10000000-0000-4000-8000-000000000001');
+insert into public.bill_reminders(id,mess_id,title,due_at,status,created_by,recurrence_frequency,recurrence_until)
+values('90000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','CI recurring bill',now()-interval '1 day','pending','10000000-0000-4000-8000-000000000001','monthly',(timezone('Asia/Dhaka',now())::date+90));
+
 -- Notification triggers create recipient-scoped inbox rows for notices and manager queues.
 insert into public.notices(id,mess_id,title,body,priority,published_by)
 values('80000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','Water outage','Water will be unavailable tomorrow.','important','10000000-0000-4000-8000-000000000001');
@@ -175,6 +180,49 @@ BEGIN
     RAISE EXCEPTION 'Fund settlement transfer was not marked paid';
   END IF;
 END $test$;
+
+-- Custom allocations must be configured by an active manager and reconcile every paisa.
+SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
+DO $custom_allocation$
+DECLARE v_total bigint; v_owner bigint; v_member bigint;
+BEGIN
+  PERFORM public.set_expense_custom_weights('60000000-0000-4000-8000-000000000002',
+    '[{"user_id":"10000000-0000-4000-8000-000000000001","weight_milli":2},{"user_id":"10000000-0000-4000-8000-000000000003","weight_milli":1}]'::jsonb);
+  PERFORM public.review_expense('60000000-0000-4000-8000-000000000002',true,'CI custom split approval');
+  SELECT sum(allocated_paisa) INTO v_total FROM public.expense_allocations
+    WHERE expense_id='60000000-0000-4000-8000-000000000002';
+  SELECT allocated_paisa INTO v_owner FROM public.expense_allocations
+    WHERE expense_id='60000000-0000-4000-8000-000000000002' AND user_id='10000000-0000-4000-8000-000000000001';
+  SELECT allocated_paisa INTO v_member FROM public.expense_allocations
+    WHERE expense_id='60000000-0000-4000-8000-000000000002' AND user_id='10000000-0000-4000-8000-000000000003';
+  IF v_total<>101 OR v_owner<>67 OR v_member<>34 THEN
+    RAISE EXCEPTION 'Custom allocation did not produce deterministic 67/34 paisa split (total %, owner %, member %)',v_total,v_owner,v_member;
+  END IF;
+END $custom_allocation$;
+
+-- Paying a recurring occurrence creates one next occurrence, never duplicates.
+UPDATE public.bill_reminders SET status='paid'
+WHERE id='90000000-0000-4000-8000-000000000001';
+DO $recurring_bill$
+BEGIN
+  IF NOT EXISTS(select 1 from public.bill_reminders
+    where recurrence_root_id='90000000-0000-4000-8000-000000000001'
+      and status='pending' and recurrence_frequency='monthly') THEN
+    RAISE EXCEPTION 'Paid recurring bill did not create its next occurrence';
+  END IF;
+  IF (select count(*) from public.bill_reminders
+    where recurrence_root_id='90000000-0000-4000-8000-000000000001')<>1 THEN
+    RAISE EXCEPTION 'Recurring bill chain contains duplicate next occurrences';
+  END IF;
+END $recurring_bill$;
+
+DO $budget_actuals$
+DECLARE v_actual bigint;
+BEGIN
+  SELECT actual_amount_paisa INTO v_actual FROM public.budget_actuals
+  WHERE mess_id='20000000-0000-4000-8000-000000000001' AND month_start='2026-11-01' AND category='bazar';
+  IF v_actual<>1000 THEN RAISE EXCEPTION 'Budget actuals view did not report approved expenses'; END IF;
+END $budget_actuals$;
 
 -- A normal member cannot create manager-only meal patterns.
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
