@@ -51,10 +51,19 @@ Deno.serve(async (request) => {
       (notification.user_id !== user.id && membership.role !== "owner" && !isCurrentManager)) {
     return json({ error: "Not allowed to dispatch this notification" }, 403);
   }
+  const { data: claimed, error: claimError } = await admin.rpc("claim_notification_push", { p_notification_id: notification.id });
+  if (claimError) return json({ error: "Unable to claim notification for push delivery" }, 500);
+  if (!claimed) return json({ sent: 0, stale: 0, failed: 0, already_claimed: true });
+  const releaseClaim = async (dispatched: boolean) => {
+    await admin.from("notifications").update({
+      push_claimed_at: null,
+      push_dispatched_at: dispatched ? new Date().toISOString() : null,
+    }).eq("id", notification.id);
+  };
   const { data: subscriptions, error: subscriptionError } = await admin.from("push_subscriptions")
     .select("id,endpoint,p256dh,auth_secret").eq("mess_id", notification.mess_id).eq("user_id", notification.user_id);
-  if (subscriptionError) return json({ error: "Unable to load device subscriptions" }, 500);
-  if (!subscriptions?.length) return json({ sent: 0, stale: 0 });
+  if (subscriptionError) { await releaseClaim(false); return json({ error: "Unable to load device subscriptions" }, 500); }
+  if (!subscriptions?.length) { await releaseClaim(false); return json({ sent: 0, stale: 0, failed: 0 }); }
 
   webpush.setVapidDetails(subject, publicKey, privateKey);
   const payload = JSON.stringify({
@@ -83,5 +92,6 @@ Deno.serve(async (request) => {
       }
     }
   }
+  await releaseClaim(sent > 0);
   return json({ sent, stale, failed });
 });
