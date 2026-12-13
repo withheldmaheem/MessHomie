@@ -655,7 +655,9 @@ function applyBengali(root:HTMLElement){
 export function Localized({children}:{children:React.ReactNode}){
  useEffect(()=>{
   const root=document.body;
-  if(localeFromCookie()!=="bn")return;
+  const locale=localeFromCookie();
+  document.documentElement.lang=locale;
+  if(locale!=="bn")return;
   let applying=false;
   const translate=()=>{
    if(applying)return;
