@@ -102,7 +102,7 @@ See [ROLE_ACCESS_MATRIX.md](ROLE_ACCESS_MATRIX.md) for the current role map and 
 - Full authenticated E2E coverage for member, Manager and Owner accounts is not yet present.
 - Direct URL denial and negative-path RPC/RLS tests need to be run for every restricted action.
 - Production has only migrations through 037; migrations 038–041 and matching Edge Function updates remain branch-only.
-- Dependency security/reproducible install gate remains open; the current CI install issue is being investigated separately.
+- **Closed on this branch:** committed npm lockfile, `npm ci`, and latest dependency audit reports 0 vulnerabilities (0 info/low/moderate/high/critical).
 - The Owner control center currently includes workspace rename, manager appointment and member offboarding; broader billing plan, ownership transfer, destructive mess deletion or configurable timezone/currency settings are not implemented and are not being assumed as requirements.
 
 
@@ -112,3 +112,12 @@ See [ROLE_ACCESS_MATRIX.md](ROLE_ACCESS_MATRIX.md) for the current role map and 
 The production `memberships_select_same_mess` RLS policy intentionally exposes peer membership rows within the same mess for the member directory. The application role resolver previously queried all active membership rows without filtering `user_id`, and then interpreted each row's stored role. This could cause a regular member's resolver to treat another member's Owner row as the caller's own role. This was a critical server-side authorization defect.
 
 Fix on `audit/role-feature-completion`: `getUserMesses()` now fetches the authenticated user first and filters `mess_memberships` by `user_id = user.id` before mapping roles. Added `src/lib/mess-context.test.ts` to prevent regression. Re-run the full CI and authenticated direct-route denial tests before treating this fix as accepted.
+
+
+## Latest branch verification
+
+- Commit `e5a9629deca41fdf10fb9d26d0cab35ce4720d85` completed CI successfully: npm ci, dependency audit (0 vulnerabilities), security gate, lint, TypeScript, unit tests, PostgreSQL migration/RLS integration, Edge Function typecheck, production build, and browser smoke/accessibility tests.
+- Added Owner-only member offboarding UI and action; SQL regression tests verify member and Manager cannot offboard, while Owner can archive a member without deleting historical records.
+- Added Owner-only mess rename; SQL regression tests verify member/Manager denial and Owner success.
+- The audit branch's Vercel Preview currently cannot build because it has no branch-specific `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`. I did not copy the existing Production-backed preview credentials onto this audit branch, to avoid allowing preview UI tests to write to the Production database.
+- No Production migrations, Edge Functions, Vercel Production deployment, or `main` changes were made.
