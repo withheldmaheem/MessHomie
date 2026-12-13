@@ -8,7 +8,7 @@ import { isoDateSchema } from "@/lib/validation";
 
 const requestSchema = z.object({
   starts_on: isoDateSchema,
-  ends_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  ends_on: isoDateSchema,
   reason: z.string().trim().max(500).optional(),
 });
 const reviewSchema = z.object({
