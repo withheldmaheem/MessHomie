@@ -32,7 +32,7 @@ export async function sendMessage(formData:FormData){
  }
  const {error}=await supabase.from("messages").insert({mess_id:mess.id,conversation_id:conversationId.data,sender_id:user.id,body:body||"Shared an attachment",attachment_path:attachmentPath,attachment_name:hasFile?(file as File).name:null,attachment_mime_type:hasFile?(file as File).type:null,attachment_size:hasFile?(file as File).size:null});
  if(error){if(attachmentPath)await supabase.storage.from("messhub-chat").remove([attachmentPath]);redirect("/app/messages?error=send");}
- redirect("/app/messages?sent=1");
+ redirect("/app/messages?sent=1&conversation="+conversationId.data);
 }
 export async function markConversationRead(formData:FormData){
  const id=z.string().uuid().safeParse(formData.get("conversation_id"));if(!id.success)redirect("/app/messages?error=conversation");
