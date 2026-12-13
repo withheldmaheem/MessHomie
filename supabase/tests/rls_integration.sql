@@ -377,5 +377,13 @@ BEGIN
   IF FOUND THEN RAISE EXCEPTION 'Manager unexpectedly renamed the mess'; END IF;
 END $manager_owner_boundary$;
 
+
+SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+DO $owner_can_rename$
+BEGIN
+  UPDATE public.messes SET name='CI Owner Rename' WHERE id='20000000-0000-4000-8000-000000000001';
+  IF NOT FOUND THEN RAISE EXCEPTION 'Owner could not update the mess display name'; END IF;
+END $owner_can_rename$;
+
 RESET ROLE;
 ROLLBACK;
