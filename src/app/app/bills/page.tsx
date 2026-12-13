@@ -1,4 +1,5 @@
 import { formatPaisa } from "@/lib/finance";
+import { SubmitButton } from "@/components/submit-button";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
@@ -32,13 +33,13 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
         <label>Repeat<select name="recurrence_frequency"><option value="none">Does not repeat</option><option value="monthly">Monthly</option><option value="quarterly">Every 3 months</option><option value="yearly">Yearly</option></select></label>
         <label>Repeat until (optional)<input name="recurrence_until" type="date"/></label>
         <label>Assign to (optional)<select name="assigned_to"><option value="">Managers</option>{(members??[]).map(member=>{const profile=Array.isArray(member.profiles)?member.profiles[0]:member.profiles;return <option key={member.user_id} value={member.user_id}>{profile?.display_name||"Member"}</option>;})}</select></label>
-        <button className="primary-button" type="submit">Create reminder</button>
+        <SubmitButton className="primary-button" type="submit">Create reminder</SubmitButton>
       </form>
     </section>}
     <section className="content-panel"><div className="panel-heading"><div><h2>Upcoming and previous bills</h2><p>{bills?.length ?? 0} reminders</p></div></div>
       {bills?.length ? bills.map((bill) => <article className="ticket-item" key={bill.id}>
         <div className="ticket-heading"><div><b>{bill.title}</b><p>{new Date(bill.due_at).toLocaleString("en-BD", { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" })} · {taka(bill.amount_paisa)}</p></div><span className="status-chip">{bill.status}{bill.recurrence_frequency!=="none"?` · ${bill.recurrence_frequency}`:""}</span></div>
-        {canManage && <form action={updateBillStatus} className="ticket-update"><input type="hidden" name="id" value={bill.id}/><label>Status<select name="status" defaultValue={bill.status}><option value="pending">Pending</option><option value="paid">Paid</option><option value="dismissed">Dismissed</option></select></label><button className="secondary-button" type="submit">Update</button></form>}
+        {canManage && <form action={updateBillStatus} className="ticket-update"><input type="hidden" name="id" value={bill.id}/><label>Status<select name="status" defaultValue={bill.status}><option value="pending">Pending</option><option value="paid">Paid</option><option value="dismissed">Dismissed</option></select></label><SubmitButton className="secondary-button" type="submit">Update</SubmitButton></form>}
       </article>) : <p className="empty-copy">No bills scheduled yet.</p>}
     </section>
   </div>;
