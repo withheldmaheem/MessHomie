@@ -1,8 +1,8 @@
 import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "MessHub — Smart Shared Living",
-    short_name: "MessHub",
+    name: "MessHomie — Smart Shared Living",
+    short_name: "MessHomie",
     description: "A secure workspace for shared living and mess management.",
     start_url: "/app",
     scope: "/",
