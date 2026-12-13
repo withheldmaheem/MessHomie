@@ -157,7 +157,7 @@ begin
       when 'yearly' then new.due_at+interval '1 year'
       else null end;
     v_root:=coalesce(new.recurrence_root_id,new.id);
-    if v_next is not null and (new.recurrence_until is null or v_next::date<=new.recurrence_until) then
+    if v_next is not null and (new.recurrence_until is null or (v_next at time zone 'Asia/Dhaka')::date<=new.recurrence_until) then
       insert into public.bill_reminders(mess_id,title,amount_paisa,due_at,assigned_to,status,created_by,recurrence_frequency,recurrence_until,recurrence_root_id)
       values(new.mess_id,new.title,new.amount_paisa,v_next,new.assigned_to,'pending',new.created_by,new.recurrence_frequency,new.recurrence_until,v_root)
       on conflict(recurrence_root_id,due_at) where recurrence_root_id is not null do nothing;
