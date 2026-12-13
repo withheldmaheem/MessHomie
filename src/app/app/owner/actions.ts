@@ -44,3 +44,29 @@ export async function appointManager(formData: FormData) {
   if (error) redirect("/app/owner?error=appointment");
   redirect("/app/owner?appointed=1");
 }
+
+const offboardSchema = z.object({
+  user_id: z.string().uuid(),
+  reason: z.string().trim().min(5).max(300),
+});
+
+export async function offboardMember(formData: FormData) {
+  const parsed = offboardSchema.safeParse({
+    user_id: formData.get("user_id"),
+    reason: formData.get("reason"),
+  });
+  if (!parsed.success) redirect("/app/owner?error=offboard-invalid");
+  const mess = await getCurrentMess();
+  if (!mess || mess.role !== "owner") redirect("/app/owner?error=forbidden");
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/auth/sign-in");
+  if (parsed.data.user_id === user.id) redirect("/app/owner?error=offboard-self");
+  const { error } = await supabase.rpc("offboard_mess_member", {
+    p_mess_id: mess.id,
+    p_member_user_id: parsed.data.user_id,
+    p_reason: parsed.data.reason,
+  });
+  if (error) redirect("/app/owner?error=offboard");
+  redirect("/app/owner?offboarded=1");
+}
