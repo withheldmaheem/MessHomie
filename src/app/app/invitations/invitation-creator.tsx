@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { SubmitButton } from "@/components/submit-button";
 import { createInvitation } from "./actions";
 export function InvitationCreator(){
  const [result,setResult]=useState<{token?:string;error?:string}|null>(null);
@@ -12,7 +13,7 @@ export function InvitationCreator(){
    <label>Email restriction (optional)<input name="email_hint" type="email" placeholder="member@example.com"/></label>
    <label>Role<select name="role"><option value="member">Member</option></select></label>
    <label>Expires in<select name="hours"><option value="24">24 hours</option><option value="72">3 days</option><option value="168">7 days</option><option value="720">30 days</option></select></label>
-   <button className="primary-button" type="submit" disabled={busy}>{busy?"Creating…":"Generate invitation"}</button>
+   <SubmitButton className="primary-button" type="submit" disabled={busy}>{busy?"Creating…":"Generate invitation"}</SubmitButton>
   </form>
   {result?.error&&<p className="notice-error" role="alert">{result.error}</p>}
   {result?.token&&<div className="invitation-result" role="status"><b>Invitation created</b><p>Copy the link or token and share it privately. The token cannot be retrieved again.</p><label>Invitation link<input readOnly value={inviteUrl??""}/></label><button type="button" className="secondary-button" onClick={()=>void navigator.clipboard.writeText(new URL(inviteUrl??"",window.location.origin).toString())}>Copy invitation link</button><label>Raw token<input readOnly value={result.token}/></label><button type="button" className="text-action" onClick={()=>void navigator.clipboard.writeText(result.token??"")}>Copy token</button></div>}
