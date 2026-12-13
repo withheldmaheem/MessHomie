@@ -1,4 +1,5 @@
 import { formatPaisa } from "@/lib/finance";
+import { SubmitButton } from "@/components/submit-button";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
@@ -35,14 +36,14 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
     <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · FINANCIAL PLANNING</span><h1>Budget planner</h1><p className="muted">Compare planned category limits with approved expenses, using integer paisa.</p></div><span className="module-icon large">▥</span></div>
     {params.saved && <p className="notice-success" role="status">Budget saved.</p>}
     {params.error && <p className="notice-error" role="alert">Could not save this budget. Check your role and amount.</p>}
-    <form method="get" className="data-form compact-form"><label>View month<input type="month" name="month" defaultValue={month.slice(0,7)} required/></label><button className="secondary-button" type="submit">View budget</button></form>
+    <form method="get" className="data-form compact-form"><label>View month<input type="month" name="month" defaultValue={month.slice(0,7)} required/></label><SubmitButton className="secondary-button" type="submit">View budget</SubmitButton></form>
     {canManage && <section className="content-panel"><div className="panel-heading"><div><h2>Plan a category</h2><p>Budget month: {month}</p></div></div>
       
       <form action={saveBudget} className="data-form">
         <input type="hidden" name="month_start" value={month}/>
         <label>Category<input name="category" required maxLength={60} placeholder="Groceries"/></label>
         <label>Planned amount (৳)<input name="amount" inputMode="decimal" required placeholder="12000.00"/></label>
-        <button className="primary-button" type="submit">Save budget</button>
+        <SubmitButton className="primary-button" type="submit">Save budget</SubmitButton>
       </form>
     </section>}
     <section className="content-panel"><div className="panel-heading"><div><h2>This month’s plan</h2><p>{budgets?.length ?? 0} categories</p></div><span className="status-chip">Plan {taka(total)} · Actual {taka(actualTotal)}</span></div>
