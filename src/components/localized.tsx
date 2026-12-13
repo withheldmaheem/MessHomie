@@ -571,6 +571,44 @@ Object.assign(bn, {
 
 });
 
+
+Object.assign(bn, {
+ "Events & gatherings":"ইভেন্ট ও আয়োজন","Maintenance requests":"রক্ষণাবেক্ষণের অনুরোধ","Wi-Fi & utilities":"ওয়াই-ফাই ও ইউটিলিটি",
+ "Document vault":"ডকুমেন্ট ভল্ট","Disputes & corrections":"বিরোধ ও সংশোধন","Member directory":"সদস্য তালিকা",
+ "Owner control center":"Owner কন্ট্রোল সেন্টার","Community feed":"কমিউনিটি ফিড","Reports & personal audit":"রিপোর্ট ও ব্যক্তিগত অডিট",
+ "Pattern-ready meal planning with database-enforced cutoffs and correction approval.":"ডাটাবেস-নিয়ন্ত্রিত সময়সীমা ও সংশোধন অনুমোদনসহ মিল পরিকল্পনা।",
+ "Meal entry saved.":"মিলের তথ্য সংরক্ষিত হয়েছে।","Guest meal recorded.":"অতিথির মিল রেকর্ড হয়েছে।",
+ "Correction request submitted for review.":"সংশোধনের অনুরোধ পর্যালোচনার জন্য জমা হয়েছে।","Correction request reviewed.":"সংশোধনের অনুরোধ পর্যালোচনা করা হয়েছে।",
+ "Meal pattern saved.":"মিল প্যাটার্ন সংরক্ষিত হয়েছে।","Meal pattern applied without overwriting manual entries.":"ম্যানুয়াল এন্ট্রি না বদলে মিল প্যাটার্ন প্রয়োগ হয়েছে।",
+ "Could not complete the meal action. The cutoff may have passed or the request may be invalid.":"মিলের কাজটি সম্পন্ন হয়নি। সময়সীমা পেরিয়ে যেতে পারে অথবা তথ্য ভুল হতে পারে।",
+ "Apply the selected pattern to your date. Existing manual entries are preserved.":"নির্বাচিত তারিখে প্যাটার্ন প্রয়োগ করুন। আগের ম্যানুয়াল এন্ট্রি অপরিবর্তিত থাকবে।",
+ "Default breakfast ON":"সকালের নাশতা ডিফল্ট চালু","Default lunch ON":"দুপুরের খাবার ডিফল্ট চালু","Default dinner ON":"রাতের খাবার ডিফল্ট চালু",
+ "Configure weekly rule":"সাপ্তাহিক নিয়ম নির্ধারণ","Assign pattern to member":"সদস্যকে প্যাটার্ন বরাদ্দ করুন",
+ "Today’s meal register":"আজকের মিল রেজিস্টার","Pending meal corrections":"অপেক্ষমাণ মিল সংশোধন",
+ "Managers cannot approve their own correction requests.":"ম্যানেজার নিজের সংশোধনের অনুরোধ অনুমোদন করতে পারবেন না।",
+ "Assign shopping, record actual prices, attach receipts and submit a pending finance expense.":"বাজার বরাদ্দ, প্রকৃত দাম, রসিদ এবং অনুমোদনের জন্য খরচ জমা দিন।",
+ "Could not complete this bazar action. Verify your assignment, item costs and permissions.":"বাজারের কাজ সম্পন্ন হয়নি। বরাদ্দ, দাম ও অনুমতি যাচাই করুন।",
+ "Receipt uploaded securely.":"রসিদ নিরাপদে আপলোড হয়েছে।","Expense submitted for independent manager approval.":"স্বতন্ত্র ম্যানেজারের অনুমোদনের জন্য খরচ জমা হয়েছে।",
+ "All amounts are stored as integer paisa. Approved records post to the append-only ledger.":"সব অর্থ পূর্ণসংখ্যা পয়সায় সংরক্ষিত হয় এবং অনুমোদিত রেকর্ড অপরিবর্তনীয় লেজারে যুক্ত হয়।",
+ "Maker-checker: you cannot approve your own submission.":"মেকার-চেকার নিয়মে নিজের জমা নিজে অনুমোদন করা যাবে না।",
+ "A statement of approved deposits, allocated expense shares and recorded settlements.":"অনুমোদিত জমা, বরাদ্দকৃত খরচ ও সেটেলমেন্টের বিবরণী।",
+ "Positive means deposits exceed recorded allocations; negative means the reverse.":"ধনাত্মক মানে জমা বরাদ্দকৃত খরচের চেয়ে বেশি; ঋণাত্মক হলে উল্টো।",
+ "This statement reflects approved records currently available in the mess ledger and allocation tables. It does not include pending submissions.":"এই বিবরণীতে মেস লেজার ও বরাদ্দ টেবিলের অনুমোদিত রেকর্ড দেখানো হয়েছে। অপেক্ষমাণ জমা এতে নেই।",
+ "OCR suggestions are untrusted drafts. Review and confirm them before they become a pending expense.":"OCR-এর তথ্য যাচাইহীন খসড়া। অপেক্ষমাণ খরচ হওয়ার আগে যাচাই ও নিশ্চিত করুন।",
+ "OCR runs in your browser with English and Bengali language data. Verify every extracted value before submitting.":"ইংরেজি ও বাংলা ভাষা ডেটা দিয়ে আপনার ব্রাউজারেই OCR চলে। জমা দেওয়ার আগে প্রতিটি তথ্য যাচাই করুন।",
+ "Reading receipt… This may take a moment on mobile.":"রসিদ পড়া হচ্ছে… মোবাইলে কিছুটা সময় লাগতে পারে।",
+ "OCR could not read this image. You can still type the extracted details manually.":"OCR ছবিটি পড়তে পারেনি। আপনি হাতে তথ্য লিখতে পারেন।",
+ "Use a JPG, PNG or WebP image under 10 MB.":"১০ MB-এর কম JPG, PNG বা WebP ছবি ব্যবহার করুন।",
+ "Browser push notifications":"ব্রাউজার পুশ নোটিফিকেশন","Enable push notifications":"পুশ নোটিফিকেশন চালু করুন",
+ "Push setup failed. Check the VAPID key, browser permission and subscription access.":"পুশ সেটআপ ব্যর্থ। VAPID key, ব্রাউজার অনুমতি ও সাবস্ক্রিপশন যাচাই করুন।",
+ "VAPID public key is not configured. Add NEXT_PUBLIC_VAPID_PUBLIC_KEY before enabling push.":"VAPID public key সেট করা নেই। পুশ চালুর আগে NEXT_PUBLIC_VAPID_PUBLIC_KEY যোগ করুন।",
+ "The month is closed to normal edits.":"এই মাসে সাধারণ সম্পাদনা বন্ধ।",
+ "Times are interpreted in Asia/Dhaka.":"সময় Asia/Dhaka অনুযায়ী গণনা করা হয়।",
+ "Private storage · PDF, JPG, PNG, WEBP, TXT, DOCX or XLSX · 20 MB maximum.":"ব্যক্তিগত স্টোরেজ · PDF, JPG, PNG, WEBP, TXT, DOCX বা XLSX · সর্বোচ্চ ২০ MB।",
+ "A financial and operational snapshot for the next management team.":"পরবর্তী ম্যানেজমেন্ট টিমের জন্য আর্থিক ও কার্যক্রমের সারসংক্ষেপ।",
+ "Removed members immediately lose access to this mess through membership-based RLS.":"সদস্য অপসারণের সঙ্গে সঙ্গে membership-based RLS দিয়ে মেসের প্রবেশাধিকার বন্ধ হয়।"
+});
+
 function translate(value:string){
  const trimmed=value.trim();
  const translated=bn[trimmed];
