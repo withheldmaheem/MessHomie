@@ -38,6 +38,15 @@ values('20000000-0000-4000-8000-000000000001',
   '10000000-0000-4000-8000-000000000002','first_manager',
   '10000000-0000-4000-8000-000000000001','direct');
 
+DO $manager_appointment_notify$
+BEGIN
+  IF NOT EXISTS(select 1 from public.notifications where mess_id='20000000-0000-4000-8000-000000000001'
+    and user_id='10000000-0000-4000-8000-000000000002' and actor_user_id='10000000-0000-4000-8000-000000000001'
+    and kind='governance.manager_appointed') THEN
+    RAISE EXCEPTION 'Manager appointment did not notify the appointee';
+  END IF;
+END $manager_appointment_notify$;
+
 -- Finance fixtures validate the atomic settlement engine and common-fund reconciliation.
 insert into public.mess_accounts(id,mess_id,name,kind,is_reserve,opening_balance_paisa,created_by)
 values('30000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','Common fund','cash',false,0,'10000000-0000-4000-8000-000000000001');
