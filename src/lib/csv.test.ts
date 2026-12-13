@@ -9,7 +9,7 @@ describe("csvCell", () => {
   it.each(["=1+1", "+SUM(A1:A2)", "@SUM(A1)", "  =cmd", "-cmd"])(
     "neutralizes formula-like text: %s",
     (value) => {
-      expect(csvCell(value)).toBe(`"' ${value.trimStart()}".replace("' ", "'")`);
+      expect(csvCell(value)).toBe('"\'' + value + '"');
     },
   );
 
