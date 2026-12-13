@@ -87,11 +87,13 @@ begin
       select mm.user_id,
         case
           when v.split_policy='custom' then coalesce((select cw.weight_milli from public.expense_custom_weights cw where cw.expense_id=v.id and cw.user_id=mm.user_id),0)
-          when v.split_policy='meal_weighted' then coalesce((
-            select sum(me.units_milli)::bigint from public.meal_entries me
-            where me.mess_id=v.mess_id and me.user_id=mm.user_id
-              and me.meal_date>=v_period and me.meal_date<(v_period+interval '1 month')::date
-          ),0)
+          when v.split_policy='meal_weighted' then
+            coalesce((select sum(me.units_milli)::bigint from public.meal_entries me
+              where me.mess_id=v.mess_id and me.user_id=mm.user_id
+                and me.meal_date>=v_period and me.meal_date<(v_period+interval '1 month')::date),0)
+            + coalesce((select sum(gm.guest_count::bigint*gm.units_per_guest_milli::bigint)
+              from public.guest_meals gm where gm.mess_id=v.mess_id and gm.created_by=mm.user_id
+                and gm.meal_date>=v_period and gm.meal_date<(v_period+interval '1 month')::date),0)
           else 1000::bigint
         end as raw_weight
       from public.mess_memberships mm
