@@ -324,5 +324,39 @@ BEGIN
   END;
 END $$;
 
+
+-- Explicit role escalation regression: members cannot invoke manager/Owner RPCs,
+-- and Managers cannot invoke Owner-only appointment authority.
+SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
+DO $role_escalation$
+BEGIN
+  BEGIN
+    PERFORM public.set_expense_custom_weights('60000000-0000-4000-8000-000000000002',
+      '[{"user_id":"10000000-0000-4000-8000-000000000001","weight_milli":1}]'::jsonb);
+    RAISE EXCEPTION 'Regular member unexpectedly configured custom expense weights';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+  BEGIN
+    PERFORM public.appoint_monthly_manager('20000000-0000-4000-8000-000000000001',
+      '2026-12-01','10000000-0000-4000-8000-000000000003','first_manager','direct');
+    RAISE EXCEPTION 'Regular member unexpectedly appointed a manager';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+END $role_escalation$;
+
+SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
+DO $manager_owner_boundary$
+BEGIN
+  BEGIN
+    PERFORM public.appoint_monthly_manager('20000000-0000-4000-8000-000000000001',
+      '2026-12-01','10000000-0000-4000-8000-000000000003','second_manager','direct');
+    RAISE EXCEPTION 'Manager unexpectedly exercised Owner-only appointment authority';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+END $manager_owner_boundary$;
+
 RESET ROLE;
 ROLLBACK;
