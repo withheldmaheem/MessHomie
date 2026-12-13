@@ -26,20 +26,23 @@ export function NotificationLive({ messId, userId }: { messId: string; userId: s
         const notification = payload.new as IncomingNotification;
         if (notification.user_id !== userId) return;
         router.refresh();
-        if (document.visibilityState !== "visible" && "Notification" in window && Notification.permission === "granted") {
-          const target = notification.target_path?.startsWith("/") && !notification.target_path.startsWith("//")
-            ? notification.target_path : "/app/notifications";
-          void navigator.serviceWorker.ready.then((registration) =>
-            registration.showNotification(notification.title, {
-              body: notification.body ?? "You have a new MessHub update.",
-              tag: notification.id,
-              data: { url: target },
-            })
-          ).catch(() => undefined);
-        }
-        void supabase.functions.invoke("dispatch-notification-push", {
-          body: { notification_id: notification.id },
-        });
+        void (async () => {
+          const { data, error } = await supabase.functions.invoke("dispatch-notification-push", {
+            body: { notification_id: notification.id },
+          });
+          if ((error || !data?.sent) && document.visibilityState !== "visible" &&
+              "Notification" in window && Notification.permission === "granted") {
+            const target = notification.target_path?.startsWith("/") && !notification.target_path.startsWith("//")
+              ? notification.target_path : "/app/notifications";
+            void navigator.serviceWorker.ready.then((registration) =>
+              registration.showNotification(notification.title, {
+                body: notification.body ?? "You have a new MessHub update.",
+                tag: notification.id,
+                data: { url: target },
+              })
+            ).catch(() => undefined);
+          }
+        })();
       })
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
