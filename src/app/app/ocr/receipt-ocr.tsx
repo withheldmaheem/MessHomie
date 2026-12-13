@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { createWorker } from "tesseract.js";
 import { uploadReceiptDraft } from "./actions";
-import { isoDateSchema } from "@/lib/validation";
+import { extractReceiptFields } from "@/lib/receipt-ocr";
 export function ReceiptOcr({today}:{today:string}){
  const [text,setText]=useState("");const [merchant,setMerchant]=useState("");const [amount,setAmount]=useState("");const [date,setDate]=useState(today);const [busy,setBusy]=useState(false);const [error,setError]=useState("");
  async function readReceipt(file:File|undefined){
@@ -13,10 +13,9 @@ export function ReceiptOcr({today}:{today:string}){
   try{
    worker=await createWorker("eng+ben");
    const result=await worker.recognize(file);const extracted=result.data.text.trim();setText(extracted);
-   const amountMatch=extracted.match(/(?:grand\s+total|net\s+payable|total|amount|মোট|সর্বমোট)[^0-9]{0,24}([0-9,]+(?:\.[0-9]{1,2})?)/i);
-   if(amountMatch)setAmount(amountMatch[1].replace(/,/g,""));
-   const dateMatch=extracted.match(/\b(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\b/);
-   if(dateMatch)setDate(dateMatch[1]+"-"+dateMatch[2].padStart(2,"0")+"-"+dateMatch[3].padStart(2,"0"));
+   const fields=extractReceiptFields(extracted);
+   if(fields.amount)setAmount(fields.amount);
+   if(fields.date)setDate(fields.date);
    const firstLine=extracted.split("\n").map(x=>x.trim()).find(x=>x.length>1);if(firstLine)setMerchant(firstLine.slice(0,120));
   }catch{setError("OCR could not read this image. You can still type the extracted details manually.");}
   finally{if(worker)await worker.terminate();setBusy(false);}
