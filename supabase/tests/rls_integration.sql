@@ -77,6 +77,20 @@ BEGIN
   END IF;
 END $manager_notify$;
 
+-- The privileged dispatcher can claim a push job; authenticated users cannot edit dispatch state.
+SELECT set_config('request.jwt.claim.role','service_role',true);
+SET LOCAL ROLE service_role;
+DO $push_claim$
+BEGIN
+  IF NOT public.claim_notification_push((SELECT id FROM public.notifications
+    WHERE mess_id='20000000-0000-4000-8000-000000000001' AND user_id='10000000-0000-4000-8000-000000000003'
+      AND kind='notice.published' LIMIT 1)) THEN
+    RAISE EXCEPTION 'Service role could not claim a notification push';
+  END IF;
+END $push_claim$;
+RESET ROLE;
+SELECT set_config('request.jwt.claim.role','authenticated',true);
+
 -- Direct table writes to sensitive state must be denied; the UI uses audited RPCs.
 DO $$
 BEGIN
@@ -87,6 +101,8 @@ BEGIN
   IF has_table_privilege('authenticated','public.ledger_entries','UPDATE') THEN RAISE EXCEPTION 'ledger UPDATE unexpectedly granted'; END IF;
   IF has_column_privilege('authenticated','public.notifications','read_at','UPDATE') IS FALSE THEN RAISE EXCEPTION 'notification read_at update missing'; END IF;
   IF has_column_privilege('authenticated','public.notifications','title','UPDATE') THEN RAISE EXCEPTION 'notification title update unexpectedly granted'; END IF;
+  IF has_column_privilege('authenticated','public.notifications','push_dispatched_at','UPDATE') THEN RAISE EXCEPTION 'notification push state update unexpectedly granted'; END IF;
+  IF has_function_privilege('authenticated','public.claim_notification_push(uuid)','EXECUTE') THEN RAISE EXCEPTION 'notification push claim unexpectedly executable by authenticated'; END IF;
 END $$;
 
 SET LOCAL ROLE authenticated;
