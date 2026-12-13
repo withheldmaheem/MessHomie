@@ -20,7 +20,7 @@ export function ReportExport({rows}:{rows:AuditRow[]}){
   // This avoids shipping a ZIP parser/archive dependency for a simple tabular export.
   const headers=["Date","Type","Description","Category","Amount (paisa)"];
   const rowXml=(cells:unknown[],header=false)=>`<Row>${cells.map((value,index)=>{
-   const numeric=!header&&index===4&&/^\d+$/.test(String(value??""));
+   const numeric=!header&&index===4&&/^-?\d+$/.test(String(value??""));
    return `<Cell><Data ss:Type="${numeric?"Number":"String"}">${xml(value)}</Data></Cell>`;
   }).join("")}</Row>`;
   const workbook=`<?xml version="1.0"?>
