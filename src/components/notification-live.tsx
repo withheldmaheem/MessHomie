@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
@@ -20,6 +20,8 @@ function safeNotificationPath(path: string | null) {
 export function NotificationLive({ messId, userId }: { messId: string; userId: string }) {
   const router = useRouter();
   const pathname = usePathname();
+  const pathnameRef = useRef(pathname);
+  pathnameRef.current = pathname;
 
   useEffect(() => {
     if (!messId || !userId) return;
@@ -37,7 +39,7 @@ export function NotificationLive({ messId, userId }: { messId: string; userId: s
 
         // Refresh server-rendered notification data only while the inbox is open.
         // The outbox scheduler owns push delivery; browsers must not dispatch it.
-        if (pathname === "/app/notifications") router.refresh();
+        if (pathnameRef.current === "/app/notifications") router.refresh();
 
         if (notification.kind === "push_test" || document.visibilityState === "visible") return;
         if (!("Notification" in window) || Notification.permission !== "granted") return;
@@ -56,7 +58,7 @@ export function NotificationLive({ messId, userId }: { messId: string; userId: s
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [messId, userId, pathname, router]);
+  }, [messId, userId, router]);
 
   return null;
 }
