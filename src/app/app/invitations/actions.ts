@@ -19,16 +19,31 @@ export async function createInvitation(formData:FormData):Promise<{token?:string
  return {token};
 }
 export async function revokeInvitation(formData:FormData){
- const id=z.string().uuid().safeParse(formData.get("invitation_id"));if(!id.success)return;
- const mess=await getCurrentMess();if(!mess||!["owner","first_manager","second_manager"].includes(mess.role))return;
+ const id=z.string().uuid().safeParse(formData.get("invitation_id"));
+ if(!id.success)redirect("/app/invitations?error=invalid-revoke");
+ const mess=await getCurrentMess();
+ if(!mess||!["owner","first_manager","second_manager"].includes(mess.role))redirect("/app/invitations?error=forbidden");
  const supabase=await createClient();
- await supabase.from("mess_invitations").update({revoked_at:new Date().toISOString()}).eq("id",id.data).eq("mess_id",mess.id).is("redeemed_at",null).is("revoked_at",null);
+ const {data,error}=await supabase.from("mess_invitations")
+  .update({revoked_at:new Date().toISOString()})
+  .eq("id",id.data).eq("mess_id",mess.id).is("redeemed_at",null).is("revoked_at",null)
+  .select("id").maybeSingle();
+ if(error||!data)redirect("/app/invitations?error=revoke");
+ redirect("/app/invitations?revoked=1");
 }
 export async function offboardMember(formData:FormData){
  const schema=z.object({user_id:z.string().uuid(),reason:z.string().trim().min(5).max(300)});
  const parsed=schema.safeParse({user_id:formData.get("user_id"),reason:formData.get("reason")});
- if(!parsed.success)return;
- const mess=await getCurrentMess();if(!mess||mess.role!=="owner")return;
+ if(!parsed.success)redirect("/app/invitations?error=offboard-invalid");
+ const mess=await getCurrentMess();
+ if(!mess||mess.role!=="owner")redirect("/app/invitations?error=forbidden");
  const supabase=await createClient();
- await supabase.rpc("offboard_mess_member",{p_mess_id:mess.id,p_member_user_id:parsed.data.user_id,p_reason:parsed.data.reason});
+ const {data:{user}}=await supabase.auth.getUser();
+ if(!user)redirect("/auth/sign-in");
+ if(parsed.data.user_id===user.id)redirect("/app/invitations?error=offboard-self");
+ const {error}=await supabase.rpc("offboard_mess_member",{
+  p_mess_id:mess.id,p_member_user_id:parsed.data.user_id,p_reason:parsed.data.reason
+ });
+ if(error)redirect("/app/invitations?error=offboard");
+ redirect("/app/invitations?offboarded=1");
 }
