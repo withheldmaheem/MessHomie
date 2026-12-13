@@ -22,6 +22,7 @@ begin
   for v_key,v_limit in
     select p_username_hash,8 union all select p_ip_hash,30
   loop
+    perform pg_advisory_xact_lock(hashtextextended(v_key,0));
     select * into v_row from public.username_login_rate_limits where bucket_hash=v_key for update;
     if not found then
       insert into public.username_login_rate_limits(bucket_hash,attempts,window_started_at,updated_at)
