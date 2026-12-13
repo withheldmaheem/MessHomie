@@ -41,7 +41,14 @@ Deno.serve(async (request) => {
   if (notificationError || !notification) return json({ error: "Notification not found" }, 404);
   const { data: membership } = await admin.from("mess_memberships").select("role,status")
     .eq("mess_id", notification.mess_id).eq("user_id", user.id).maybeSingle();
-  if (!membership || membership.status !== "active" || (notification.user_id !== user.id && !["owner","first_manager","second_manager"].includes(membership.role))) {
+  const { data: recipientMembership } = await admin.from("mess_memberships").select("user_id,status")
+    .eq("mess_id", notification.mess_id).eq("user_id", notification.user_id).eq("status", "active").maybeSingle();
+  const monthStart = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit" }).format(new Date()) + "-01";
+  const { data: currentAppointment } = await admin.from("manager_appointments").select("id")
+    .eq("mess_id", notification.mess_id).eq("appointee_user_id", user.id).eq("month_start", monthStart).maybeSingle();
+  const isCurrentManager = Boolean(currentAppointment);
+  if (!membership || membership.status !== "active" || !recipientMembership ||
+      (notification.user_id !== user.id && membership.role !== "owner" && !isCurrentManager)) {
     return json({ error: "Not allowed to dispatch this notification" }, 403);
   }
   const { data: subscriptions, error: subscriptionError } = await admin.from("push_subscriptions")
