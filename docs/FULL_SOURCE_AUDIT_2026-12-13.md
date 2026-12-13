@@ -38,7 +38,7 @@ Read-only Production schema probes confirmed all of the following are absent:
 - RPCs `set_expense_custom_weights`, `enqueue_due_bill_notifications`, `consume_username_login_limits` and `clear_username_login_limit`
 
 Observable consequences:
-1. The current Bills page selects `recurrence_frequency` and `recurrence_until`. On Production, those columns do not exist, so the Bills page query fails.
+1. The current Bills page originally selected `recurrence_frequency` and `recurrence_until`. On Production, those columns do not exist, so the query failed. The audit branch now retries with legacy columns and hides recurrence controls until the migration exists; one-time reminders can still be read/created. Recurring requests are rejected with an explicit message until migration 039 is applied.
 2. Custom expense allocation is offered by the Finance UI, but Production lacks its weights table and configuration RPC. The manager cannot configure/approve that workflow.
 3. The repository's updated username-login Edge Function requires the rate-limit RPC, which is absent in Production.
 4. Updated push dispatch source requires the per-device delivery-attempts table, which is absent in Production.
@@ -110,7 +110,7 @@ The Production workflow on this audit branch now requires a successful full CI r
 
 1. Push Edge Function Bearer token parsing extracted, corrected and unit-tested.
 2. CI now executes the Bearer parser unit tests.
-3. Bill recurrence fields are persisted; recurrence end date is validated as a real calendar date and cannot precede the first due date.
+3. Bill recurrence fields are persisted; recurrence end date is validated as a real calendar date and cannot precede the first due date. The Bills page and action now fall back safely to the pre-039 schema for one-time reminders, while explicitly refusing recurring requests until the schema is present.
 4. Invitation revocation and Owner offboarding now return explicit success/error outcomes; the page displays accessible status feedback instead of silently ignoring failures.
 5. Push subscription removal now reports database failures instead of always returning success.
 6. Budget history rejects invalid month numbers in the query string.
