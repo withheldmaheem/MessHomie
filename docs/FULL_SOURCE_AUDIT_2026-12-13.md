@@ -39,7 +39,7 @@ Read-only Production schema probes confirmed these are absent:
 
 Consequences:
 1. The original Bills page selected recurrence columns that do not exist in Production. The audit branch now retries the legacy column query and hides recurrence controls until migration 039 is present. One-time reminders remain readable/creatable; recurring requests are rejected with an explicit message until the schema exists.
-2. Custom expense allocation is offered by the Finance UI, but Production lacks its weights table and configuration RPC.
+2. Custom expense allocation was originally offered by the Finance UI, but Production lacks its weights table and configuration RPC. The audit branch now detects this schema gap, hides the custom split option, blocks custom submissions and prevents impossible approvals while preserving other Finance operations.
 3. The repository's updated username-login Edge Function requires a rate-limit RPC that is absent in Production.
 4. Updated push dispatch source requires the per-device delivery-attempts table that is absent in Production.
 5. Updated outbox source calls `enqueue_due_bill_notifications()`, which is absent in Production.
@@ -109,7 +109,7 @@ The full PR CI workflow runs PostgreSQL migration/RLS tests, Edge Function typec
 9. Added migration 043 to revoke direct client execution of the internal `meal_cutoff_passed()` SECURITY DEFINER helper.
 10. Added module-registry role enforcement to the generic workspace fallback route.
 11. Centralized Asia/Dhaka local date-time conversion for poll deadlines, events and bills, with regression tests.
-12. Corrected Excel export numeric-cell detection for positive and negative paisa amounts.
+12. Corrected Excel export numeric-cell detection for positive and negative paisa amounts.\n13. Finance now gracefully disables custom allocations until the required table/RPC migration is available, without breaking other Finance actions.
 
 ## Production findings deliberately not changed
 
