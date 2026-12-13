@@ -59,6 +59,19 @@ values('50000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000
 
 insert into public.expenses(id,mess_id,account_id,amount_paisa,category,description,incurred_on,split_policy,submitted_by,status,decided_by,decided_at)
 values('60000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001',1000,'bazar','Test groceries','2026-11-07','equal','10000000-0000-4000-8000-000000000001','approved','10000000-0000-4000-8000-000000000003',now());
+
+-- Guest meal cost attribution regression: the recording host receives guest units in meal-weighted allocation.
+insert into public.meal_entries(mess_id,user_id,meal_date,slot,units_milli,recorded_by)
+values
+('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001',date_trunc('month',timezone('Asia/Dhaka',now()))::date,'breakfast',1000,'10000000-0000-4000-8000-000000000001'),
+('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000003',date_trunc('month',timezone('Asia/Dhaka',now()))::date,'breakfast',1000,'10000000-0000-4000-8000-000000000003');
+insert into public.guest_meals(id,mess_id,created_by,guest_name,guest_count,meal_date,slot,units_per_guest_milli)
+values('91000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001',
+'10000000-0000-4000-8000-000000000003','CI guest',2,date_trunc('month',timezone('Asia/Dhaka',now()))::date,'dinner',1000);
+insert into public.expenses(id,mess_id,account_id,amount_paisa,category,description,incurred_on,split_policy,submitted_by)
+values('61000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001',
+'30000000-0000-4000-8000-000000000001',101,'guest-test','Guest meal host attribution',
+date_trunc('month',timezone('Asia/Dhaka',now()))::date,'meal_weighted','10000000-0000-4000-8000-000000000001');
 insert into public.expense_allocations(mess_id,expense_id,user_id,allocated_paisa,allocation_weight_milli) values
 ('20000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001',500,1000),
 ('20000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000003',500,1000);
@@ -230,6 +243,25 @@ BEGIN
     RAISE EXCEPTION 'Custom allocation did not produce deterministic 67/34 paisa split (total %, owner %, member %)',v_total,v_owner,v_member;
   END IF;
 END $custom_allocation$;
+
+-- Guest units are assigned to the member who recorded the guest meal (the host).
+DO $guest_meal_host_allocation$
+DECLARE v_total bigint; v_owner bigint; v_host bigint; v_manager bigint;
+BEGIN
+  PERFORM public.review_expense('61000000-0000-4000-8000-000000000001',true,'CI guest host allocation');
+  SELECT sum(allocated_paisa) INTO v_total FROM public.expense_allocations
+    WHERE expense_id='61000000-0000-4000-8000-000000000001';
+  SELECT allocated_paisa INTO v_owner FROM public.expense_allocations
+    WHERE expense_id='61000000-0000-4000-8000-000000000001' AND user_id='10000000-0000-4000-8000-000000000001';
+  SELECT allocated_paisa INTO v_host FROM public.expense_allocations
+    WHERE expense_id='61000000-0000-4000-8000-000000000001' AND user_id='10000000-0000-4000-8000-000000000003';
+  SELECT allocated_paisa INTO v_manager FROM public.expense_allocations
+    WHERE expense_id='61000000-0000-4000-8000-000000000001' AND user_id='10000000-0000-4000-8000-000000000002';
+  IF v_total<>101 OR v_owner<>25 OR v_host<>76 OR v_manager<>0 THEN
+    RAISE EXCEPTION 'Guest meal units were not charged to recording host: total %, owner %, host %, manager %',
+      v_total,v_owner,v_host,v_manager;
+  END IF;
+END $guest_meal_host_allocation$;
 
 -- Approved spending beyond a category budget sends a single manager alert.
 DO $budget_overage$
