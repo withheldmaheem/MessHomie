@@ -28,6 +28,19 @@ values(
   '10000000-0000-4000-8000-000000000001','direct'
 );
 
+-- Finance fixtures validate the atomic settlement engine (one debtor pays one creditor).
+insert into public.mess_accounts(id,mess_id,name,kind,is_reserve,opening_balance_paisa,created_by)
+values('30000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','Common fund','cash',false,0,'10000000-0000-4000-8000-000000000001');
+insert into public.month_periods(id,mess_id,month_start,status,frozen_by,frozen_at)
+values('40000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','2026-11-01','frozen','10000000-0000-4000-8000-000000000001',now());
+insert into public.deposits(id,mess_id,account_id,member_user_id,amount_paisa,received_on,reference,submitted_by,status,decided_by,decided_at)
+values('50000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001',1000,'2026-11-05','Test deposit','10000000-0000-4000-8000-000000000001','approved','10000000-0000-4000-8000-000000000003',now());
+insert into public.expenses(id,mess_id,account_id,amount_paisa,category,description,incurred_on,split_policy,submitted_by,status,decided_by,decided_at)
+values('60000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001',1000,'bazar','Test groceries','2026-11-07','equal','10000000-0000-4000-8000-000000000001','approved','10000000-0000-4000-8000-000000000003',now());
+insert into public.expense_allocations(mess_id,expense_id,user_id,allocated_paisa,allocation_weight_milli) values
+('20000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001',500,1000),
+('20000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000003',500,1000);
+
 -- Direct table writes to sensitive state must be denied; the UI uses audited RPCs.
 DO $$
 BEGIN
@@ -69,6 +82,22 @@ BEGIN
   IF public.has_mess_role('20000000-0000-4000-8000-000000000001',array['first_manager']::public.mess_role[]) THEN
     RAISE EXCEPTION 'Future manager appointment granted privileges early';
   END IF;
+END $;
+
+-- Owner reconciliation produces a balanced debtor-to-creditor transfer and closes the period.
+SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+DO $
+DECLARE v_count integer; v_from uuid; v_to uuid; v_amount bigint; v_status text;
+BEGIN
+  v_count:=public.generate_mess_settlement('20000000-0000-4000-8000-000000000001','2026-11-01','30000000-0000-4000-8000-000000000001');
+  IF v_count<>1 THEN RAISE EXCEPTION 'Expected exactly one settlement transfer, got %',v_count; END IF;
+  SELECT from_user_id,to_user_id,amount_paisa INTO v_from,v_to,v_amount
+    FROM public.settlement_transfers WHERE month_period_id='40000000-0000-4000-8000-000000000001';
+  IF v_from<>'10000000-0000-4000-8000-000000000003' OR v_to<>'10000000-0000-4000-8000-000000000001' OR v_amount<>500 THEN
+    RAISE EXCEPTION 'Settlement transfer amounts or parties are incorrect';
+  END IF;
+  SELECT status INTO v_status FROM public.month_periods WHERE id='40000000-0000-4000-8000-000000000001';
+  IF v_status<>'settled' THEN RAISE EXCEPTION 'Month was not marked settled'; END IF;
 END $;
 
 -- A normal member cannot create manager-only meal patterns.
