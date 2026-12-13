@@ -12,7 +12,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
   const mess = await getCurrentMess();
   if (!mess) redirect("/app/setup");
   const supabase = await createClient();
-  const { data: bills, error } = await supabase.from("bill_reminders").select("id,title,amount_paisa,due_at,assigned_to,status,created_at")
+  const { data: bills, error } = await supabase.from("bill_reminders").select("id,title,amount_paisa,due_at,assigned_to,status,created_at,recurrence_frequency,recurrence_until")
     .eq("mess_id", mess.id).order("due_at", { ascending: true }).limit(100);
   if (error) throw new Error("Unable to load bill reminders");
   const params = await searchParams;
@@ -27,12 +27,14 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
         <label>Bill name<input name="title" required maxLength={120} placeholder="Monthly internet bill"/></label>
         <label>Amount (৳)<input name="amount" inputMode="decimal" placeholder="1500.00"/></label>
         <label>Due at<input name="due_at" type="datetime-local" required/></label>
+        <label>Repeat<select name="recurrence_frequency"><option value="none">Does not repeat</option><option value="monthly">Monthly</option><option value="quarterly">Every 3 months</option><option value="yearly">Yearly</option></select></label>
+        <label>Repeat until (optional)<input name="recurrence_until" type="date"/></label>
         <button className="primary-button" type="submit">Create reminder</button>
       </form>
     </section>}
     <section className="content-panel"><div className="panel-heading"><div><h2>Upcoming and previous bills</h2><p>{bills?.length ?? 0} reminders</p></div></div>
       {bills?.length ? bills.map((bill) => <article className="ticket-item" key={bill.id}>
-        <div className="ticket-heading"><div><b>{bill.title}</b><p>{new Date(bill.due_at).toLocaleString("en-BD", { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" })} · {taka(bill.amount_paisa)}</p></div><span className="status-chip">{bill.status}</span></div>
+        <div className="ticket-heading"><div><b>{bill.title}</b><p>{new Date(bill.due_at).toLocaleString("en-BD", { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" })} · {taka(bill.amount_paisa)}</p></div><span className="status-chip">{bill.status}{bill.recurrence_frequency!=="none"?` · ${bill.recurrence_frequency}`:""}</span></div>
         {canManage && <form action={updateBillStatus} className="ticket-update"><input type="hidden" name="id" value={bill.id}/><label>Status<select name="status" defaultValue={bill.status}><option value="pending">Pending</option><option value="paid">Paid</option><option value="dismissed">Dismissed</option></select></label><button className="secondary-button" type="submit">Update</button></form>}
       </article>) : <p className="empty-copy">No bills scheduled yet.</p>}
     </section>
