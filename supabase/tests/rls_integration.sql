@@ -264,7 +264,8 @@ BEGIN
   END IF;
 END $guest_meal_host_allocation$;
 
--- Approved spending beyond a category budget sends a single manager alert.
+-- The Owner checks their own recipient-scoped notification; the Manager cannot read another user's inbox.
+SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 DO $budget_overage$
 BEGIN
   IF NOT EXISTS(select 1 from public.notifications where mess_id='20000000-0000-4000-8000-000000000001'
