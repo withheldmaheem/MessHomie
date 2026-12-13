@@ -1,8 +1,8 @@
 "use client";
 import { useEffect,useState } from "react";
 import { sendMessage } from "./actions";
-export function OfflineComposer({conversationId,clearDraft}:{conversationId:string;clearDraft:boolean}){
- const key="messhub-message-draft:"+conversationId;
+export function OfflineComposer({conversationId,userId,clearDraft}:{conversationId:string;userId:string;clearDraft:boolean}){
+ const key="messhub-message-draft:"+userId+":"+conversationId;
  const [body,setBody]=useState("");
  const [offline,setOffline]=useState(false);
  useEffect(()=>{
