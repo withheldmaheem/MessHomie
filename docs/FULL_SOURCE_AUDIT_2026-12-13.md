@@ -8,7 +8,7 @@ Production Supabase project: `dtroepfbsssmnlpqndfq`
 
 ## Scope and method
 
-Current audit-branch inventory: 169 tracked files, 25 registered workspace modules, 27 App Router page files (including the generic fallback), 22 Server Action files, 44 SQL migration files and 4 Supabase Edge Functions.
+Current audit-branch inventory: 171 tracked files, 25 registered workspace modules, 27 App Router page files (including the generic fallback), 22 Server Action files, 44 SQL migration files and 4 Supabase Edge Functions.
 
 Reviewed:
 - Module registry, role resolver, middleware, tenant context and Supabase server/client setup.
