@@ -16,7 +16,7 @@ export function ReceiptOcr({today}:{today:string}){
    const fields=extractReceiptFields(extracted);
    if(fields.amount)setAmount(fields.amount);
    if(fields.date)setDate(fields.date);
-   const firstLine=extracted.split("\n").map(x=>x.trim()).find(x=>x.length>1);if(firstLine)setMerchant(firstLine.slice(0,120));
+   if(fields.merchant)setMerchant(fields.merchant);
   }catch{setError("OCR could not read this image. You can still type the extracted details manually.");}
   finally{if(worker)await worker.terminate();setBusy(false);}
  }
