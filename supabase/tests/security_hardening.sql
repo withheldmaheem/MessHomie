@@ -35,6 +35,12 @@ begin
      or has_function_privilege('anon','public.meal_cutoff_passed(uuid,date,public.meal_slot)','EXECUTE') then
     raise exception 'Internal meal cutoff helper must not be directly executable by client roles';
   end if;
+  if position('is_conversation_member' in pg_get_functiondef('public.edit_messhub_message(uuid,text)'::regprocedure)) = 0 then
+    raise exception 'Message edit RPC must enforce private conversation membership';
+  end if;
+  if position('is_conversation_member' in pg_get_functiondef('public.delete_messhub_message(uuid)'::regprocedure)) = 0 then
+    raise exception 'Message delete RPC must enforce private conversation membership';
+  end if;
   if exists(select 1 from pg_policies where schemaname='public' and tablename='bazar_lists'
       and policyname='bazar_lists_member_insert') then
     raise exception 'Redundant bazar_lists_member_insert policy should be removed';
