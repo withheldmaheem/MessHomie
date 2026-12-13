@@ -50,6 +50,8 @@ jobs:
           npm view zod@3 version --json
           npm view vitest@3 version --json
           npm view exceljs@4 version --json
+      - name: Enforce dependency security gate
+        run: npm audit --audit-level=high
       - name: Lint
         run: npm run lint
       - name: Typecheck
