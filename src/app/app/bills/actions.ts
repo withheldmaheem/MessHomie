@@ -27,6 +27,9 @@ export async function createBillReminder(formData: FormData) {
     assigned_to: formData.get("assigned_to") || undefined,
   });
   if (!parsed.success) redirect("/app/bills?error=invalid");
+  if (parsed.data.recurrence_until && parsed.data.recurrence_until < parsed.data.due_at.slice(0, 10)) {
+    redirect("/app/bills?error=recurrence-date");
+  }
   const mess = await getCurrentMess();
   if (!mess || !["owner", "first_manager", "second_manager"].includes(mess.role)) redirect("/app/bills?error=forbidden");
   const supabase = await createClient();
@@ -47,6 +50,8 @@ export async function createBillReminder(formData: FormData) {
   const { error } = await supabase.from("bill_reminders").insert({
     mess_id: mess.id, created_by: user.id, title: parsed.data.title,
     amount_paisa: amount, due_at: due.toISOString(), assigned_to: parsed.data.assigned_to ?? null,
+    recurrence_frequency: parsed.data.recurrence_frequency,
+    recurrence_until: parsed.data.recurrence_until ?? null,
   });
   if (error) redirect("/app/bills?error=create");
   redirect("/app/bills?saved=1");
