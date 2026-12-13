@@ -43,8 +43,8 @@ begin
     select 1 from pg_policies
     where schemaname='public'
       and (
-        regexp_replace(coalesce(qual,''), '\\(select auth\\.uid\\(\\)\\)', '', 'g') ~ 'auth\\.uid\\(\\)'
-        or regexp_replace(coalesce(with_check,''), '\\(select auth\\.uid\\(\\)\\)', '', 'g') ~ 'auth\\.uid\\(\\)'
+        (lower(coalesce(qual,'')) like '%auth.uid()%' and lower(coalesce(qual,'')) not like '%select auth.uid()%')
+        or (lower(coalesce(with_check,'')) like '%auth.uid()%' and lower(coalesce(with_check,'')) not like '%select auth.uid()%')
       )
   ) then
     raise exception 'RLS auth.uid() calls must use scalar subqueries';
