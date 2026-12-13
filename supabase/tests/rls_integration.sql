@@ -386,5 +386,16 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'Owner could not update the mess display name'; END IF;
 END $owner_can_rename$;
 
+DO $owner_can_offboard$
+BEGIN
+  PERFORM public.offboard_mess_member('20000000-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000003','CI owner archive regression');
+  IF NOT EXISTS(select 1 from public.mess_memberships where mess_id='20000000-0000-4000-8000-000000000001'
+    and user_id='10000000-0000-4000-8000-000000000003' and status='removed'
+    and role='archived_member' and archived_at is not null) THEN
+    RAISE EXCEPTION 'Owner offboarding did not archive membership while preserving history';
+  END IF;
+END $owner_can_offboard$;
+
 RESET ROLE;
 ROLLBACK;
