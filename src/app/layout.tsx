@@ -4,11 +4,11 @@ import { Localized } from "@/components/localized";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import "./globals.css";
 export const metadata: Metadata = {
-  title: "MessHub — Shared Living, Simplified",
+  title: "MessHomie — Shared Living, Simplified",
   description: "A secure workspace for shared living and mess management.",
-  applicationName: "MessHub",
+  applicationName: "MessHomie",
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, title: "MessHub", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "MessHomie", statusBarStyle: "default" },
 };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return <html lang="en" suppressHydrationWarning><body><PwaRegister /><LocaleSwitcher /><Localized>{children}</Localized></body></html>;
