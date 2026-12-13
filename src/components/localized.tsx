@@ -626,6 +626,12 @@ Object.assign(bn, {
  "Sign in":"সাইন ইন","Join with invitation ↗":"আমন্ত্রণের মাধ্যমে যুক্ত হন ↗"
 });
 
+
+Object.assign(bn, {
+ "Switch language to Bengali":"বাংলা ভাষায় পরিবর্তন করুন","Switch language to English":"ইংরেজি ভাষায় পরিবর্তন করুন",
+ "English":"ইংরেজি","Bengali":"বাংলা"
+});
+
 function localeFromCookie(){
  const match=document.cookie.split(";").map(part=>part.trim()).find(part=>part.startsWith("messhub-locale="));
  return match?.split("=")[1]==="bn"||localStorage.getItem("messhub-locale")==="bn"?"bn":"en";
