@@ -22,13 +22,13 @@ create or replace function public.notify_active_mess_members()
 returns trigger language plpgsql security definer set search_path=public as $fn$
 declare v_actor uuid; v_kind text; v_title text; v_body text; v_path text; v_member record;
 begin
-  v_actor:=case when tg_table_name='notices' then new.published_by else new.created_by end;
   if tg_table_name='notices' then
+    v_actor:=new.published_by;
     v_kind:='notice.published';v_title:='New notice: '||new.title;v_body:=left(new.body,180);v_path:='/app/notices';
   elsif tg_table_name='polls' then
-    v_kind:='poll.created';v_title:='New poll: '||new.question;v_body:='A new mess poll is ready for your vote.';v_path:='/app/polls';
+    v_actor:=new.created_by;v_kind:='poll.created';v_title:='New poll: '||new.question;v_body:='A new mess poll is ready for your vote.';v_path:='/app/polls';
   else
-    v_kind:='event.created';v_title:='New event: '||new.title;v_body:=coalesce(new.location,'A new mess event has been planned.');v_path:='/app/events';
+    v_actor:=new.created_by;v_kind:='event.created';v_title:='New event: '||new.title;v_body:=coalesce(new.location,'A new mess event has been planned.');v_path:='/app/events';
   end if;
   for v_member in select user_id from public.mess_memberships
     where mess_id=new.mess_id and status='active' and user_id<>v_actor
