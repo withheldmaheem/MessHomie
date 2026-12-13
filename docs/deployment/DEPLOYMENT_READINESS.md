@@ -1,39 +1,50 @@
 # Deployment Readiness
 
 ## Hosting and data
-- Target repository: `withheldmaheem/MessHomie`.
-- Hosting target: Vercel, pending Git provider authorization for the `withheldmaheem` namespace.
-- Database/auth/storage: user-authorized reuse of the existing Supabase `Campus Connect` project in the `CampusConnect` Free organization for MessHomie. The project ref is `dtroepfbsssmnlpqndfq` (`ap-northeast-2`). The application schema, auth provisioning trigger, private storage buckets, and 37 migrations are now installed there. The Supabase dashboard display name still reads `Campus Connect`; rename it manually in Project Settings if desired.
-- Default business timezone: `Asia/Dhaka`; timestamps stored in UTC.
+
+- Repository: `withheldmaheem/MessHomie`.
+- Fix branch: `fix/mainline-hardening`; PR #2 is Draft. The `main` branch remains unchanged.
+- Hosting: Vercel project `messhomie`; verify the latest branch Preview before promotion.
+- Database/auth/storage: user-authorized reuse of Supabase project `dtroepfbsssmnlpqndfq` (`ap-northeast-2)). The project dashboard display name may still show Campus Connect.
+- Production database has migrations through 037 applied (37 migrations). Migrations 038–041 exist only on the Fix branch and have not been applied.
+- Default business timezone: `Asia/Dhaka`; timestamps are stored in UTC.
 
 ## Free-tier guardrails
+
 - Do not provision paid resources or enable paid add-ons without explicit approval.
 - Confirm current provider quotas and commercial-use terms before selecting a production plan.
-- Free-tier limits are not an availability or backup guarantee. Define export/backup and recovery procedures before real financial data is entered.
+- Free-tier limits are not an availability or backup guarantee. No backup was created at the user's earlier direction; define export/recovery procedures before entering real financial data.
 
 ## Environment variables
+
 Use server-only environment variables for Supabase service-role credentials and other secrets. Browser bundles may contain only the Supabase project URL and publishable/anon key, protected by RLS. Validate required variables at startup and never commit `.env` files.
 
-## Push notification scheduling
-- Deploy both `dispatch-notification-push` and `dispatch-notification-outbox` Edge Functions.
-- Configure `APP_ORIGIN`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT` as Edge Function secrets; expose only `NEXT_PUBLIC_VAPID_PUBLIC_KEY` to the browser.
-- Enable the Supabase `pg_cron`, `pg_net`, and Vault extensions on the dedicated MessHub project.
-- Store the service-role key in Vault as `messhub_service_role_key`; never put it in a client bundle or a committed migration.
-- Schedule `dispatch-notification-outbox` every minute with an HTTP POST to `/functions/v1/dispatch-notification-outbox`, using `Authorization: Bearer <service-role-key>` read from Vault. Verify delivery and stale-subscription cleanup before release.
+## Edge Functions and notification scheduling
+
+Four Edge Function names exist in the project: `invite-register`, `username-login`, `dispatch-notification-push`, and `dispatch-notification-outbox`. The deployed versions predate the latest Fix-branch changes. The updated `username-login`, `dispatch-notification-outbox` and `dispatch-notification-push` code must be deployed after the required database migrations.
+
+Required Edge Function secrets include `APP_ORIGIN`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT`. Secret presence must be verified without printing secret values. Expose only `NEXT_PUBLIC_VAPID_PUBLIC_KEY` to the browser.
+
+The GitHub Actions scheduler requires repository secrets `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`; their presence has not been verified. Do not store service-role credentials in client code or committed migrations. Verify scheduler runs, outbox processing, inbox delivery, push delivery and stale-subscription cleanup.
 
 ## Release gates
-1. Lint, typecheck, unit and integration tests pass.
-2. RLS tenant-isolation and maker-checker tests pass against a dedicated test database.
-3. Playwright smoke tests pass at mobile and desktop viewports.
-4. No secrets or sensitive records in client logs, analytics or service-worker caches.
-5. Migration backup/rollback and restore process documented.
-6. Preview deployment verified before production promotion.
-7. Production monitoring, error reporting and rollback owner assigned.
+
+1. Resolve dependency vulnerabilities and commit a lockfile; `npm ci` must be reproducible.
+2. Lint, typecheck, unit tests, SQL migration/security tests, Edge Function typecheck, Playwright and production build pass.
+3. Add authenticated browser journeys for critical tenant, meal, finance, governance, messaging and document workflows.
+4. Verify tenant isolation and negative-path RLS/security tests against the target database.
+5. Apply migrations 038–041 sequentially and verify resulting schema/functions/policies.
+6. Deploy matching Edge Function versions and verify required secrets/scheduler.
+7. Verify the latest Vercel Preview at mobile and desktop viewports.
+8. Document rollback/export and recovery before production promotion.
+9. Production promotion or merge to `main` requires separate explicit approval.
 
 ## Current blockers
-- Vercel currently exposes only the `marufallammahim` GitHub namespace; `withheldmaheem` is not yet connected to Vercel.
-- The existing `CampusConnect` project was reused at the user's explicit direction after a read-only audit found no application tables, Auth users, storage buckets, or migration history before setup. No backup was created at the user's direction.
-- 36 database migrations have been applied and verified; all 47 public application tables have RLS enabled, and the 2 MessHomie storage buckets are private.
-- All 4 Edge Functions are deployed. `APP_ORIGIN`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT` still need to be configured before push and browser-origin flows can be exercised.
-- `pg_cron`/`pg_net` scheduling and Vault-backed outbox invocation remain unconfigured. Real VAPID delivery is not yet verified.
-- No Vercel deployment has been attempted and no paid resource has been created.
+
+- Dependency audit on CI reports 14 findings: 2 critical, 4 high and 8 moderate. The repository has no committed `package-lock.json`.
+- Authenticated end-to-end test coverage is incomplete; current Playwright tests are smoke tests.
+- Migrations 038–041 have not been applied to Production.
+- Updated Edge Function versions have not been deployed.
+- GitHub scheduler secrets and live VAPID/outbox delivery have not been verified.
+- A latest Preview for the final Fix-branch commit must be checked after the audit/test commits.
+- No production promotion or merge has occurred.
