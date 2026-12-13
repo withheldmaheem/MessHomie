@@ -97,8 +97,10 @@ begin
   end if;
   for v_option in select value from jsonb_array_elements_text(new.selected_options)
   loop
-    if v_option is null or v_option !~ '^(0|[1-9][0-9]*)
-       or v_option::integer >= jsonb_array_length(v_poll.options) then
+    if v_option is null or v_option = '' or v_option ~ '[^0-9]' or length(v_option) > 9 then
+      raise exception 'Selected option is outside this poll';
+    end if;
+    if v_option::integer >= jsonb_array_length(v_poll.options) then
       raise exception 'Selected option is outside this poll';
     end if;
   end loop;
