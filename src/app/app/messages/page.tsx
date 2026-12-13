@@ -44,7 +44,7 @@ export default async function MessagesPage({searchParams}:{searchParams:Promise<
     return <article className="content-panel conversation-card" key={conversation.id}>
      <div className="panel-heading"><div><h2>{title}</h2><p>{conversation.kind} · {names.join(", ")}</p></div><form action={markConversationRead}><input type="hidden" name="conversation_id" value={conversation.id}/><button className="text-action" type="submit">Mark read</button></form></div>
      <RealtimeThread conversationId={conversation.id} messId={mess.id} userId={user.id} initialMessages={thread} readers={readers}/>
-     <OfflineComposer conversationId={conversation.id} clearDraft={params.sent==="1"&&params.conversation===conversation.id}/>
+     <OfflineComposer conversationId={conversation.id} userId={user.id} clearDraft={params.sent==="1"&&params.conversation===conversation.id}/>
      <small className="muted">Attachments: images, PDF or text · maximum 10 MB</small>
     </article>;
    }):<section className="content-panel"><p className="empty-copy">No conversations yet. Start a group or private chat.</p></section>}
