@@ -152,3 +152,41 @@ begin
   end if;
 end;
 $pub$;
+
+-- A single worker claims each notification so multiple signed-in devices cannot fan out duplicate pushes.
+alter table public.notifications
+  add column if not exists push_claimed_at timestamptz,
+  add column if not exists push_dispatched_at timestamptz;
+create index if not exists notifications_push_outbox_idx
+  on public.notifications(created_at) where push_dispatched_at is null;
+
+create or replace function public.claim_notification_push(p_notification_id uuid)
+returns boolean language plpgsql security definer set search_path=public as $claim$
+begin
+  if coalesce(auth.role(),'')<>'service_role' then
+    raise exception 'Service role required' using errcode='42501';
+  end if;
+  update public.notifications
+    set push_claimed_at=now()
+    where id=p_notification_id and push_dispatched_at is null
+      and (push_claimed_at is null or push_claimed_at<now()-interval '5 minutes');
+  return found;
+end;
+$claim$;
+revoke all on function public.claim_notification_push(uuid) from public,anon,authenticated;
+grant execute on function public.claim_notification_push(uuid) to service_role;
+
+create or replace function public.protect_notification_push_state()
+returns trigger language plpgsql set search_path=public as $guard$
+begin
+  if coalesce(auth.role(),'')<>'service_role' and (
+    new.push_claimed_at is distinct from old.push_claimed_at or
+    new.push_dispatched_at is distinct from old.push_dispatched_at
+  ) then
+    raise exception 'Push dispatch state is server managed' using errcode='42501';
+  end if;
+  return new;
+end;
+$guard$;
+create trigger notifications_protect_push_state before update on public.notifications
+  for each row execute function public.protect_notification_push_state();
