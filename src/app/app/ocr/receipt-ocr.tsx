@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { SubmitButton } from "@/components/submit-button";
 import { createWorker } from "tesseract.js";
 import { uploadReceiptDraft } from "./actions";
 import { extractReceiptFields } from "@/lib/receipt-ocr";
@@ -29,7 +30,7 @@ export function ReceiptOcr({today}:{today:string}){
    <label>Detected amount (৳)<input name="amount" value={amount} onChange={e=>setAmount(e.target.value)} inputMode="decimal" placeholder="0.00"/></label>
    <label>Purchase date<input name="incurred_on" type="date" value={date} onChange={e=>setDate(e.target.value)} required/></label>
    <label>OCR text — edit if needed<textarea name="raw_text" value={text} onChange={e=>setText(e.target.value)} rows={7} required maxLength={12000} placeholder="Extracted receipt text appears here. You can also type it manually."/></label>
-   <button className="primary-button" type="submit" disabled={busy||text.trim().length===0}>Save as review draft</button>
+   <SubmitButton className="primary-button" type="submit" disabled={busy||text.trim().length===0}>Save as review draft</SubmitButton>
   </form>
  </section>;
 }
