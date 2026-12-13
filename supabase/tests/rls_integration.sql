@@ -344,6 +344,15 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN
     NULL;
   END;
+  BEGIN
+    PERFORM public.offboard_mess_member('20000000-0000-4000-8000-000000000001',
+      '10000000-0000-4000-8000-000000000002','CI unauthorized offboarding');
+    RAISE EXCEPTION 'Regular member unexpectedly offboarded another member';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+  UPDATE public.messes SET name='Unauthorized member rename' WHERE id='20000000-0000-4000-8000-000000000001';
+  IF FOUND THEN RAISE EXCEPTION 'Regular member unexpectedly renamed the mess'; END IF;
 END $role_escalation$;
 
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
@@ -356,6 +365,15 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN
     NULL;
   END;
+  BEGIN
+    PERFORM public.offboard_mess_member('20000000-0000-4000-8000-000000000001',
+      '10000000-0000-4000-8000-000000000003','CI unauthorized manager offboarding');
+    RAISE EXCEPTION 'Manager unexpectedly offboarded a member';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+  UPDATE public.messes SET name='Unauthorized manager rename' WHERE id='20000000-0000-4000-8000-000000000001';
+  IF FOUND THEN RAISE EXCEPTION 'Manager unexpectedly renamed the mess'; END IF;
 END $manager_owner_boundary$;
 
 RESET ROLE;
