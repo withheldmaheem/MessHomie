@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SubmitButton } from "@/components/submit-button";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess, getUserMesses } from "@/lib/mess-context";
@@ -59,7 +60,7 @@ export default async function DashboardPage() {
   const dateLabel = new Intl.DateTimeFormat("en-BD", { timeZone: "Asia/Dhaka", dateStyle: "full" }).format(new Date());
   return <div className="page-stack">
     <section className="welcome-panel"><div><span className="eyebrow">YOUR MESS WORKSPACE · {dateLabel.toUpperCase()}</span><h1>Welcome back.</h1><p>{mess.name} · Your shared home, meals and accounts in one place.</p></div><div className="welcome-orbit" aria-hidden="true">M</div></section>
-    {messes.length > 1 && <form action={setActiveMess} className="mess-switcher"><label htmlFor="mess_id">Active workspace</label><select id="mess_id" name="mess_id" defaultValue={mess.id}>{messes.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}</select><button type="submit">Switch</button></form>}
+    {messes.length > 1 && <form action={setActiveMess} className="mess-switcher"><label htmlFor="mess_id">Active workspace</label><select id="mess_id" name="mess_id" defaultValue={mess.id}>{messes.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}</select><SubmitButton className="secondary-button" type="submit">Switch</SubmitButton></form>}
     <section className="dashboard-metrics">
       <article className="metric-card"><span>Estimated meal rate</span><b>{formatPaisa(mealRate)}</b><small>Meal-weighted expenses ÷ weighted meals</small></article>
       <article className="metric-card"><span>My weighted meals</span><b>{(Number(myUnits) / 1000).toFixed(1)}</b><small>{meals.filter((item) => item.user_id === user.id).length} meal entries this month</small></article>
