@@ -17,5 +17,5 @@ export function LocaleSwitcher(){
   document.cookie="messhub-locale="+next+"; Path=/; Max-Age=31536000; SameSite=Lax";
   window.location.reload();
  }
- return <button type="button" className="locale-floating" onClick={toggle} aria-label={locale==="en"?"Switch language to Bengali":"Switch language to English"}>{locale==="en"?"বাংলা":"English"}</button>;
+ return <button type="button" className="locale-floating" onClick={toggle} aria-label={locale==="en"?"বাংলা":"English"}>{locale==="en"?"বাংলা":"English"}</button>;
 }
