@@ -3,9 +3,10 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
+import { isoDateSchema, isoTimeSchema } from "@/lib/validation";
 
-const mealSchema=z.object({meal_date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),slot:z.enum(["breakfast","lunch","dinner"]),units:z.coerce.number().int().min(0).max(5000),note:z.string().trim().max(200).optional()});
-const guestSchema=z.object({guest_name:z.string().trim().min(1).max(100),guest_count:z.coerce.number().int().min(1).max(20),meal_date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),slot:z.enum(["breakfast","lunch","dinner"]),units:z.coerce.number().int().min(0).max(5000),note:z.string().trim().max(200).optional()});
+const mealSchema=z.object({meal_date:isoDateSchema,slot:z.enum(["breakfast","lunch","dinner"]),units:z.coerce.number().int().min(0).max(5000),note:z.string().trim().max(200).optional()});
+const guestSchema=z.object({guest_name:z.string().trim().min(1).max(100),guest_count:z.coerce.number().int().min(1).max(20),meal_date:isoDateSchema,slot:z.enum(["breakfast","lunch","dinner"]),units:z.coerce.number().int().min(0).max(5000),note:z.string().trim().max(200).optional()});
 export async function saveMeal(formData:FormData){
  const parsed=mealSchema.safeParse({meal_date:formData.get("meal_date"),slot:formData.get("slot"),units:formData.get("units"),note:formData.get("note")||undefined});
  if(!parsed.success)redirect("/app/meals?error=invalid-entry");
@@ -53,7 +54,7 @@ export async function saveMealPatternRule(formData:FormData){
  if(error)redirect("/app/meals?error=pattern-rule");redirect("/app/meals?patternSaved=1");
 }
 export async function assignMealPattern(formData:FormData){
- const schema=z.object({pattern_id:z.string().uuid(),user_id:z.string().uuid(),start_date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),end_date:z.string().optional()});
+ const schema=z.object({pattern_id:z.string().uuid(),user_id:z.string().uuid(),start_date:isoDateSchema,end_date:z.string().optional()});
  const parsed=schema.safeParse({pattern_id:formData.get("pattern_id"),user_id:formData.get("user_id"),start_date:formData.get("start_date"),end_date:formData.get("end_date")||undefined});
  if(!parsed.success)redirect("/app/meals?error=pattern-assignment");
  const mess=await getCurrentMess();if(!mess)redirect("/app/setup");const supabase=await createClient();
@@ -61,7 +62,7 @@ export async function assignMealPattern(formData:FormData){
  if(error)redirect("/app/meals?error=pattern-assignment");redirect("/app/meals?patternSaved=1");
 }
 export async function applyMealPattern(formData:FormData){
- const schema=z.object({meal_date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/)});
+ const schema=z.object({meal_date:isoDateSchema});
  const parsed=schema.safeParse({meal_date:formData.get("meal_date")});if(!parsed.success)redirect("/app/meals?error=pattern-apply");
  const mess=await getCurrentMess();if(!mess)redirect("/app/setup");const supabase=await createClient();
  const {error}=await supabase.rpc("apply_meal_pattern",{p_mess_id:mess.id,p_meal_date:parsed.data.meal_date});
@@ -69,7 +70,7 @@ export async function applyMealPattern(formData:FormData){
 }
 
 export async function updateMealSettings(formData:FormData){
- const schema=z.object({cutoff:z.coerce.number().int().min(0).max(1440),breakfast_at:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),lunch_at:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),dinner_at:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)});
+ const schema=z.object({cutoff:z.coerce.number().int().min(0).max(1440),breakfast_at:isoTimeSchema,lunch_at:isoTimeSchema,dinner_at:isoTimeSchema});
  const parsed=schema.safeParse({cutoff:formData.get("cutoff"),breakfast_at:formData.get("breakfast_at"),lunch_at:formData.get("lunch_at"),dinner_at:formData.get("dinner_at")});
  if(!parsed.success)redirect("/app/meals?error=settings");
  const mess=await getCurrentMess();if(!mess||!["owner","first_manager","second_manager"].includes(mess.role))redirect("/app/meals?error=forbidden");
