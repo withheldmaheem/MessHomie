@@ -16,14 +16,20 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
   if (!mess) redirect("/app/setup");
   const month = currentMonth();
   const supabase = await createClient();
-  const { data: budgets, error } = await supabase.from("budgets").select("id,month_start,category,planned_amount_paisa,created_at")
+  const nextMonth = new Date(`${month}T00:00:00.000Z`); nextMonth.setUTCMonth(nextMonth.getUTCMonth()+1); const monthEnd=nextMonth.toISOString().slice(0,10);\n  const { data: budgets, error } = await supabase.from("budgets").select("id,month_start,category,planned_amount_paisa,created_at")
     .eq("mess_id", mess.id).eq("month_start", month).order("category");
   if (error) throw new Error("Unable to load budget plan");
+  const {data:approvedExpenses,error:expenseError}=await supabase.from("expenses").select("category,amount_paisa")
+    .eq("mess_id",mess.id).eq("status","approved").gte("incurred_on",month).lt("incurred_on",monthEnd);
+  if(expenseError)throw new Error("Unable to load approved spending");
+  const actualByCategory=new Map<string,bigint>();
+  for(const expense of approvedExpenses??[])actualByCategory.set(expense.category,(actualByCategory.get(expense.category)??0n)+BigInt(expense.amount_paisa));
   const params = await searchParams;
   const canManage = ["owner", "first_manager", "second_manager"].includes(mess.role);
   const total = (budgets ?? []).reduce((sum, item) => sum + BigInt(item.planned_amount_paisa), 0n);
+  const actualTotal=(approvedExpenses??[]).reduce((sum,item)=>sum+BigInt(item.amount_paisa),0n);
   return <div className="page-stack">
-    <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · FINANCIAL PLANNING</span><h1>Budget planner</h1><p className="muted">Set category budgets in integer paisa for accurate tracking.</p></div><span className="module-icon large">▥</span></div>
+    <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · FINANCIAL PLANNING</span><h1>Budget planner</h1><p className="muted">Compare planned category limits with approved expenses, using integer paisa.</p></div><span className="module-icon large">▥</span></div>
     {params.saved && <p className="notice-success" role="status">Budget saved.</p>}
     {params.error && <p className="notice-error" role="alert">Could not save this budget. Check your role and amount.</p>}
     {canManage && <section className="content-panel"><div className="panel-heading"><div><h2>Plan a category</h2><p>Budget month: {month}</p></div></div>
@@ -34,8 +40,8 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
         <button className="primary-button" type="submit">Save budget</button>
       </form>
     </section>}
-    <section className="content-panel"><div className="panel-heading"><div><h2>This month’s plan</h2><p>{budgets?.length ?? 0} categories</p></div><span className="status-chip">{taka(total)}</span></div>
-      {budgets?.length ? budgets.map((item) => <div className="table-row" key={item.id}><b>{item.category}</b><span>{month}</span><strong>{taka(item.planned_amount_paisa)}</strong></div>) : <p className="empty-copy">No category budgets have been set for this month.</p>}
+    <section className="content-panel"><div className="panel-heading"><div><h2>This month’s plan</h2><p>{budgets?.length ?? 0} categories</p></div><span className="status-chip">Plan {taka(total)} · Actual {taka(actualTotal)}</span></div>
+      {budgets?.length ? budgets.map((item) => <div className="table-row" key={item.id}><b>{item.category}</b><span>Plan {taka(item.planned_amount_paisa)} · Actual {taka(actualByCategory.get(item.category)??0n)}</span><strong className={(BigInt(item.planned_amount_paisa)-(actualByCategory.get(item.category)??0n))<0n?"negative":"positive"}>{(BigInt(item.planned_amount_paisa)-(actualByCategory.get(item.category)??0n))<0n?"Over ":"Remaining "}{taka(BigInt(item.planned_amount_paisa)-(actualByCategory.get(item.category)??0n))}</strong></div>) : <p className="empty-copy">No category budgets have been set for this month.</p>}
     </section>
   </div>;
 }
