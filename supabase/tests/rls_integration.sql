@@ -28,13 +28,26 @@ values(
   '10000000-0000-4000-8000-000000000001','direct'
 );
 
--- Finance fixtures validate the atomic settlement engine (one debtor pays one creditor).
+-- Independent active manager used to confirm a fund settlement without being a transfer party.
+insert into public.mess_memberships(mess_id,user_id,role)
+values('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002','member')
+on conflict(mess_id,user_id) do nothing;
+insert into public.manager_appointments(mess_id,month_start,appointee_user_id,appointed_role,appointed_by,appointment_mode)
+values('20000000-0000-4000-8000-000000000001',
+  date_trunc('month',timezone('Asia/Dhaka',now()))::date,
+  '10000000-0000-4000-8000-000000000002','first_manager',
+  '10000000-0000-4000-8000-000000000001','direct');
+
+-- Finance fixtures validate the atomic settlement engine and common-fund reconciliation.
 insert into public.mess_accounts(id,mess_id,name,kind,is_reserve,opening_balance_paisa,created_by)
 values('30000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','Common fund','cash',false,0,'10000000-0000-4000-8000-000000000001');
 insert into public.month_periods(id,mess_id,month_start,status,frozen_by,frozen_at)
 values('40000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','2026-11-01','frozen','10000000-0000-4000-8000-000000000001',now());
 insert into public.deposits(id,mess_id,account_id,member_user_id,amount_paisa,received_on,reference,submitted_by,status,decided_by,decided_at)
 values('50000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001',1000,'2026-11-05','Test deposit','10000000-0000-4000-8000-000000000001','approved','10000000-0000-4000-8000-000000000003',now());
+insert into public.deposits(id,mess_id,account_id,member_user_id,amount_paisa,received_on,reference,submitted_by,status,decided_by,decided_at)
+values('50000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001',200,'2026-11-08','Fund reconciliation excess','10000000-0000-4000-8000-000000000001','approved','10000000-0000-4000-8000-000000000003',now());
+
 insert into public.expenses(id,mess_id,account_id,amount_paisa,category,description,incurred_on,split_policy,submitted_by,status,decided_by,decided_at)
 values('60000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001',1000,'bazar','Test groceries','2026-11-07','equal','10000000-0000-4000-8000-000000000001','approved','10000000-0000-4000-8000-000000000003',now());
 insert into public.expense_allocations(mess_id,expense_id,user_id,allocated_paisa,allocation_weight_milli) values
@@ -88,17 +101,31 @@ END $test$;
 -- Owner reconciliation produces a balanced debtor-to-creditor transfer and closes the period.
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 DO $test$
-DECLARE v_count integer; v_from uuid; v_to uuid; v_amount bigint; v_status text;
+DECLARE v_count integer; v_from uuid; v_to uuid; v_amount bigint; v_status text; v_fund_transfer uuid;
 BEGIN
   v_count:=public.generate_mess_settlement('20000000-0000-4000-8000-000000000001','2026-11-01','30000000-0000-4000-8000-000000000001');
-  IF v_count<>1 THEN RAISE EXCEPTION 'Expected exactly one settlement transfer, got %',v_count; END IF;
+  IF v_count<>2 THEN RAISE EXCEPTION 'Expected member transfer plus common-fund transfer, got %',v_count; END IF;
   SELECT from_user_id,to_user_id,amount_paisa INTO v_from,v_to,v_amount
-    FROM public.settlement_transfers WHERE month_period_id='40000000-0000-4000-8000-000000000001';
+    FROM public.settlement_transfers WHERE month_period_id='40000000-0000-4000-8000-000000000001'
+      AND from_user_id='10000000-0000-4000-8000-000000000003';
   IF v_from<>'10000000-0000-4000-8000-000000000003' OR v_to<>'10000000-0000-4000-8000-000000000001' OR v_amount<>500 THEN
-    RAISE EXCEPTION 'Settlement transfer amounts or parties are incorrect';
+    RAISE EXCEPTION 'Member settlement transfer amounts or parties are incorrect';
   END IF;
+  SELECT id INTO v_fund_transfer FROM public.settlement_transfers
+    WHERE month_period_id='40000000-0000-4000-8000-000000000001' AND from_user_id IS NULL
+      AND to_user_id='10000000-0000-4000-8000-000000000001' AND amount_paisa=200;
+  IF v_fund_transfer IS NULL THEN RAISE EXCEPTION 'Expected a 200-paisa common-fund payout'; END IF;
   SELECT status INTO v_status FROM public.month_periods WHERE id='40000000-0000-4000-8000-000000000001';
   IF v_status<>'settled' THEN RAISE EXCEPTION 'Month was not marked settled'; END IF;
+  PERFORM set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
+  PERFORM public.record_settlement_payment(v_fund_transfer,'CI settlement payout');
+  IF NOT EXISTS(select 1 from public.ledger_entries where settlement_transfer_id=v_fund_transfer
+      and kind='settlement' and amount_paisa=-200 and period_month='2026-11-01') THEN
+    RAISE EXCEPTION 'Fund settlement payment was not posted atomically to ledger';
+  END IF;
+  IF NOT EXISTS(select 1 from public.settlement_transfers where id=v_fund_transfer and status='paid') THEN
+    RAISE EXCEPTION 'Fund settlement transfer was not marked paid';
+  END IF;
 END $test$;
 
 -- A normal member cannot create manager-only meal patterns.
