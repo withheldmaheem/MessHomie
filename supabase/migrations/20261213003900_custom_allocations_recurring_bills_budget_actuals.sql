@@ -6,8 +6,7 @@ create table if not exists public.expense_custom_weights (
   weight_milli bigint not null check (weight_milli between 1 and 1000000000),
   configured_by uuid not null references auth.users(id),
   configured_at timestamptz not null default now(),
-  primary key (expense_id,user_id),
-  foreign key (expense_id,mess_id) references public.expenses(id,mess_id) on delete cascade
+  primary key (expense_id,user_id)
 );
 create index if not exists expense_custom_weights_mess_idx on public.expense_custom_weights(mess_id,expense_id);
 alter table public.expense_custom_weights enable row level security;
@@ -172,3 +171,41 @@ $fn$;
 drop trigger if exists bill_reminder_recurring_next on public.bill_reminders;
 create trigger bill_reminder_recurring_next after update of status on public.bill_reminders
 for each row execute function public.create_next_recurring_bill();
+
+alter table public.bill_reminders add column if not exists due_notification_sent_at timestamptz;
+create or replace function public.enqueue_due_bill_notifications()
+returns integer language plpgsql security definer set search_path=public,auth as $fn$
+declare v_bill record; v_manager record; v_count integer:=0;
+begin
+  if coalesce(current_setting('request.jwt.claim.role',true),'')<>'service_role' then
+    raise exception 'Service role required' using errcode='42501';
+  end if;
+  for v_bill in
+    select * from public.bill_reminders
+    where status='pending' and due_at<=now() and due_notification_sent_at is null
+    order by due_at for update skip locked limit 200
+  loop
+    if v_bill.assigned_to is not null then
+      perform public.insert_mess_notification(v_bill.mess_id,v_bill.assigned_to,null,'bill.due',
+        'Bill due: '||v_bill.title,'This bill reminder is due.','/app/bills');
+    else
+      for v_manager in
+        select m.user_id from public.mess_memberships m
+        where m.mess_id=v_bill.mess_id and m.status='active' and (
+          m.role='owner' or exists(select 1 from public.manager_appointments a
+            where a.mess_id=m.mess_id and a.appointee_user_id=m.user_id
+              and a.month_start=date_trunc('month',timezone('Asia/Dhaka',now()))::date)
+        )
+      loop
+        perform public.insert_mess_notification(v_bill.mess_id,v_manager.user_id,null,'bill.due',
+          'Bill due: '||v_bill.title,'This bill reminder is due.','/app/bills');
+      end loop;
+    end if;
+    update public.bill_reminders set due_notification_sent_at=now() where id=v_bill.id;
+    v_count:=v_count+1;
+  end loop;
+  return v_count;
+end;
+$fn$;
+revoke all on function public.enqueue_due_bill_notifications() from public,anon,authenticated;
+grant execute on function public.enqueue_due_bill_notifications() to service_role;
