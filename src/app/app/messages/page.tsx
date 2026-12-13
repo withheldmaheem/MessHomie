@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
-import { createConversation,markConversationRead } from "./actions";\nimport { OfflineComposer } from "./offline-composer";
+import { createConversation,markConversationRead } from "./actions";
+import { OfflineComposer } from "./offline-composer";
 import { RealtimeThread } from "./realtime-thread";
 export default async function MessagesPage({searchParams}:{searchParams:Promise<{created?:string;sent?:string;conversation?:string;read?:string;edited?:string;deleted?:string;reacted?:string;error?:string}>}){
  const mess=await getCurrentMess();if(!mess)redirect("/app/setup");const supabase=await createClient();
