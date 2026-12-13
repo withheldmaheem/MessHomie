@@ -12,7 +12,7 @@ const createSchema = z.object({
   amount: z.string().max(18).optional(),
   due_at: dhakaLocalDateTimeSchema,
   recurrence_frequency: z.enum(["none","monthly","quarterly","yearly"]),
-  recurrence_until: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  recurrence_until: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),\n  assigned_to: z.string().uuid().optional(),
 });
 const statusSchema = z.object({ id: z.string().uuid(), status: z.enum(["paid", "dismissed", "pending"]) });
 
@@ -22,7 +22,7 @@ export async function createBillReminder(formData: FormData) {
     amount: formData.get("amount") || undefined,
     due_at: formData.get("due_at"),
     recurrence_frequency: formData.get("recurrence_frequency") ?? "none",
-    recurrence_until: formData.get("recurrence_until") || undefined,
+    recurrence_until: formData.get("recurrence_until") || undefined,\n    assigned_to: formData.get("assigned_to") || undefined,
   });
   if (!parsed.success) redirect("/app/bills?error=invalid");
   const mess = await getCurrentMess();
