@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
-import { dhakaLocalDateTimeSchema } from "@/lib/validation";
+import { dhakaLocalDateTimeSchema, dhakaLocalDateTimeToIso } from "@/lib/validation";
 const createSchema=z.object({question:z.string().trim().min(5).max(240),options:z.string().max(1200),allow_multiple:z.enum(["yes","no"]),closes_at:dhakaLocalDateTimeSchema.optional()});
 export async function createPoll(formData:FormData){
  const parsed=createSchema.safeParse({question:formData.get("question"),options:formData.get("options"),allow_multiple:formData.get("allow_multiple"),closes_at:formData.get("closes_at")||undefined});
@@ -12,9 +12,9 @@ export async function createPoll(formData:FormData){
  if(options.length<2||options.length>12)redirect("/app/polls?error=options");
  let closesAt:string|null=null;
  if(parsed.data.closes_at){
-  const parsedClose=new Date(`${parsed.data.closes_at}:00+06:00`);
-  if(!Number.isFinite(parsedClose.getTime())||parsedClose.getTime()<=Date.now())redirect("/app/polls?error=close-time");
-  closesAt=parsedClose.toISOString();
+  const parsedClose=dhakaLocalDateTimeToIso(parsed.data.closes_at);
+  if(!parsedClose||new Date(parsedClose).getTime()<=Date.now())redirect("/app/polls?error=close-time");
+  closesAt=parsedClose;
  }
  const mess=await getCurrentMess();if(!mess)redirect("/app/setup");
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/auth/sign-in");
