@@ -7,7 +7,7 @@ import { parseTakaToPaisa } from "@/lib/finance";
 import { isoDateSchema, monthStartSchema } from "@/lib/validation";
 
 const accountSchema=z.object({name:z.string().trim().min(2).max(60),kind:z.enum(["cash","bank","mobile_wallet"]),is_reserve:z.enum(["yes","no"])});
-const expenseSchema=z.object({account_id:z.string().uuid(),amount:z.string().min(1).max(18),category:z.string().trim().min(2).max(50),description:z.string().trim().min(2).max(240),incurred_on:isoDateSchema,split_policy:z.enum(["equal","meal_weighted"])});
+const expenseSchema=z.object({account_id:z.string().uuid(),amount:z.string().min(1).max(18),category:z.string().trim().min(2).max(50),description:z.string().trim().min(2).max(240),incurred_on:isoDateSchema,split_policy:z.enum(["equal","meal_weighted","custom"])});
 const depositSchema=z.object({account_id:z.string().uuid(),amount:z.string().min(1).max(18),received_on:isoDateSchema,reference:z.string().trim().max(100).optional()});
 function amount(value:string){const parsed=parseTakaToPaisa(value);if(parsed<=0n||parsed>9223372036854775807n)throw new RangeError("Amount is outside supported range");return parsed.toString();}
 export async function createAccount(formData:FormData){
@@ -26,6 +26,24 @@ export async function submitExpense(formData:FormData){
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/auth/sign-in");
  const {error}=await supabase.from("expenses").insert({mess_id:mess.id,account_id:parsed.data.account_id,amount_paisa:paisa,category:parsed.data.category,description:parsed.data.description,incurred_on:parsed.data.incurred_on,split_policy:parsed.data.split_policy,submitted_by:user.id});
  if(error)redirect("/app/finance?error=expense-submit-failed");redirect("/app/finance?saved=1");
+}
+export async function saveExpenseCustomWeights(formData:FormData){
+ const id=formData.get("id");
+ if(typeof id!=="string"||!z.string().uuid().safeParse(id).success)redirect("/app/finance?error=custom-weights");
+ const mess=await getCurrentMess();if(!mess||!["owner","first_manager","second_manager"].includes(mess.role))redirect("/app/finance?error=forbidden");
+ const weights:{user_id:string;weight_milli:number}[]=[];
+ for(const [key,value] of formData.entries()){
+  if(!key.startsWith("weight_")||typeof value!=="string"||!value.trim())continue;
+  const userId=key.slice(7);const parsed=z.string().uuid().safeParse(userId);
+  const weight=Number(value);
+  if(!parsed.success||!Number.isSafeInteger(weight)||weight<1||weight>1000000000)redirect("/app/finance?error=custom-weights");
+  weights.push({user_id:userId,weight_milli:weight});
+ }
+ if(!weights.length)redirect("/app/finance?error=custom-weights");
+ const supabase=await createClient();
+ const {error}=await supabase.rpc("set_expense_custom_weights",{p_expense_id:id,p_weights:weights});
+ if(error)redirect("/app/finance?error=custom-weights");
+ redirect("/app/finance?weightsSaved=1");
 }
 export async function submitDeposit(formData:FormData){
  const parsed=depositSchema.safeParse({account_id:formData.get("account_id"),amount:formData.get("amount"),received_on:formData.get("received_on"),reference:formData.get("reference")||undefined});
