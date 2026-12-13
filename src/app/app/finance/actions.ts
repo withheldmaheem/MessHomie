@@ -24,6 +24,10 @@ export async function submitExpense(formData:FormData){
  const mess=await getCurrentMess();if(!mess)redirect("/app/setup");
  let paisa:string;try{paisa=amount(parsed.data.amount)}catch{redirect("/app/finance?error=invalid-amount")}
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/auth/sign-in");
+ if(parsed.data.split_policy==="custom"){
+  const {error:featureError}=await supabase.from("expense_custom_weights").select("expense_id").eq("mess_id",mess.id).limit(1);
+  if(featureError)redirect("/app/finance?error=custom-unavailable");
+ }
  const {error}=await supabase.from("expenses").insert({mess_id:mess.id,account_id:parsed.data.account_id,amount_paisa:paisa,category:parsed.data.category,description:parsed.data.description,incurred_on:parsed.data.incurred_on,split_policy:parsed.data.split_policy,submitted_by:user.id});
  if(error)redirect("/app/finance?error=expense-submit-failed");redirect("/app/finance?saved=1");
 }
