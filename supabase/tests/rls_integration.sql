@@ -95,6 +95,7 @@ END $manager_notify$;
 SELECT set_config('request.jwt.claim.role','service_role',true);
 SET LOCAL ROLE service_role;
 DO $push_claim$
+DECLARE i integer;
 BEGIN
   IF NOT public.claim_notification_push((SELECT id FROM public.notifications
     WHERE mess_id='20000000-0000-4000-8000-000000000001' AND user_id='10000000-0000-4000-8000-000000000003'
