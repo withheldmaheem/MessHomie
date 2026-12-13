@@ -145,3 +145,7 @@
   .report-page .table-row, .report-page .table-head { break-inside: avoid; color: #111 !important; }
   a { color: #111 !important; text-decoration: none !important; }
 }
+
+.skip-link { position: fixed; top: 8px; left: 8px; z-index: 1000; transform: translateY(-160%); padding: 10px 14px; border: 2px solid var(--ink); background: var(--surface); color: var(--ink); font-weight: 800; }
+.skip-link:focus { transform: translateY(0); }
+:where(a,button,input,select,textarea,[tabindex]):focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
