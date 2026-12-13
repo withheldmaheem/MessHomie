@@ -65,7 +65,7 @@ function translate(value:string){
 function localize(node:ReactNode):ReactNode{
  if(typeof node==="string")return translate(node);
  if(typeof node==="number"||node===null||node===undefined||typeof node==="boolean")return node;
- if(Array.isArray(node))return node.map((child,index)=><span key={index}>{localize(child)}</span>);
+ if(Array.isArray(node))return node.map((child)=>localize(child));
  if(!isValidElement(node))return node;
  const element=node as ReactElement<Record<string,unknown>>;
  const props:Record<string,unknown>={...element.props};
