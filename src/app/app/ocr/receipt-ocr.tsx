@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { createWorker } from "tesseract.js";
 import { uploadReceiptDraft } from "./actions";
+import { isoDateSchema } from "@/lib/validation";
 export function ReceiptOcr({today}:{today:string}){
  const [text,setText]=useState("");const [merchant,setMerchant]=useState("");const [amount,setAmount]=useState("");const [date,setDate]=useState(today);const [busy,setBusy]=useState(false);const [error,setError]=useState("");
  async function readReceipt(file:File|undefined){
