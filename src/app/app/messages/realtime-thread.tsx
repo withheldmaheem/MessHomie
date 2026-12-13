@@ -37,7 +37,7 @@ export function RealtimeThread({conversationId,messId,userId,initialMessages,rea
    }).subscribe();
   return()=>{void supabase.removeChannel(channel);};
  },[conversationId,messId,userId]);
- return <div className="message-history" aria-live="polite" aria-relevant="additions text">
+ return <div className="message-history" role="log" aria-live="polite" aria-atomic="false" aria-relevant="additions text" aria-label="Conversation messages">
   {messages.map(message=>{
    const mine=message.sender_id===userId;
    const readBy=mine?readerState.filter(r=>r.user_id!==userId&&r.last_read_at&&new Date(r.last_read_at)>=new Date(message.created_at)):[];
