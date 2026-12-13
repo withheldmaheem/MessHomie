@@ -18,7 +18,7 @@ export default async function ReportsPage(){
  const rows:AuditRow[]=[
   ...(deposits??[]).map(d=>({date:d.received_on,type:"Deposit",description:d.reference||"Member deposit",category:"Deposit",amount_paisa:String(d.amount_paisa)})),
   ...(allocations??[]).map(a=>{const e=expenses?.find(x=>x.id===a.expense_id);return {date:e?.incurred_on||"",type:"Expense share",description:e?.description||"Shared expense",category:e?.category||"Expense",amount_paisa:String(-BigInt(a.allocated_paisa))};}),
-  ...(settlements??[]).map(s=>({date:s.created_at.slice(0,10),type:"Settlement",description:"Monthly settlement",category:"Settlement",amount_paisa:String(s.net_amount_paisa)}))
+  ...(settlements??[]).map(s=>({date:s.created_at.slice(0,10),type:"Settlement summary",description:"Calculated monthly position · "+formatPaisa(BigInt(s.net_amount_paisa)),category:"Non-cash calculation",amount_paisa:"0"}))
  ].sort((a,b)=>b.date.localeCompare(a.date));
  const total=rows.reduce((sum,r)=>sum+BigInt(r.amount_paisa),0n);
  return <div className="page-stack report-page"><div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · PERSONAL ACCOUNT</span><h1>Reports & personal audit</h1><p className="muted">A statement of approved deposits, allocated expense shares and recorded settlements.</p></div><span className="module-icon large">▥</span></div>
