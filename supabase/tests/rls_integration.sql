@@ -19,6 +19,15 @@ insert into public.mess_memberships(mess_id,user_id,role) values
 ('20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002','owner')
 on conflict(mess_id,user_id) do nothing;
 
+-- Monthly manager permissions must follow the current Dhaka-month appointment, not a future membership role.
+insert into public.manager_appointments(mess_id,month_start,appointee_user_id,appointed_role,appointed_by,appointment_mode)
+values(
+  '20000000-0000-4000-8000-000000000001',
+  (date_trunc('month',timezone('Asia/Dhaka',now()))+interval '1 month')::date,
+  '10000000-0000-4000-8000-000000000003','first_manager',
+  '10000000-0000-4000-8000-000000000001','direct'
+);
+
 -- Direct table writes to sensitive state must be denied; the UI uses audited RPCs.
 DO $$
 BEGIN
@@ -53,6 +62,14 @@ BEGIN
   SELECT count(*) INTO n FROM public.profiles WHERE id='10000000-0000-4000-8000-000000000003';
   IF n<>1 THEN RAISE EXCEPTION 'Shared-mess profile visibility failed'; END IF;
 END $$;
+
+-- A future appointment does not grant manager privileges early.
+DO $
+BEGIN
+  IF public.has_mess_role('20000000-0000-4000-8000-000000000001',array['first_manager']::public.mess_role[]) THEN
+    RAISE EXCEPTION 'Future manager appointment granted privileges early';
+  END IF;
+END $;
 
 -- A normal member cannot create manager-only meal patterns.
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
