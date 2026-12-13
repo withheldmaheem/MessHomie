@@ -65,6 +65,8 @@ insert into public.expense_allocations(mess_id,expense_id,user_id,allocated_pais
 
 insert into public.expenses(id,mess_id,account_id,amount_paisa,category,description,incurred_on,split_policy,submitted_by)
 values('60000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001',101,'custom-test','Custom allocation regression',date_trunc('month',timezone('Asia/Dhaka',now()))::date,'custom','10000000-0000-4000-8000-000000000001');
+insert into public.budgets(mess_id,month_start,category,planned_amount_paisa,created_by)
+values('20000000-0000-4000-8000-000000000001',date_trunc('month',timezone('Asia/Dhaka',now()))::date,'custom-test',100,'10000000-0000-4000-8000-000000000001');
 insert into public.bill_reminders(id,mess_id,title,due_at,status,created_by,recurrence_frequency,recurrence_until)
 values('90000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','CI recurring bill',now()-interval '1 day','pending','10000000-0000-4000-8000-000000000001','monthly',(timezone('Asia/Dhaka',now())::date+90));
 
@@ -228,6 +230,20 @@ BEGIN
     RAISE EXCEPTION 'Custom allocation did not produce deterministic 67/34 paisa split (total %, owner %, member %)',v_total,v_owner,v_member;
   END IF;
 END $custom_allocation$;
+
+-- Approved spending beyond a category budget sends a single manager alert.
+DO $budget_overage$
+BEGIN
+  IF NOT EXISTS(select 1 from public.notifications where mess_id='20000000-0000-4000-8000-000000000001'
+    and user_id='10000000-0000-4000-8000-000000000001' and kind='budget.overage'
+    and title='Budget exceeded: custom-test') THEN
+    RAISE EXCEPTION 'Budget overage did not notify the Owner';
+  END IF;
+  IF (select count(*) from public.budgets where mess_id='20000000-0000-4000-8000-000000000001'
+    and category='custom-test' and overage_notified_at is not null)<>1 THEN
+    RAISE EXCEPTION 'Budget overage was not marked as notified';
+  END IF;
+END $budget_overage$;
 
 -- Paying a recurring occurrence creates one next occurrence, never duplicates.
 UPDATE public.bill_reminders SET status='paid'
