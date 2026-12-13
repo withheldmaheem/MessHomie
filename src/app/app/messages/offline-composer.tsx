@@ -1,5 +1,6 @@
 "use client";
 import { useEffect,useState } from "react";
+import type { FormEvent } from "react";
 import { sendMessage } from "./actions";
 export function OfflineComposer({conversationId,userId,clearDraft}:{conversationId:string;userId:string;clearDraft:boolean}){
  const key="messhub-message-draft:"+userId+":"+conversationId;
@@ -13,7 +14,7 @@ export function OfflineComposer({conversationId,userId,clearDraft}:{conversation
   return()=>{window.removeEventListener("online",update);window.removeEventListener("offline",update);};
  },[key,clearDraft]);
  function change(value:string){setBody(value);if(value)localStorage.setItem(key,value);else localStorage.removeItem(key);}
- function submit(event:React.FormEvent<HTMLFormElement>){if(!navigator.onLine){event.preventDefault();setOffline(true);}}
+ function submit(event:FormEvent<HTMLFormElement>){if(!navigator.onLine){event.preventDefault();setOffline(true);}}
  return <form action={sendMessage} onSubmit={submit} className="send-message-form" encType="multipart/form-data">
   <input type="hidden" name="conversation_id" value={conversationId}/>
   <label className="sr-only" htmlFor={"message-"+conversationId}>Message</label>
