@@ -6,6 +6,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
 import { parseTakaToPaisa } from "@/lib/finance";
+import { isoDateSchema } from "@/lib/validation";
 
 function vaultKey() {
   const raw = process.env.MESSHUB_VAULT_KEY;
