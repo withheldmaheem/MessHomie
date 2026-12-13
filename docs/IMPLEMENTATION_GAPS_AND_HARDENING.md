@@ -19,10 +19,11 @@ This inventory distinguishes source code that exists from a complete end-to-end 
 
 | Feature | Current source evidence | Missing work before it can be called complete |
 |---|---|---|
-| Custom expense allocation | Enum value exists in the database; the finance UI exposes equal and meal-weighted only. | Per-member custom weights table, manager/member weight editor, validation, atomic allocation posting and tests. The Bazar Server Action no longer accepts the unsupported custom value. |
-| Guest meal cost attribution | Guest meal rows and UI exist. | Guest units are not part of the expense allocation calculation. Define whether guests are charged to the host, a guest account, or distributed, then include that rule in settlement and tests. |
-| Recurring bill reminders | Bill reminder CRUD/status UI exists. | Recurrence rules, due-date generation, reminder dispatch, retry, timezone/Dhaka boundary tests and cancellation lifecycle. |
-| Budget variance reporting | Monthly category budget create/read UI exists. | Actual approved expenses grouped by category, variance/remaining amount, over-budget alerts and historical month selection. |
+| Custom expense allocation | Implemented on this branch: manager-configured per-member weights, active membership validation, manager-only RLS read, atomic largest-remainder posting and reconciliation assertions. | Still needs product acceptance with real mess data; custom weights are per expense and are not a reusable monthly preset. |
+| Guest meal cost attribution | Implemented on this branch: guest units are added to the host creator's meal-weighted share. | Confirm the product policy that the member who records a guest meal is financially responsible for it. |
+| Recurring bill reminders | Implemented on this branch: monthly/quarterly/yearly chains, end date in Asia/Dhaka, paid-occurrence next generation, idempotent uniqueness and due notification enqueue. | Requires GitHub scheduler repository secrets and a live end-to-end push/inbox delivery check. |
+| Budget variance reporting | Implemented on this branch: approved expenses are grouped by category and shown against planned amount with remaining/over-budget values. | Historical month selection and proactive over-budget notification are not included yet. |
+| Username login protection | Implemented on this branch: database-backed per-username and per-IP throttles, hashed buckets, concurrency serialization and success reset. | Needs production abuse/rate-limit verification after deployment. |
 | Automated notification operation | Edge outbox dispatcher exists. The repository did not have a reliable scheduled invocation. | New GitHub scheduler workflow requires repository Actions secrets `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`; the new database migration and updated Edge Function must be deployed before it can run. |
 | Authenticated E2E coverage | Playwright public/auth smoke tests exist. | Real authenticated journeys for tenant isolation, invite redemption, meal cutoff/corrections, guest meals, Bazar, finance approvals/reversal, settlements, manager handover, messaging, storage and push. |
 | Database integration coverage | Tenant RLS integration SQL exists. | Add negative tests for deposit impersonation, poll close bypass, leave self-review, account direct mutation, private chat manager access and ledger reversal/source reconciliation. |
@@ -39,6 +40,10 @@ This inventory distinguishes source code that exists from a complete end-to-end 
 - Read notifications older than 24 hours are cleaned during outbox dispatch.
 - CSV formula-like values are neutralized; tests cover dangerous cells.
 - Bazar date defaults use Asia/Dhaka and currency formatting uses integer paisa.
+- Custom expense split supports manager-configured member weights and exact largest-remainder paisa allocation; guest meal units are attributed to the recording host in meal-weighted splits.
+- Budget Planner reports approved actual spend and category variance.
+- Recurring bill reminders generate the next monthly/quarterly/yearly occurrence after payment and enqueue due notifications through the outbox.
+- Username login now uses database-backed per-username/per-IP rate limits.
 
 ## Deployment gates
 
