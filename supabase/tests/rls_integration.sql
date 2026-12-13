@@ -66,14 +66,14 @@ BEGIN
   END IF;
 END $notify$;
 
-insert into public.expenses(id,mess_id,account_id,amount_paisa,category,description,incurred_on,split_policy,submitted_by,status)
-values('70000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001',300,'bazar','Pending bazar receipt','2026-11-10','equal','10000000-0000-4000-8000-000000000003','pending');
+insert into public.leave_requests(id,mess_id,user_id,starts_on,ends_on,reason,status)
+values('70000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000003','2026-11-20','2026-11-21','Family visit','pending');
 DO $manager_notify$
 BEGIN
   IF NOT EXISTS(select 1 from public.notifications where mess_id='20000000-0000-4000-8000-000000000001'
     and user_id='10000000-0000-4000-8000-000000000002' and actor_user_id='10000000-0000-4000-8000-000000000003'
-    and kind='expense.pending' and target_path='/app/finance') THEN
-    RAISE EXCEPTION 'Pending expense did not notify the currently appointed manager';
+    and kind='leave.pending' and target_path='/app/leave') THEN
+    RAISE EXCEPTION 'Leave request did not notify the currently appointed manager';
   END IF;
 END $manager_notify$;
 
