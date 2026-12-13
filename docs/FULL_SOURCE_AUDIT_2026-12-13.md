@@ -110,7 +110,10 @@ The Production workflow should require a successful full CI run for the exact ma
 
 1. Push Edge Function Bearer token parsing extracted, corrected and unit-tested.
 2. CI now executes the Bearer parser unit tests.
-3. Bill recurrence fields are persisted and recurrence end date is validated.
+3. Bill recurrence fields are persisted; recurrence end date is validated as a real calendar date and cannot precede the first due date.
+4. Invitation revocation and Owner offboarding now return explicit success/error outcomes; the page displays accessible status feedback instead of silently ignoring failures.
+5. Push subscription removal now reports database failures instead of always returning success.
+6. Budget history rejects invalid month numbers in the query string.
 
 ## Production findings deliberately not changed
 
