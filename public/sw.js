@@ -1,4 +1,4 @@
-const VERSION = "messhub-static-v1";
+const VERSION = "messhub-static-v2";
 const STATIC_CACHE = VERSION;
 const OFFLINE_URL = "/offline.html";
 
