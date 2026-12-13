@@ -1,3 +1,6 @@
+export type WorkspaceRole = "owner" | "first_manager" | "second_manager" | "member" | "archived_member";
+export type ModuleAccess = "member" | "manager" | "owner";
+type ModuleDefinition = { id: string; href: string; en: string; bn: string; icon: string; description: string; access?: ModuleAccess };
 export const modules = [
   { id: "overview", href: "/app", en: "Overview", bn: "সারসংক্ষেপ", icon: "◫", description: "Your mess at a glance" },
   { id: "meals", href: "/app/meals", en: "Meals", bn: "মিল", icon: "◷", description: "Daily meal planning and meal counts" },
@@ -17,16 +20,21 @@ export const modules = [
   { id: "leave", href: "/app/leave", en: "Leave calendar", bn: "ছুটির ক্যালেন্ডার", icon: "◫", description: "Member leave and meal exclusions" },
   { id: "disputes", href: "/app/disputes", en: "Disputes", bn: "আপত্তি", icon: "⚖", description: "Corrections and dispute resolution" },
   { id: "notifications", href: "/app/notifications", en: "Notifications", bn: "নোটিফিকেশন", icon: "♢", description: "Activity and reminders" },
-  { id: "manager", href: "/app/manager", en: "Manager dashboard", bn: "ম্যানেজার", icon: "⌂", description: "Approvals and operations" },
+  { id: "manager", href: "/app/manager", en: "Manager dashboard", bn: "ম্যানেজার", icon: "⌂", description: "Approvals and operations", access: "manager" },
   { id: "governance", href: "/app/governance", en: "Manager nominations", bn: "ম্যানেজার মনোনয়ন", icon: "⚖", description: "Monthly nominations and advisory voting" },
-  { id: "invitations", href: "/app/invitations", en: "Invitations & members", bn: "আমন্ত্রণ ও সদস্য", icon: "♧", description: "Invite links and member lifecycle" },
+  { id: "invitations", href: "/app/invitations", en: "Invitations & members", bn: "আমন্ত্রণ ও সদস্য", icon: "♧", description: "Invite links and member lifecycle", access: "manager" },
   { id: "ocr", href: "/app/ocr", en: "Receipt OCR", bn: "রসিদ OCR", icon: "▧", description: "Scan and verify receipt expense drafts" },
   { id: "reports", href: "/app/reports", en: "Reports & audit", bn: "রিপোর্ট ও অডিট", icon: "▥", description: "Personal statements and exports" },
-  { id: "handover", href: "/app/handover", en: "Manager handover", bn: "ম্যানেজার হ্যান্ডওভার", icon: "⇄", description: "Monthly financial and operational transition" },
-  { id: "owner", href: "/app/owner", en: "Owner control", bn: "ওনার কন্ট্রোল", icon: "◆", description: "Mess settings and governance" },
-] as const;
-
+  { id: "handover", href: "/app/handover", en: "Manager handover", bn: "ম্যানেজার হ্যান্ডওভার", icon: "⇄", description: "Monthly financial and operational transition", access: "manager" },
+  { id: "owner", href: "/app/owner", en: "Owner control", bn: "ওনার কন্ট্রোল", icon: "◆", description: "Mess settings and governance", access: "owner" },
+] satisfies readonly ModuleDefinition[];
 export type ModuleId = (typeof modules)[number]["id"];
-export function getModule(id: string) {
-  return modules.find((item) => item.id === id);
+export function canAccessModule(access: ModuleAccess | undefined, role: string): boolean {
+  if (access === "owner") return role === "owner";
+  if (access === "manager") return ["owner", "first_manager", "second_manager"].includes(role);
+  return ["owner", "first_manager", "second_manager", "member"].includes(role);
 }
+export function getVisibleModules(role: string) {
+  return modules.filter((item) => canAccessModule(item.access, role));
+}
+export function getModule(id: string) { return modules.find((item) => item.id === id); }
