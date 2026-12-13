@@ -4,12 +4,13 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
+import { dhakaLocalDateTimeSchema } from "@/lib/validation";
 import { parseTakaToPaisa } from "@/lib/finance";
 
 const createSchema = z.object({
   title: z.string().trim().min(3).max(120),
   amount: z.string().max(18).optional(),
-  due_at: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/),
+  due_at: dhakaLocalDateTimeSchema,
 });
 const statusSchema = z.object({ id: z.string().uuid(), status: z.enum(["paid", "dismissed", "pending"]) });
 
