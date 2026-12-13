@@ -13,16 +13,25 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
   const mess = await getCurrentMess();
   if (!mess) redirect("/app/setup");
   const supabase = await createClient();
+  type BillRow = {
+    id: string; title: string; amount_paisa: string | number | null;
+    due_at: string; assigned_to: string | null; status: string; created_at: string;
+    recurrence_frequency?: string | null; recurrence_until?: string | null;
+  };
   const baseBillColumns = "id,title,amount_paisa,due_at,assigned_to,status,created_at";
   let recurrenceAvailable = true;
-  let { data: bills, error } = await supabase.from("bill_reminders")
+  let bills: BillRow[] | null = null;
+  let error: { code: string; message: string } | null = null;
+  const initial = await supabase.from("bill_reminders")
     .select(baseBillColumns + ",recurrence_frequency,recurrence_until")
     .eq("mess_id", mess.id).order("due_at", { ascending: true }).limit(100);
+  bills = initial.data as BillRow[] | null;
+  error = initial.error;
   if (error && ["PGRST204", "42703"].includes(error.code) && /recurrence_frequency|recurrence_until/i.test(error.message)) {
     recurrenceAvailable = false;
     const fallback = await supabase.from("bill_reminders").select(baseBillColumns)
       .eq("mess_id", mess.id).order("due_at", { ascending: true }).limit(100);
-    bills = fallback.data;
+    bills = fallback.data as BillRow[] | null;
     error = fallback.error;
   }
   if (error) throw new Error("Unable to load bill reminders");
