@@ -22,7 +22,7 @@ This inventory distinguishes source code that exists from a complete end-to-end 
 | Custom expense allocation | Implemented on this branch: manager-configured per-member weights, active membership validation, manager-only RLS read, atomic largest-remainder posting and reconciliation assertions. | Still needs product acceptance with real mess data; custom weights are per expense and are not a reusable monthly preset. |
 | Guest meal cost attribution | Implemented on this branch: guest units are added to the host creator's meal-weighted share. | Confirm the product policy that the member who records a guest meal is financially responsible for it. |
 | Recurring bill reminders | Implemented on this branch: monthly/quarterly/yearly chains, end date in Asia/Dhaka, paid-occurrence next generation, idempotent uniqueness and due notification enqueue. | Requires GitHub scheduler repository secrets and a live end-to-end push/inbox delivery check. |
-| Budget variance reporting | Implemented on this branch: approved expenses are grouped by category and shown against planned amount with remaining/over-budget values. | Historical month selection and proactive over-budget notification are not included yet. |
+| Budget variance reporting | Implemented on this branch: approved expenses are grouped by category and shown against planned amount with remaining/over-budget values; members can browse historical months and see unbudgeted categories; Database triggers enqueue one-time over-budget notifications and re-arm alerts when a budget limit is raised. | Needs live notification delivery verification after scheduler setup. |
 | Username login protection | Implemented on this branch: database-backed per-username and per-IP throttles, hashed buckets, concurrency serialization and success reset. | Needs production abuse/rate-limit verification after deployment. |
 | Automated notification operation | Edge outbox dispatcher exists. The repository did not have a reliable scheduled invocation. | New GitHub scheduler workflow requires repository Actions secrets `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`; the new database migration and updated Edge Function must be deployed before it can run. |
 | Authenticated E2E coverage | Playwright public/auth smoke tests exist. | Real authenticated journeys for tenant isolation, invite redemption, meal cutoff/corrections, guest meals, Bazar, finance approvals/reversal, settlements, manager handover, messaging, storage and push. |
@@ -41,7 +41,7 @@ This inventory distinguishes source code that exists from a complete end-to-end 
 - CSV formula-like values are neutralized; tests cover dangerous cells.
 - Bazar date defaults use Asia/Dhaka and currency formatting uses integer paisa.
 - Custom expense split supports manager-configured member weights and exact largest-remainder paisa allocation; guest meal units are attributed to the recording host in meal-weighted splits.
-- Budget Planner reports approved actual spend and category variance.
+- Budget Planner reports approved actual spend and category variance, supports historical month selection and unbudgeted spend, and sends one-time over-budget notifications.
 - Recurring bill reminders generate the next monthly/quarterly/yearly occurrence after payment and enqueue due notifications through the outbox.
 - Username login now uses database-backed per-username/per-IP rate limits.
 
