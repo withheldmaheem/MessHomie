@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
-import { dhakaLocalDateTimeSchema } from "@/lib/validation";
+import { dhakaLocalDateTimeSchema, dhakaLocalDateTimeToIso } from "@/lib/validation";
 
 const eventSchema = z.object({
   title: z.string().trim().min(3).max(120),
@@ -18,10 +18,6 @@ const rsvpSchema = z.object({
   response: z.enum(["going", "maybe", "not_going"]),
 });
 
-function dhakaTimestamp(value: string) {
-  return new Date(`${value}:00+06:00`).toISOString();
-}
-
 export async function createEvent(formData: FormData) {
   const parsed = eventSchema.safeParse({
     title: formData.get("title"),
@@ -31,8 +27,9 @@ export async function createEvent(formData: FormData) {
     location: formData.get("location") || undefined,
   });
   if (!parsed.success) redirect("/app/events?error=invalid");
-  const start = dhakaTimestamp(parsed.data.starts_at);
-  const end = parsed.data.ends_at ? dhakaTimestamp(parsed.data.ends_at) : null;
+  const start = dhakaLocalDateTimeToIso(parsed.data.starts_at);
+  const end = parsed.data.ends_at ? dhakaLocalDateTimeToIso(parsed.data.ends_at) : null;
+  if (!start || (parsed.data.ends_at && !end)) redirect("/app/events?error=invalid");
   if (end && new Date(end).getTime() < new Date(start).getTime()) redirect("/app/events?error=range");
   const mess = await getCurrentMess();
   if (!mess) redirect("/app/setup");
