@@ -35,7 +35,7 @@ export default async function OwnerPage({ searchParams }: { searchParams: Promis
     {params.error === "offboard-self" && <p className="notice-error" role="alert">The Owner cannot offboard their own account.</p>}
     {params.error?.startsWith("offboard") && params.error !== "offboard-self" && <p className="notice-error" role="alert">Member access could not be archived. Check the reason and active membership.</p>}
     <section className="content-panel"><div className="panel-heading"><div><h2>Mess profile</h2><p>Update the shared workspace name. Its unique URL and accounting history remain unchanged.</p></div></div><form action={updateMessName} className="data-form compact-form"><label>Mess name<input name="name" required minLength={2} maxLength={80} defaultValue={mess.name}/></label><button className="primary-button" type="submit">Save mess name</button></form></section>
-    {params.error && <p className="notice-error" role="alert">Could not appoint this manager. Check the member and current role.</p>}
+    {params.error && !params.error.startsWith("offboard") && <p className="notice-error" role="alert">Could not save this Owner action. Check the member and current role.</p>}
     <section className="content-panel"><div className="panel-heading"><div><h2>{month} manager appointments</h2><p>The Owner has final appointment authority. Member voting may be recorded as advisory input.</p></div><span className="status-chip">OWNER AUTHORITY</span></div>
       {(["first_manager", "second_manager"] as const).map((role) => {
         const current = appointments?.find((item) => item.appointed_role === role);
