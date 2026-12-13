@@ -164,3 +164,6 @@
 .locale-floating { position: fixed; right: 16px; bottom: 16px; z-index: 120; border: 2px solid var(--ink); border-radius: 999px; padding: 9px 15px; background: var(--surface); color: var(--ink); font-weight: 800; box-shadow: 3px 3px 0 var(--ink); }
 .locale-floating:hover { transform: translateY(-1px); }
 @media print { .locale-floating { display: none !important; } }
+
+:root, :root[data-theme="light"] { --muted: #625c70; }
+.side-label { color: #625c70; }
