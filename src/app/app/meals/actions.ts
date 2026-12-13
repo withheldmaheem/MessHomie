@@ -54,9 +54,9 @@ export async function saveMealPatternRule(formData:FormData){
  if(error)redirect("/app/meals?error=pattern-rule");redirect("/app/meals?patternSaved=1");
 }
 export async function assignMealPattern(formData:FormData){
- const schema=z.object({pattern_id:z.string().uuid(),user_id:z.string().uuid(),start_date:isoDateSchema,end_date:z.string().optional()});
+ const schema=z.object({pattern_id:z.string().uuid(),user_id:z.string().uuid(),start_date:isoDateSchema,end_date:isoDateSchema.optional()});
  const parsed=schema.safeParse({pattern_id:formData.get("pattern_id"),user_id:formData.get("user_id"),start_date:formData.get("start_date"),end_date:formData.get("end_date")||undefined});
- if(!parsed.success)redirect("/app/meals?error=pattern-assignment");
+ if(!parsed.success|| (parsed.data.end_date && parsed.data.end_date<parsed.data.start_date))redirect("/app/meals?error=pattern-assignment");
  const mess=await getCurrentMess();if(!mess)redirect("/app/setup");const supabase=await createClient();
  const {error}=await supabase.rpc("assign_meal_pattern",{p_mess_id:mess.id,p_user_id:parsed.data.user_id,p_pattern_id:parsed.data.pattern_id,p_start_date:parsed.data.start_date,p_end_date:parsed.data.end_date??null});
  if(error)redirect("/app/meals?error=pattern-assignment");redirect("/app/meals?patternSaved=1");
