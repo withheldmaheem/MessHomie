@@ -4,6 +4,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
 import { parseTakaToPaisa } from "@/lib/finance";
+import { isoDateSchema, monthStartSchema } from "@/lib/validation";
 
 const accountSchema=z.object({name:z.string().trim().min(2).max(60),kind:z.enum(["cash","bank","mobile_wallet"]),is_reserve:z.enum(["yes","no"])});
 const expenseSchema=z.object({account_id:z.string().uuid(),amount:z.string().min(1).max(18),category:z.string().trim().min(2).max(50),description:z.string().trim().min(2).max(240),incurred_on:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),split_policy:z.enum(["equal","meal_weighted"])});
@@ -49,7 +50,7 @@ export async function reviewDeposit(formData:FormData){
  if(error)redirect("/app/finance?error=review-failed");redirect("/app/finance?reviewed=1");
 }
 
-const monthSchema=z.object({month_start:z.string().regex(/^\d{4}-\d{2}-01$/)});
+const monthSchema=z.object({month_start:monthStartSchema});
 export async function freezeMonth(formData:FormData){
  const parsed=monthSchema.safeParse({month_start:formData.get("month_start")});if(!parsed.success)redirect("/app/finance?error=month");
  const mess=await getCurrentMess();if(!mess||mess.role!=="owner")redirect("/app/finance?error=forbidden");
