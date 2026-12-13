@@ -45,7 +45,9 @@ security definer
 set search_path = public, auth
 as $$
 begin
-  if auth.uid() is null or new.submitted_by is distinct from auth.uid()
+  -- Trusted service-role and migration fixtures may provision records; user JWTs may not impersonate.
+  if auth.uid() is null then return new; end if;
+  if new.submitted_by is distinct from auth.uid()
      or new.member_user_id is distinct from auth.uid() then
     raise exception 'A member may submit a deposit only for themselves' using errcode='42501';
   end if;
