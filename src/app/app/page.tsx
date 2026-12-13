@@ -26,7 +26,7 @@ export default async function DashboardPage() {
   const now = new Date().toISOString();
   const [mealResult, expenseResult, depositResult, todayMealResult, bazarResult, noticeResult, pollResult, eventResult, postResult] = await Promise.all([
     supabase.from("meal_entries").select("user_id,units_milli").eq("mess_id", mess.id).gte("meal_date", month).lte("meal_date", end),
-    supabase.from("expenses").select("id,amount_paisa,category,description").eq("mess_id", mess.id).eq("status", "approved").gte("incurred_on", month).lte("incurred_on", end),
+    supabase.from("expenses").select("id,amount_paisa,category,description,split_policy").eq("mess_id", mess.id).eq("status", "approved").gte("incurred_on", month).lte("incurred_on", end),
     supabase.from("deposits").select("amount_paisa,member_user_id").eq("mess_id", mess.id).eq("status", "approved").eq("member_user_id", user.id).gte("received_on", month).lte("received_on", end),
     supabase.from("meal_entries").select("slot,units_milli").eq("mess_id", mess.id).eq("user_id", user.id).eq("meal_date", today),
     supabase.from("bazar_lists").select("id,title,assigned_to,needed_on").eq("mess_id", mess.id).eq("needed_on", today).eq("status", "open").limit(5),
@@ -48,9 +48,10 @@ export default async function DashboardPage() {
   const weightedUnits = meals.reduce((sum, item) => sum + BigInt(item.units_milli), 0n);
   const myUnits = meals.filter((item) => item.user_id === user.id).reduce((sum, item) => sum + BigInt(item.units_milli), 0n);
   const approvedSpend = expenses.reduce((sum, item) => sum + BigInt(item.amount_paisa), 0n);
+  const mealWeightedSpend = expenses.filter((item) => item.split_policy === "meal_weighted").reduce((sum, item) => sum + BigInt(item.amount_paisa), 0n);
   const depositsTotal = deposits.reduce((sum, item) => sum + BigInt(item.amount_paisa), 0n);
   const allocatedTotal = (allocations ?? []).reduce((sum, item) => sum + BigInt(item.allocated_paisa), 0n);
-  const mealRate = weightedUnits > 0n ? approvedSpend * 1000n / weightedUnits : 0n;
+  const mealRate = weightedUnits > 0n ? mealWeightedSpend * 1000n / weightedUnits : 0n;
   const netBalance = depositsTotal - allocatedTotal;
   const todayMeals = todayMealResult.data ?? [];
   const slotStatus = (slot: string) => todayMeals.find((item) => item.slot === slot)?.units_milli ? "ON" : "OFF";
@@ -60,7 +61,7 @@ export default async function DashboardPage() {
     <section className="welcome-panel"><div><span className="eyebrow">YOUR MESS WORKSPACE · {dateLabel.toUpperCase()}</span><h1>Welcome back.</h1><p>{mess.name} · Your shared home, meals and accounts in one place.</p></div><div className="welcome-orbit" aria-hidden="true">M</div></section>
     {messes.length > 1 && <form action={setActiveMess} className="mess-switcher"><label htmlFor="mess_id">Active workspace</label><select id="mess_id" name="mess_id" defaultValue={mess.id}>{messes.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}</select><button type="submit">Switch</button></form>}
     <section className="dashboard-metrics">
-      <article className="metric-card"><span>Estimated meal rate</span><b>{formatPaisa(mealRate)}</b><small>Approved expenses ÷ weighted meals</small></article>
+      <article className="metric-card"><span>Estimated meal rate</span><b>{formatPaisa(mealRate)}</b><small>Meal-weighted expenses ÷ weighted meals</small></article>
       <article className="metric-card"><span>My weighted meals</span><b>{(Number(myUnits) / 1000).toFixed(1)}</b><small>{meals.filter((item) => item.user_id === user.id).length} meal entries this month</small></article>
       <article className="metric-card"><span>My net balance</span><b className={netBalance >= 0n ? "positive" : "negative"}>{formatPaisa(netBalance)}</b><small>Approved deposits less allocated expenses</small></article>
       <article className="metric-card"><span>Approved shared spend</span><b>{formatPaisa(approvedSpend)}</b><small>{expenses.length} approved expense entries</small></article>
