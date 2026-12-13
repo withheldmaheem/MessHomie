@@ -109,7 +109,7 @@ The full PR CI workflow runs PostgreSQL migration/RLS tests, Edge Function typec
 9. Added migration 043 to revoke direct client execution of the internal `meal_cutoff_passed()` SECURITY DEFINER helper.
 10. Added module-registry role enforcement to the generic workspace fallback route.
 11. Centralized Asia/Dhaka local date-time conversion for poll deadlines, events and bills, with regression tests.
-12. Corrected Excel export numeric-cell detection for positive and negative paisa amounts.\n13. Finance now gracefully disables custom allocations until the required table/RPC migration is available, without breaking other Finance actions.\n14. Migration 044 removes the two confirmed standalone duplicate unique indexes while preserving the FK-backed composite indexes; regression assertions verify both sides.\n15. Dashboard quick-access links now use the active role's visible-module registry, so regular members no longer see Manager-only shortcuts.
+12. Corrected Excel export numeric-cell detection for positive and negative paisa amounts.\n13. Finance now gracefully disables custom allocations until the required table/RPC migration is available, without breaking other Finance actions.\n14. Migration 044 removes the two confirmed standalone duplicate unique indexes while preserving the FK-backed composite indexes; regression assertions verify both sides.\n15. Dashboard quick-access links now use the active role's visible-module registry, so regular members no longer see Manager-only shortcuts.\n16. Database security regression tests now assert that both message edit and delete RPCs enforce conversation membership.
 
 ## Production findings deliberately not changed
 
