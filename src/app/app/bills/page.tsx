@@ -29,6 +29,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
         <label>Due at<input name="due_at" type="datetime-local" required/></label>
         <label>Repeat<select name="recurrence_frequency"><option value="none">Does not repeat</option><option value="monthly">Monthly</option><option value="quarterly">Every 3 months</option><option value="yearly">Yearly</option></select></label>
         <label>Repeat until (optional)<input name="recurrence_until" type="date"/></label>
+        <label>Assign to (optional)<select name="assigned_to"><option value="">Managers</option>{(members??[]).map(member=>{const profile=Array.isArray(member.profiles)?member.profiles[0]:member.profiles;return <option key={member.user_id} value={member.user_id}>{profile?.display_name||"Member"}</option>;})}</select></label>
         <button className="primary-button" type="submit">Create reminder</button>
       </form>
     </section>}
