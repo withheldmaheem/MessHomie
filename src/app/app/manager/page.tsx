@@ -29,7 +29,7 @@ export default async function ManagerPage() {
     </section>
     <section className="content-panel"><div className="panel-heading"><div><h2>Approval queue</h2><p>Maker-checker applies to every finance decision.</p></div><span className="status-chip">{tasks} pending</span></div>
       <div className="manager-links"><Link href="/app/finance">Review expenses and deposits <span>→</span></Link><Link href="/app/leave">Review leave requests <span>→</span></Link><Link href="/app/disputes">Resolve member disputes <span>→</span></Link></div>
-      {tasks === 0 && (leaves ?? []).length === 0 && <p className="empty-copy">No approval is waiting for your review.</p>}
+      {tasks === 0 && <p className="empty-copy">No approval is waiting for your review.</p>}
     </section>
     <section className="content-panel"><div className="panel-heading"><div><h2>Maintenance queue</h2><p>Open and active repair requests.</p></div><Link href="/app/maintenance" className="text-action">Open tracker →</Link></div>
       {tickets?.length ? tickets.slice(0,8).map((ticket) => <div className="table-row" key={ticket.id}><b>{ticket.title}</b><span>{ticket.priority}</span><span>{ticket.id.slice(0,8)}</span></div>) : <p className="empty-copy">No open maintenance tickets.</p>}

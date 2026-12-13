@@ -126,6 +126,8 @@ jobs:
             echo "Checking $function"
             deno check "$function"
           done
+      - name: Test Edge Function helpers
+        run: deno test supabase/functions/dispatch-notification-push/auth_test.ts
       - name: Install Chromium for browser tests
         run: npx playwright install --with-deps chromium
       - name: Production build

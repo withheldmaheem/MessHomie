@@ -31,5 +31,37 @@ begin
   if to_regclass('public.push_delivery_attempts') is null then
     raise exception 'Per-device push delivery tracking table missing';
   end if;
+  if has_function_privilege('authenticated','public.meal_cutoff_passed(uuid,date,public.meal_slot)','EXECUTE')
+     or has_function_privilege('anon','public.meal_cutoff_passed(uuid,date,public.meal_slot)','EXECUTE') then
+    raise exception 'Internal meal cutoff helper must not be directly executable by client roles';
+  end if;
+  if position('is_conversation_member' in pg_get_functiondef('public.edit_messhub_message(uuid,text)'::regprocedure)) = 0 then
+    raise exception 'Message edit RPC must enforce private conversation membership';
+  end if;
+  if position('is_conversation_member' in pg_get_functiondef('public.delete_messhub_message(uuid)'::regprocedure)) = 0 then
+    raise exception 'Message delete RPC must enforce private conversation membership';
+  end if;
+  if exists(select 1 from pg_policies where schemaname='public' and tablename='bazar_lists'
+      and policyname='bazar_lists_member_insert') then
+    raise exception 'Redundant bazar_lists_member_insert policy should be removed';
+  end if;
+  if to_regclass('public.bazar_lists_id_mess_unique') is not null
+     or to_regclass('public.month_periods_id_mess_unique') is not null then
+    raise exception 'Duplicate standalone unique indexes were not removed';
+  end if;
+  if to_regclass('public.bazar_lists_id_mess_uq') is null
+     or to_regclass('public.month_periods_id_mess_uq') is null then
+    raise exception 'Composite unique indexes required by foreign keys must remain';
+  end if;
+  if exists(
+    select 1 from pg_policies
+    where schemaname='public'
+      and (
+        (lower(coalesce(qual,'')) like '%auth.uid()%' and lower(coalesce(qual,'')) not like '%select auth.uid()%')
+        or (lower(coalesce(with_check,'')) like '%auth.uid()%' and lower(coalesce(with_check,'')) not like '%select auth.uid()%')
+      )
+  ) then
+    raise exception 'RLS auth.uid() calls must use scalar subqueries';
+  end if;
 end;
 $$;

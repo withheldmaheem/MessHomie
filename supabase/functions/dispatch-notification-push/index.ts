@@ -1,3 +1,4 @@
+import { extractBearerToken } from "./auth.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import webpush from "npm:web-push@3.6.7";
 
@@ -16,7 +17,7 @@ Deno.serve(async (request) => {
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
   if (!allowedOrigin || (request.headers.get("origin") && request.headers.get("origin") !== allowedOrigin)) return json({ error: "Not allowed" }, 403);
   const authorization = request.headers.get("authorization") ?? "";
-  const token = authorization.replace(/^Bearer\\s+/i, "");
+  const token = extractBearerToken(authorization);
   if (!token) return json({ error: "Authentication required" }, 401);
 
   let body: { notification_id?: string };

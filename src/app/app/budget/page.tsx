@@ -16,7 +16,7 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
   const mess = await getCurrentMess();
   if (!mess) redirect("/app/setup");
   const params = await searchParams;
-  const month = params.month && /^\d{4}-\d{2}$/.test(params.month) ? `${params.month}-01` : currentMonth();
+  const month = params.month && /^\d{4}-(0[1-9]|1[0-2])$/.test(params.month) ? `${params.month}-01` : currentMonth();
   const supabase = await createClient();
   const nextMonth = new Date(`${month}T00:00:00.000Z`); nextMonth.setUTCMonth(nextMonth.getUTCMonth()+1); const monthEnd=nextMonth.toISOString().slice(0,10);
   const { data: budgets, error } = await supabase.from("budgets").select("id,month_start,category,planned_amount_paisa,created_at")

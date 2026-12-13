@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { SubmitButton } from "@/components/submit-button";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess, getUserMesses } from "@/lib/mess-context";
 import { setActiveMess } from "./actions";
-import { modules } from "@/lib/modules";
+import { getVisibleModules } from "@/lib/modules";
 import { formatPaisa } from "@/lib/finance";
 
 function dhakaDateParts() {
@@ -59,7 +60,7 @@ export default async function DashboardPage() {
   const dateLabel = new Intl.DateTimeFormat("en-BD", { timeZone: "Asia/Dhaka", dateStyle: "full" }).format(new Date());
   return <div className="page-stack">
     <section className="welcome-panel"><div><span className="eyebrow">YOUR MESS WORKSPACE · {dateLabel.toUpperCase()}</span><h1>Welcome back.</h1><p>{mess.name} · Your shared home, meals and accounts in one place.</p></div><div className="welcome-orbit" aria-hidden="true">M</div></section>
-    {messes.length > 1 && <form action={setActiveMess} className="mess-switcher"><label htmlFor="mess_id">Active workspace</label><select id="mess_id" name="mess_id" defaultValue={mess.id}>{messes.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}</select><button type="submit">Switch</button></form>}
+    {messes.length > 1 && <form action={setActiveMess} className="mess-switcher"><label htmlFor="mess_id">Active workspace</label><select id="mess_id" name="mess_id" defaultValue={mess.id}>{messes.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}</select><SubmitButton className="secondary-button" type="submit">Switch</SubmitButton></form>}
     <section className="dashboard-metrics">
       <article className="metric-card"><span>Estimated meal rate</span><b>{formatPaisa(mealRate)}</b><small>Meal-weighted expenses ÷ weighted meals</small></article>
       <article className="metric-card"><span>My weighted meals</span><b>{(Number(myUnits) / 1000).toFixed(1)}</b><small>{meals.filter((item) => item.user_id === user.id).length} meal entries this month</small></article>
@@ -86,6 +87,6 @@ export default async function DashboardPage() {
       {eventResult.data?.length ? eventResult.data.map((event) => <div className="table-row" key={event.id}><b>{event.title}</b><span>{new Date(event.starts_at).toLocaleString("en-BD", { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" })}</span><span>{event.location ?? "—"}</span></div>) : <p className="empty-copy">No upcoming events.</p>}
     </section>
     <div className="section-heading"><div><span className="eyebrow">WORKSPACE</span><h2>Quick access</h2></div><span className="muted">Your role: {mess.role.replaceAll("_", " ")}</span></div>
-    <section className="module-grid">{modules.filter((item) => !["overview", "manager", "owner"].includes(item.id)).slice(0,12).map((item) => <Link href={item.href} className="module-card" key={item.id}><span className="module-icon">{item.icon}</span><span className="module-title">{item.en}</span><span className="module-desc">{item.description}</span><span className="module-arrow">↗</span></Link>)}</section>
+    <section className="module-grid">{getVisibleModules(mess.role).filter((item) => !["overview", "manager", "owner"].includes(item.id)).slice(0,12).map((item) => <Link href={item.href} className="module-card" key={item.id}><span className="module-icon">{item.icon}</span><span className="module-title">{item.en}</span><span className="module-desc">{item.description}</span><span className="module-arrow">↗</span></Link>)}</section>
   </div>;
 }

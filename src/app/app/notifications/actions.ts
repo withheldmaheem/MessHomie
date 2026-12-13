@@ -46,7 +46,7 @@ export async function savePushSubscription(payload:unknown){
 export async function removePushSubscription(endpoint:string){
  const parsed=z.string().url().max(2048).safeParse(endpoint);if(!parsed.success)return {ok:false};
  const mess=await getCurrentMess();if(!mess)return {ok:false};const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)return {ok:false};
- await supabase.from("push_subscriptions").delete().eq("mess_id",mess.id).eq("user_id",user.id).eq("endpoint",parsed.data);return {ok:true};
+ const {error}=await supabase.from("push_subscriptions").delete().eq("mess_id",mess.id).eq("user_id",user.id).eq("endpoint",parsed.data);if(error)return {ok:false};return {ok:true};
 }
 
 export async function sendTestPush():Promise<{ok:boolean;message:string}>{

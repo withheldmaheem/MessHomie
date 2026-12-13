@@ -4,7 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
 import { InvitationCreator } from "./invitation-creator";
 import { revokeInvitation,offboardMember } from "./actions";
-export default async function InvitationsPage(){
+export default async function InvitationsPage({searchParams}:{searchParams:Promise<{revoked?:string;offboarded?:string;error?:string}>}){
+ const params=await searchParams;
  const mess=await getCurrentMess();if(!mess)redirect("/app/setup");
  if(!["owner","first_manager","second_manager"].includes(mess.role))redirect("/app?error=manager-only");
  const supabase=await createClient();
@@ -16,6 +17,9 @@ export default async function InvitationsPage(){
  const now=Date.now();const status=(i:{expires_at:string;revoked_at:string|null;redeemed_at:string|null})=>i.redeemed_at?"Used":i.revoked_at?"Revoked":new Date(i.expires_at).getTime()<=now?"Expired":"Active";
  return <div className="page-stack">
   <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · ACCESS CONTROL</span><h1>Invitations & members</h1><p className="muted">Manage one-time invitation links and tenant membership.</p></div><span className="module-icon large">♧</span></div>
+  {params.revoked&&<p className="notice-success" role="status">Invitation revoked.</p>}
+  {params.offboarded&&<p className="notice-success" role="status">Member access removed.</p>}
+  {params.error&&<p className="notice-error" role="alert">Action could not be completed. Check the invitation/member state and your permission.</p>}
   <InvitationCreator/>
   <section className="content-panel"><div className="panel-heading"><div><h2>Invitation history</h2><p>Only token hashes are stored. Raw invitation tokens are never listed.</p></div></div>
    {(invitations??[]).length?(invitations??[]).map(inv=><article className="notification-item" key={inv.id}><div className="notification-content"><div className="notification-meta"><b>{inv.email_hint||"Any email"} · {inv.intended_role.replaceAll("_"," ")}</b><span>{status(inv)}</span></div><p>Expires {new Date(inv.expires_at).toLocaleString("en-BD",{timeZone:"Asia/Dhaka"})}</p>{status(inv)==="Active"&&<form action={revokeInvitation}><input type="hidden" name="invitation_id" value={inv.id}/><SubmitButton className="text-action" type="submit">Revoke invitation</SubmitButton></form>}</div></article>):<p className="empty-copy">No invitations have been created.</p>}
