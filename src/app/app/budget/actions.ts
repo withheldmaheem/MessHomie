@@ -7,7 +7,7 @@ import { getCurrentMess } from "@/lib/mess-context";
 import { parseTakaToPaisa } from "@/lib/finance";
 
 const schema = z.object({
-  month_start: z.string().regex(/^\\d{4}-\\d{2}-01$/),
+  month_start: z.string().regex(/^\d{4}-\d{2}-01$/),
   category: z.string().trim().min(2).max(60),
   amount: z.string().min(1).max(18),
 });
