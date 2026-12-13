@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: ["main", "feat/**", "fix/**", "chore/**"]
+    branches: ["main", "feat/**", "fix/**", "chore/**", "security/**", "audit/**"]
   pull_request:
     branches: ["main"]
 
@@ -38,8 +38,22 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Upgrade npm for peer-resolution fix
+        run: npm install --global npm@11.6.0
       - name: Install dependencies
-        run: npm install
+        run: npm ci
+      - name: Dependency security audit
+        run: |
+          npm audit --json > npm-audit.json || true
+          npm ls --depth=0 || true
+          node -e "const r=require('./npm-audit.json'); console.log(JSON.stringify({metadata:r.metadata?.vulnerabilities, findings:Object.entries(r.vulnerabilities||{}).filter(([,v])=>['high','critical'].includes(v.severity)).map(([name,v])=>({name,severity:v.severity,isDirect:v.isDirect,fixAvailable:v.fixAvailable,via:v.via.map(x=>typeof x==='string'?x:{title:x.title,url:x.url,range:x.range})}))},null,2))"
+          echo "Latest compatible major versions:"
+          npm view next@15 version --json
+          npm view zod@3 version --json
+          npm view vitest@3 version --json
+          npm view exceljs@4 version --json
+      - name: Enforce dependency security gate
+        run: npm audit --audit-level=high
       - name: Lint
         run: npm run lint
       - name: Typecheck
@@ -100,6 +114,8 @@ jobs:
           done
           echo "Running tenant RLS integration checks"
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rls_integration.sql
+          echo "Running security and accounting hardening checks"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/security_hardening.sql
       - name: Setup Deno
         uses: denoland/setup-deno@v2
         with:

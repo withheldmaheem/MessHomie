@@ -59,9 +59,29 @@ values('50000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000
 
 insert into public.expenses(id,mess_id,account_id,amount_paisa,category,description,incurred_on,split_policy,submitted_by,status,decided_by,decided_at)
 values('60000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001',1000,'bazar','Test groceries','2026-11-07','equal','10000000-0000-4000-8000-000000000001','approved','10000000-0000-4000-8000-000000000003',now());
+
+-- Guest meal cost attribution regression: the recording host receives guest units in meal-weighted allocation.
+insert into public.meal_entries(mess_id,user_id,meal_date,slot,units_milli,recorded_by)
+values
+('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001',date_trunc('month',timezone('Asia/Dhaka',now()))::date,'breakfast',1000,'10000000-0000-4000-8000-000000000001'),
+('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000003',date_trunc('month',timezone('Asia/Dhaka',now()))::date,'breakfast',1000,'10000000-0000-4000-8000-000000000003');
+insert into public.guest_meals(id,mess_id,created_by,guest_name,guest_count,meal_date,slot,units_per_guest_milli)
+values('91000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001',
+'10000000-0000-4000-8000-000000000003','CI guest',2,date_trunc('month',timezone('Asia/Dhaka',now()))::date,'dinner',1000);
+insert into public.expenses(id,mess_id,account_id,amount_paisa,category,description,incurred_on,split_policy,submitted_by)
+values('61000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001',
+'30000000-0000-4000-8000-000000000001',101,'guest-test','Guest meal host attribution',
+date_trunc('month',timezone('Asia/Dhaka',now()))::date,'meal_weighted','10000000-0000-4000-8000-000000000001');
 insert into public.expense_allocations(mess_id,expense_id,user_id,allocated_paisa,allocation_weight_milli) values
 ('20000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001',500,1000),
 ('20000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000003',500,1000);
+
+insert into public.expenses(id,mess_id,account_id,amount_paisa,category,description,incurred_on,split_policy,submitted_by)
+values('60000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001',101,'custom-test','Custom allocation regression',date_trunc('month',timezone('Asia/Dhaka',now()))::date,'custom','10000000-0000-4000-8000-000000000001');
+insert into public.budgets(mess_id,month_start,category,planned_amount_paisa,created_by)
+values('20000000-0000-4000-8000-000000000001',date_trunc('month',timezone('Asia/Dhaka',now()))::date,'custom-test',100,'10000000-0000-4000-8000-000000000001');
+insert into public.bill_reminders(id,mess_id,title,due_at,status,created_by,recurrence_frequency,recurrence_until)
+values('90000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','CI recurring bill',now()-interval '1 day','pending','10000000-0000-4000-8000-000000000001','monthly',(timezone('Asia/Dhaka',now())::date+90));
 
 -- Notification triggers create recipient-scoped inbox rows for notices and manager queues.
 insert into public.notices(id,mess_id,title,body,priority,published_by)
@@ -90,12 +110,22 @@ END $manager_notify$;
 SELECT set_config('request.jwt.claim.role','service_role',true);
 SET LOCAL ROLE service_role;
 DO $push_claim$
+DECLARE i integer;
 BEGIN
   IF NOT public.claim_notification_push((SELECT id FROM public.notifications
     WHERE mess_id='20000000-0000-4000-8000-000000000001' AND user_id='10000000-0000-4000-8000-000000000003'
       AND kind='notice.published' LIMIT 1)) THEN
     RAISE EXCEPTION 'Service role could not claim a notification push';
   END IF;
+  FOR i IN 1..8 LOOP
+    IF NOT public.consume_username_login_limits(repeat('a',64),repeat('b',64)) THEN
+      RAISE EXCEPTION 'Username login rate limiter blocked an attempt before the configured limit';
+    END IF;
+  END LOOP;
+  IF public.consume_username_login_limits(repeat('a',64),repeat('b',64)) THEN
+    RAISE EXCEPTION 'Username login rate limiter allowed an attempt after the configured limit';
+  END IF;
+  PERFORM public.clear_username_login_limit(repeat('a',64));
 END $push_claim$;
 RESET ROLE;
 SELECT set_config('request.jwt.claim.role','authenticated',true);
@@ -176,6 +206,103 @@ BEGIN
   END IF;
 END $test$;
 
+-- The outbox scheduler enqueues due-bill notifications under service-role authorization.
+SELECT set_config('request.jwt.claim.role','service_role',true);
+SET LOCAL ROLE service_role;
+DO $due_bill_enqueue$
+DECLARE v_count integer;
+BEGIN
+  v_count:=public.enqueue_due_bill_notifications();
+  IF v_count<1 THEN RAISE EXCEPTION 'Due bill scheduler did not enqueue any due reminders'; END IF;
+END $due_bill_enqueue$;
+RESET ROLE;
+SELECT set_config('request.jwt.claim.role','authenticated',true);
+SET LOCAL ROLE authenticated;
+DO $due_bill_notification$
+BEGIN
+  IF NOT EXISTS(select 1 from public.notifications where mess_id='20000000-0000-4000-8000-000000000001'
+    and user_id='10000000-0000-4000-8000-000000000002' and kind='bill.due') THEN
+    RAISE EXCEPTION 'Due bill reminder did not notify the current manager';
+  END IF;
+END $due_bill_notification$;
+
+-- Custom allocations must be configured by an active manager and reconcile every paisa.
+SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
+DO $custom_allocation$
+DECLARE v_total bigint; v_owner bigint; v_member bigint;
+BEGIN
+  PERFORM public.set_expense_custom_weights('60000000-0000-4000-8000-000000000002',
+    '[{"user_id":"10000000-0000-4000-8000-000000000001","weight_milli":2},{"user_id":"10000000-0000-4000-8000-000000000003","weight_milli":1}]'::jsonb);
+  PERFORM public.review_expense('60000000-0000-4000-8000-000000000002',true,'CI custom split approval');
+  SELECT sum(allocated_paisa) INTO v_total FROM public.expense_allocations
+    WHERE expense_id='60000000-0000-4000-8000-000000000002';
+  SELECT allocated_paisa INTO v_owner FROM public.expense_allocations
+    WHERE expense_id='60000000-0000-4000-8000-000000000002' AND user_id='10000000-0000-4000-8000-000000000001';
+  SELECT allocated_paisa INTO v_member FROM public.expense_allocations
+    WHERE expense_id='60000000-0000-4000-8000-000000000002' AND user_id='10000000-0000-4000-8000-000000000003';
+  IF v_total<>101 OR v_owner<>67 OR v_member<>34 THEN
+    RAISE EXCEPTION 'Custom allocation did not produce deterministic 67/34 paisa split (total %, owner %, member %)',v_total,v_owner,v_member;
+  END IF;
+END $custom_allocation$;
+
+-- Guest units are assigned to the member who recorded the guest meal (the host).
+DO $guest_meal_host_allocation$
+DECLARE v_total bigint; v_owner bigint; v_host bigint; v_manager bigint;
+BEGIN
+  PERFORM public.review_expense('61000000-0000-4000-8000-000000000001',true,'CI guest host allocation');
+  SELECT sum(allocated_paisa) INTO v_total FROM public.expense_allocations
+    WHERE expense_id='61000000-0000-4000-8000-000000000001';
+  SELECT allocated_paisa INTO v_owner FROM public.expense_allocations
+    WHERE expense_id='61000000-0000-4000-8000-000000000001' AND user_id='10000000-0000-4000-8000-000000000001';
+  SELECT allocated_paisa INTO v_host FROM public.expense_allocations
+    WHERE expense_id='61000000-0000-4000-8000-000000000001' AND user_id='10000000-0000-4000-8000-000000000003';
+  SELECT allocated_paisa INTO v_manager FROM public.expense_allocations
+    WHERE expense_id='61000000-0000-4000-8000-000000000001' AND user_id='10000000-0000-4000-8000-000000000002';
+  IF v_total<>101 OR v_owner<>25 OR v_host<>76 OR v_manager<>0 THEN
+    RAISE EXCEPTION 'Guest meal units were not charged to recording host: total %, owner %, host %, manager %',
+      v_total,v_owner,v_host,v_manager;
+  END IF;
+END $guest_meal_host_allocation$;
+
+-- The Owner checks their own recipient-scoped notification; the Manager cannot read another user's inbox.
+SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+DO $budget_overage$
+BEGIN
+  IF NOT EXISTS(select 1 from public.notifications where mess_id='20000000-0000-4000-8000-000000000001'
+    and user_id='10000000-0000-4000-8000-000000000001' and kind='budget.overage'
+    and title='Budget exceeded: custom-test') THEN
+    RAISE EXCEPTION 'Budget overage did not notify the Owner';
+  END IF;
+  IF (select count(*) from public.budgets where mess_id='20000000-0000-4000-8000-000000000001'
+    and category='custom-test' and overage_notified_at is not null)<>1 THEN
+    RAISE EXCEPTION 'Budget overage was not marked as notified';
+  END IF;
+END $budget_overage$;
+
+-- Paying a recurring occurrence creates one next occurrence, never duplicates.
+UPDATE public.bill_reminders SET status='paid'
+WHERE id='90000000-0000-4000-8000-000000000001';
+DO $recurring_bill$
+BEGIN
+  IF NOT EXISTS(select 1 from public.bill_reminders
+    where recurrence_root_id='90000000-0000-4000-8000-000000000001'
+      and status='pending' and recurrence_frequency='monthly') THEN
+    RAISE EXCEPTION 'Paid recurring bill did not create its next occurrence';
+  END IF;
+  IF (select count(*) from public.bill_reminders
+    where recurrence_root_id='90000000-0000-4000-8000-000000000001')<>1 THEN
+    RAISE EXCEPTION 'Recurring bill chain contains duplicate next occurrences';
+  END IF;
+END $recurring_bill$;
+
+DO $budget_actuals$
+DECLARE v_actual bigint;
+BEGIN
+  SELECT actual_amount_paisa INTO v_actual FROM public.budget_actuals
+  WHERE mess_id='20000000-0000-4000-8000-000000000001' AND month_start='2026-11-01' AND category='bazar';
+  IF v_actual<>1000 THEN RAISE EXCEPTION 'Budget actuals view did not report approved expenses'; END IF;
+END $budget_actuals$;
+
 -- A normal member cannot create manager-only meal patterns.
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
 DO $$
@@ -198,6 +325,77 @@ BEGIN
     IF SQLERRM='Past meal entry unexpectedly bypassed cutoff' THEN RAISE; END IF;
   END;
 END $$;
+
+
+-- Explicit role escalation regression: members cannot invoke manager/Owner RPCs,
+-- and Managers cannot invoke Owner-only appointment authority.
+SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
+DO $role_escalation$
+BEGIN
+  BEGIN
+    PERFORM public.set_expense_custom_weights('60000000-0000-4000-8000-000000000002',
+      '[{"user_id":"10000000-0000-4000-8000-000000000001","weight_milli":1}]'::jsonb);
+    RAISE EXCEPTION 'Regular member unexpectedly configured custom expense weights';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+  BEGIN
+    PERFORM public.appoint_monthly_manager('20000000-0000-4000-8000-000000000001',
+      '2026-12-01','10000000-0000-4000-8000-000000000003','first_manager','direct');
+    RAISE EXCEPTION 'Regular member unexpectedly appointed a manager';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+  BEGIN
+    PERFORM public.offboard_mess_member('20000000-0000-4000-8000-000000000001',
+      '10000000-0000-4000-8000-000000000002','CI unauthorized offboarding');
+    RAISE EXCEPTION 'Regular member unexpectedly offboarded another member';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+  UPDATE public.messes SET name='Unauthorized member rename' WHERE id='20000000-0000-4000-8000-000000000001';
+  IF FOUND THEN RAISE EXCEPTION 'Regular member unexpectedly renamed the mess'; END IF;
+END $role_escalation$;
+
+SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
+DO $manager_owner_boundary$
+BEGIN
+  BEGIN
+    PERFORM public.appoint_monthly_manager('20000000-0000-4000-8000-000000000001',
+      '2026-12-01','10000000-0000-4000-8000-000000000003','second_manager','direct');
+    RAISE EXCEPTION 'Manager unexpectedly exercised Owner-only appointment authority';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+  BEGIN
+    PERFORM public.offboard_mess_member('20000000-0000-4000-8000-000000000001',
+      '10000000-0000-4000-8000-000000000003','CI unauthorized manager offboarding');
+    RAISE EXCEPTION 'Manager unexpectedly offboarded a member';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+  UPDATE public.messes SET name='Unauthorized manager rename' WHERE id='20000000-0000-4000-8000-000000000001';
+  IF FOUND THEN RAISE EXCEPTION 'Manager unexpectedly renamed the mess'; END IF;
+END $manager_owner_boundary$;
+
+
+SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+DO $owner_can_rename$
+BEGIN
+  UPDATE public.messes SET name='CI Owner Rename' WHERE id='20000000-0000-4000-8000-000000000001';
+  IF NOT FOUND THEN RAISE EXCEPTION 'Owner could not update the mess display name'; END IF;
+END $owner_can_rename$;
+
+DO $owner_can_offboard$
+BEGIN
+  PERFORM public.offboard_mess_member('20000000-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000003','CI owner archive regression');
+  IF NOT EXISTS(select 1 from public.mess_memberships where mess_id='20000000-0000-4000-8000-000000000001'
+    and user_id='10000000-0000-4000-8000-000000000003' and status='removed'
+    and role='archived_member' and archived_at is not null) THEN
+    RAISE EXCEPTION 'Owner offboarding did not archive membership while preserving history';
+  END IF;
+END $owner_can_offboard$;
 
 RESET ROLE;
 ROLLBACK;

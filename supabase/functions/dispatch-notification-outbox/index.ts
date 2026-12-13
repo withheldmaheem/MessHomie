@@ -11,16 +11,24 @@ Deno.serve(async (request) => {
   const publicKey = Deno.env.get("VAPID_PUBLIC_KEY");
   const privateKey = Deno.env.get("VAPID_PRIVATE_KEY");
   const subject = Deno.env.get("VAPID_SUBJECT");
-  if (!url || !serviceKey || !publicKey || !privateKey || !subject) {
-    return json({ error: "Push delivery is not configured" }, 503);
-  }
+  if (!url || !serviceKey) return json({ error: "Outbox service is not configured" }, 503);
   if (request.headers.get("authorization") !== "Bearer " + serviceKey) {
     return json({ error: "Service authorization required" }, 401);
   }
 
   const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+  const dueBills = await admin.rpc("enqueue_due_bill_notifications");
+  if (dueBills.error) return json({ error: "Unable to enqueue due bill notifications" }, 500);
+  const billNotifications = Number(dueBills.data ?? 0);
+  if (!publicKey || !privateKey || !subject) return json({ error: "Push delivery is not configured", billNotifications }, 503);
   const now = new Date();
   const staleClaim = new Date(now.getTime() - 5 * 60 * 1000).toISOString();
+  const readRetentionCutoff = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
+
+  // Read notifications are retained for 24 hours after being read.
+  await admin.from("notifications").delete()
+    .not("read_at", "is", null).lt("read_at", readRetentionCutoff);
+
   const { data: pending, error } = await admin.from("notifications")
     .select("id,mess_id,user_id,title,body,target_path")
     .is("push_dispatched_at", null)
@@ -63,41 +71,69 @@ Deno.serve(async (request) => {
       continue;
     }
 
+    const { data: previousAttempts, error: attemptsError } = await admin.from("push_delivery_attempts")
+      .select("subscription_id,status,attempts")
+      .eq("notification_id", notification.id);
+    if (attemptsError) {
+      await admin.from("notifications").update({ push_claimed_at: null }).eq("id", notification.id);
+      failed++;
+      continue;
+    }
+    const deliveredIds = new Set((previousAttempts ?? []).filter(x => x.status === "delivered").map(x => x.subscription_id));
+
     const target = notification.target_path?.startsWith("/") && !notification.target_path.startsWith("//")
       ? notification.target_path : "/app/notifications";
     const payload = JSON.stringify({
       title: notification.title,
-      body: notification.body ?? "You have a new MessHub update.",
+      body: notification.body ?? "You have a new MessHomie update.",
       url: target,
       tag: notification.id,
     });
-    let delivered = 0;
-    let notificationFailed = 0;
+    let notificationFailed = false;
     for (const subscription of subscriptions) {
+      if (deliveredIds.has(subscription.id)) continue;
+      const previous = (previousAttempts ?? []).find(x => x.subscription_id === subscription.id);
       try {
         await webpush.sendNotification({
           endpoint: subscription.endpoint,
           keys: { p256dh: subscription.p256dh, auth: subscription.auth_secret },
         }, payload, { TTL: 60, urgency: "normal" });
-        delivered++;
+        sent++;
+        await admin.from("push_delivery_attempts").upsert({
+          notification_id: notification.id,
+          subscription_id: subscription.id,
+          status: "delivered",
+          attempts: (previous?.attempts ?? 0) + 1,
+          last_error: null,
+          updated_at: new Date().toISOString(),
+        }, { onConflict: "notification_id,subscription_id" });
       } catch (pushError) {
         const statusCode = (pushError as { statusCode?: number }).statusCode;
         if (statusCode === 404 || statusCode === 410) {
           await admin.from("push_subscriptions").delete().eq("id", subscription.id);
           stale++;
-        } else {
-          notificationFailed++;
-          failed++;
+          continue;
         }
+        notificationFailed = true;
+        failed++;
+        const message = pushError instanceof Error ? pushError.message.slice(0, 300) : "Push delivery failed";
+        await admin.from("push_delivery_attempts").upsert({
+          notification_id: notification.id,
+          subscription_id: subscription.id,
+          status: "failed",
+          attempts: (previous?.attempts ?? 0) + 1,
+          last_error: message,
+          updated_at: new Date().toISOString(),
+        }, { onConflict: "notification_id,subscription_id" });
       }
     }
-    sent += delivered;
-    const dispatched = delivered > 0 || notificationFailed === 0;
+
+    // A notification remains retryable until every still-valid device has delivered.
     await admin.from("notifications").update({
       push_claimed_at: null,
-      push_dispatched_at: dispatched ? new Date().toISOString() : null,
+      push_dispatched_at: notificationFailed ? null : new Date().toISOString(),
     }).eq("id", notification.id);
   }
 
-  return json({ claimed, sent, stale, failed, skipped });
+  return json({ claimed, sent, stale, failed, skipped, billNotifications });
 });

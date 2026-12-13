@@ -27,7 +27,7 @@ export default async function MessagesPage({searchParams}:{searchParams:Promise<
   const reactionSummary=["like","heart","laugh","sad","wow"].map(reaction=>({reaction,count:messageReactions.filter(r=>r.reaction===reaction).length,mine:messageReactions.some(r=>r.reaction===reaction&&r.user_id===user.id)}));
   return {id:m.id,sender_id:m.sender_id,body:m.body,created_at:m.created_at,edited_at:m.edited_at,deleted_at:m.deleted_at,attachment_name:m.attachment_name,attachment_mime_type:m.attachment_mime_type,attachmentUrl:signed?.signedUrl??null,senderName:profile?.display_name||"Member",reactions:reactionSummary};
  }));
- const isManager=["owner","first_manager","second_manager"].includes(mess.role);
+
  return <div className="page-stack">
   <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · COMMUNICATION</span><h1>Messages</h1><p className="muted">Private and group conversations with live updates, attachments and read receipts.</p></div><span className="module-icon large">▱</span></div>
   {params.created&&<p className="notice-success" role="status">Conversation created.</p>}{params.sent&&<p className="notice-success" role="status">Message sent.</p>}{params.read&&<p className="notice-success" role="status">Conversation marked as read.</p>}{params.edited&&<p className="notice-success" role="status">Message edited.</p>}{params.deleted&&<p className="notice-success" role="status">Message deleted.</p>}{params.reacted&&<p className="notice-success" role="status">Reaction updated.</p>}{params.error&&<p className="notice-error" role="alert">Could not complete the messaging action. Check the file size, message window and conversation access.</p>}
