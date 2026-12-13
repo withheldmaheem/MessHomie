@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
-import { dhakaLocalDateTimeSchema } from "@/lib/validation";
+import { dhakaLocalDateTimeSchema, dhakaLocalDateTimeToIso, isoDateSchema } from "@/lib/validation";
 import { parseTakaToPaisa } from "@/lib/finance";
 
 const createSchema = z.object({
@@ -12,7 +12,7 @@ const createSchema = z.object({
   amount: z.string().max(18).optional(),
   due_at: dhakaLocalDateTimeSchema,
   recurrence_frequency: z.enum(["none","monthly","quarterly","yearly"]),
-  recurrence_until: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  recurrence_until: isoDateSchema.optional(),
   assigned_to: z.string().uuid().optional(),
 });
 const statusSchema = z.object({ id: z.string().uuid(), status: z.enum(["paid", "dismissed", "pending"]) });
@@ -27,6 +27,9 @@ export async function createBillReminder(formData: FormData) {
     assigned_to: formData.get("assigned_to") || undefined,
   });
   if (!parsed.success) redirect("/app/bills?error=invalid");
+  if (parsed.data.recurrence_until && parsed.data.recurrence_until < parsed.data.due_at.slice(0, 10)) {
+    redirect("/app/bills?error=recurrence-date");
+  }
   const mess = await getCurrentMess();
   if (!mess || !["owner", "first_manager", "second_manager"].includes(mess.role)) redirect("/app/bills?error=forbidden");
   const supabase = await createClient();
@@ -42,13 +45,29 @@ export async function createBillReminder(formData: FormData) {
       .eq("mess_id",mess.id).eq("user_id",parsed.data.assigned_to).eq("status","active").maybeSingle();
     if(!assignee)redirect("/app/bills?error=assignee");
   }
-  const due = new Date(`${parsed.data.due_at}:00+06:00`);
-  if (!Number.isFinite(due.getTime())) redirect("/app/bills?error=date");
-  const { error } = await supabase.from("bill_reminders").insert({
+  const due = dhakaLocalDateTimeToIso(parsed.data.due_at);
+  if (!due) redirect("/app/bills?error=date");
+  const coreRecord = {
     mess_id: mess.id, created_by: user.id, title: parsed.data.title,
-    amount_paisa: amount, due_at: due.toISOString(), assigned_to: parsed.data.assigned_to ?? null,
+    amount_paisa: amount, due_at: due, assigned_to: parsed.data.assigned_to ?? null,
+  };
+  const { error } = await supabase.from("bill_reminders").insert({
+    ...coreRecord,
+    recurrence_frequency: parsed.data.recurrence_frequency,
+    recurrence_until: parsed.data.recurrence_until ?? null,
   });
-  if (error) redirect("/app/bills?error=create");
+  if (error) {
+    const recurrenceSchemaMissing = ["PGRST204", "42703"].includes(error.code)
+      && /recurrence_frequency|recurrence_until/i.test(error.message);
+    if (recurrenceSchemaMissing && parsed.data.recurrence_frequency === "none" && !parsed.data.recurrence_until) {
+      const fallback = await supabase.from("bill_reminders").insert(coreRecord);
+      if (fallback.error) redirect("/app/bills?error=create");
+    } else if (recurrenceSchemaMissing) {
+      redirect("/app/bills?error=recurrence-unavailable");
+    } else {
+      redirect("/app/bills?error=create");
+    }
+  }
   redirect("/app/bills?saved=1");
 }
 

@@ -3,15 +3,22 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
-const createSchema=z.object({question:z.string().trim().min(5).max(240),options:z.string().max(1200),allow_multiple:z.enum(["yes","no"]),closes_at:z.string().optional()});
+import { dhakaLocalDateTimeSchema, dhakaLocalDateTimeToIso } from "@/lib/validation";
+const createSchema=z.object({question:z.string().trim().min(5).max(240),options:z.string().max(1200),allow_multiple:z.enum(["yes","no"]),closes_at:dhakaLocalDateTimeSchema.optional()});
 export async function createPoll(formData:FormData){
  const parsed=createSchema.safeParse({question:formData.get("question"),options:formData.get("options"),allow_multiple:formData.get("allow_multiple"),closes_at:formData.get("closes_at")||undefined});
  if(!parsed.success)redirect("/app/polls?error=invalid");
  const options=[...new Set(parsed.data.options.split("\n").map(x=>x.trim()).filter(Boolean))];
  if(options.length<2||options.length>12)redirect("/app/polls?error=options");
+ let closesAt:string|null=null;
+ if(parsed.data.closes_at){
+  const parsedClose=dhakaLocalDateTimeToIso(parsed.data.closes_at);
+  if(!parsedClose||new Date(parsedClose).getTime()<=Date.now())redirect("/app/polls?error=close-time");
+  closesAt=parsedClose;
+ }
  const mess=await getCurrentMess();if(!mess)redirect("/app/setup");
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/auth/sign-in");
- const {error}=await supabase.from("polls").insert({mess_id:mess.id,created_by:user.id,question:parsed.data.question,options,allow_multiple:parsed.data.allow_multiple==="yes",closes_at:parsed.data.closes_at||null});
+ const {error}=await supabase.from("polls").insert({mess_id:mess.id,created_by:user.id,question:parsed.data.question,options,allow_multiple:parsed.data.allow_multiple==="yes",closes_at:closesAt});
  if(error)redirect("/app/polls?error=create");redirect("/app/polls?saved=1");
 }
 export async function castVote(formData:FormData){

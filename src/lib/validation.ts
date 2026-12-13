@@ -12,3 +12,9 @@ export const dhakaLocalDateTimeSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}T(?:
   return isoDateSchema.safeParse(date).success;
 }, "Enter a valid local date and time");
 export const isoTimeSchema = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
+
+export function dhakaLocalDateTimeToIso(value: string): string | null {
+  if (!dhakaLocalDateTimeSchema.safeParse(value).success) return null;
+  const timestamp = new Date(`${value}:00+06:00`);
+  return Number.isFinite(timestamp.getTime()) ? timestamp.toISOString() : null;
+}

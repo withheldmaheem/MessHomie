@@ -46,8 +46,17 @@ export function PushControls({publicKey}:{publicKey:string}){
  }
  async function disable(){
   setBusy(true);
-  try{const registration=await navigator.serviceWorker.ready;const subscription=await registration.pushManager.getSubscription();if(subscription){await removePushSubscription(subscription.endpoint);await subscription.unsubscribe();}setState("disabled");}
-  catch{setState("error");}
+  try{
+   const registration=await navigator.serviceWorker.ready;
+   const subscription=await registration.pushManager.getSubscription();
+   if(subscription){
+    const result=await removePushSubscription(subscription.endpoint);
+    if(!result.ok)throw new Error("Server subscription could not be removed");
+    const unsubscribed=await subscription.unsubscribe();
+    if(!unsubscribed)throw new Error("Browser subscription could not be removed");
+   }
+   setState("disabled");
+  }catch{setState("error");}
   finally{setBusy(false);}
  }
  return <section className="content-panel">
