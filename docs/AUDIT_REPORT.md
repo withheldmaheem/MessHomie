@@ -80,3 +80,28 @@ Custom allocation weights are configured per expense and are not yet reusable mo
 4. Edge Functions deploy from the same reviewed commit; scheduler secrets and delivery are verified.
 5. Vercel Preview for the final Fix branch commit is Ready and responsive smoke checks pass.
 6. Production release is separately approved; no merge to `main` occurs before that approval.
+
+
+## Role-based access audit (2026-12-13)
+
+A separate RBAC pass inspected the role resolver, module registry, workspace shell, key server actions, RLS catalog and SECURITY DEFINER function grants.
+
+### Findings and fixes on `audit/role-feature-completion`
+
+- **P1 fixed in branch:** the workspace shell previously rendered every module link to every role. The module registry now labels manager-only and owner-only routes, filters navigation using the active server-resolved role, and has unit tests for member/manager/owner visibility.
+- **P1 fixed in branch:** the Owner control center did not provide a workspace rename action despite the Owner's database permission. Added a validated Owner-only mess display-name update; slug and historical accounting identifiers remain unchanged.
+- Existing server-side route guards were confirmed on Owner control, Manager dashboard, Invitations and Handover. The route guards remain necessary even with filtered navigation.
+- Active Manager authority is resolved from the current Dhaka-month appointment. Expired appointments resolve as ordinary member access.
+- Production catalog inspection: all 48 public tables inspected have RLS enabled; no public application table in that catalog lacked RLS. SECURITY DEFINER function inspection found no EXECUTE grant to `anon`; client-callable functions are granted to `authenticated`, while trigger/helper functions are not.
+- Role/action inspection found key sensitive operations routed through database RPCs and/or RLS: finance review, meal correction review, meal-pattern management, bazar assignment/purchase, invitations, offboarding, handover, period freeze/reopen and settlement.
+
+See [ROLE_ACCESS_MATRIX.md](ROLE_ACCESS_MATRIX.md) for the current role map and remaining test requirements.
+
+### Still not accepted as complete
+
+- Full authenticated E2E coverage for member, Manager and Owner accounts is not yet present.
+- Direct URL denial and negative-path RPC/RLS tests need to be run for every restricted action.
+- Production has only migrations through 037; migrations 038–041 and matching Edge Function updates remain branch-only.
+- Dependency security/reproducible install gate remains open; the current CI install issue is being investigated separately.
+- The Owner control center currently includes workspace rename, manager appointment and member offboarding; broader billing plan, ownership transfer, destructive mess deletion or configurable timezone/currency settings are not implemented and are not being assumed as requirements.
+
