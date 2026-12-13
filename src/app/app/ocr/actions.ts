@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
 import { parseTakaToPaisa } from "@/lib/finance";
+import { isoDateSchema } from "@/lib/validation";
 export async function uploadReceiptDraft(formData:FormData){
  const file=formData.get("receipt");const rawText=String(formData.get("raw_text")??"").slice(0,12000);
  const merchant=String(formData.get("merchant")??"").trim().slice(0,120);
