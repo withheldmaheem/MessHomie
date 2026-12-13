@@ -636,13 +636,30 @@ function localeFromCookie(){
  const match=document.cookie.split(";").map(part=>part.trim()).find(part=>part.startsWith("messhub-locale="));
  return match?.split("=")[1]==="bn"||localStorage.getItem("messhub-locale")==="bn"?"bn":"en";
 }
+const notificationPrefixes: Array<[string,string]> = [
+ ["New notice: ","নতুন নোটিশ: "],
+ ["New poll: ","নতুন ভোট: "],
+ ["New event: ","নতুন ইভেন্ট: "],
+ ["Bazar assigned: ","বাজারের দায়িত্ব: "],
+ ["New maintenance request: ","নতুন রক্ষণাবেক্ষণ অনুরোধ: "],
+ ["You have been appointed as ","আপনাকে নিয়োগ দেওয়া হয়েছে: "],
+ ["Your monthly manager appointment begins ","আপনার মাসিক ম্যানেজারের দায়িত্ব শুরু: "],
+];
+function translateString(value:string){
+ const trimmed=value.trim();
+ if(bn[trimmed])return bn[trimmed]!;
+ for(const [prefix,translated] of notificationPrefixes){
+  if(trimmed.startsWith(prefix))return translated+trimmed.slice(prefix.length);
+ }
+ return null;
+}
 function applyBengali(root:HTMLElement){
  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
  let node:Node|null;
  while((node=walker.nextNode())){
   const parent=node.parentElement;
   if(!parent||parent.closest("script,style,noscript,textarea,[data-no-translate]"))continue;
-  const value=node.nodeValue??"",trimmed=value.trim(),translated=bn[trimmed];
+  const value=node.nodeValue??"",trimmed=value.trim(),translated=translateString(trimmed);
   if(!translated)continue;
   const leading=value.match(/^\s*/)?.[0]??"",trailing=value.match(/\s*$/)?.[0]??"";
   node.nodeValue=leading+translated+trailing;
@@ -653,7 +670,7 @@ function applyBengali(root:HTMLElement){
   for(const attribute of attributes){
    const value=element.getAttribute(attribute);
    if(!value)continue;
-   const translated=bn[value.trim()];
+   const translated=translateString(value);
    if(translated)element.setAttribute(attribute,translated);
   }
  }
