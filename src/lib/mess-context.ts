@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { resolveEffectiveMessRole } from "@/lib/roles";
 
 export type MessSummary = { id: string; name: string; slug: string; role: string };
 function currentDhakaMonth() {
@@ -33,9 +34,7 @@ export async function getUserMesses(): Promise<MessSummary[]> {
   return (data ?? []).flatMap((row) => {
     const mess = Array.isArray(row.messes) ? row.messes[0] : row.messes;
     if (!mess) return [];
-    const role = row.role === "owner"
-      ? "owner"
-      : roleByMess.get(row.mess_id) ?? (row.role === "archived_member" ? "archived_member" : "member");
+    const role = resolveEffectiveMessRole(row.role, roleByMess.get(row.mess_id));
     return [{ id: mess.id, name: mess.name, slug: mess.slug, role }];
   });
 }
