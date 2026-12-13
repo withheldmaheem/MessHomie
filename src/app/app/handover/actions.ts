@@ -4,7 +4,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
 export async function createHandover(formData:FormData){
- const schema=z.object({month_start:z.string().regex(/^\\d{4}-\\d{2}-01$/),notes:z.string().trim().max(2000).optional()});
+ const schema=z.object({month_start:z.string().regex(/^\d{4}-\d{2}-01$/),notes:z.string().trim().max(2000).optional()});
  const parsed=schema.safeParse({month_start:formData.get("month_start"),notes:formData.get("notes")||undefined});
  if(!parsed.success)redirect("/app/handover?error=details");
  const mess=await getCurrentMess();if(!mess||mess.role!=="owner")redirect("/app/handover?error=forbidden");
