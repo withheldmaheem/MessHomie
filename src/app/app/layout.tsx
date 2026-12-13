@@ -6,7 +6,7 @@ import { getCurrentMess } from "@/lib/mess-context";
 export default async function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const [mess, supabase] = await Promise.all([getCurrentMess(), createClient()]);
   const { data: { user } } = await supabase.auth.getUser();
-  return <WorkspaceShell>
+  return <WorkspaceShell role={mess?.role ?? "member"}>
     {mess && user && <NotificationLive messId={mess.id} userId={user.id} />}
     {children}
   </WorkspaceShell>;
