@@ -6,7 +6,8 @@ import { getVisibleModules } from "@/lib/modules";
 import { signOut } from "@/app/auth/actions";
 
 export function WorkspaceShell({ children, role }: { children: React.ReactNode; role: string }) {
-  const pathname = usePathname();\n  const visibleModules = getVisibleModules(role);
+  const pathname = usePathname();
+  const visibleModules = getVisibleModules(role);
   const [open, setOpen] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [locale, setLocale] = useState<"bn" | "en">("en");
