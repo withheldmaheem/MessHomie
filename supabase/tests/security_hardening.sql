@@ -31,5 +31,23 @@ begin
   if to_regclass('public.push_delivery_attempts') is null then
     raise exception 'Per-device push delivery tracking table missing';
   end if;
+  if has_function_privilege('authenticated','public.meal_cutoff_passed(uuid,date,public.meal_slot)','EXECUTE')
+     or has_function_privilege('anon','public.meal_cutoff_passed(uuid,date,public.meal_slot)','EXECUTE') then
+    raise exception 'Internal meal cutoff helper must not be directly executable by client roles';
+  end if;
+  if exists(select 1 from pg_policies where schemaname='public' and tablename='bazar_lists'
+      and policyname='bazar_lists_member_insert') then
+    raise exception 'Redundant bazar_lists_member_insert policy should be removed';
+  end if;
+  if exists(
+    select 1 from pg_policies
+    where schemaname='public'
+      and (
+        regexp_replace(coalesce(qual,''), '\\(select auth\\.uid\\(\\)\\)', '', 'g') ~ 'auth\\.uid\\(\\)'
+        or regexp_replace(coalesce(with_check,''), '\\(select auth\\.uid\\(\\)\\)', '', 'g') ~ 'auth\\.uid\\(\\)'
+      )
+  ) then
+    raise exception 'RLS auth.uid() calls must use scalar subqueries';
+  end if;
 end;
 $$;
