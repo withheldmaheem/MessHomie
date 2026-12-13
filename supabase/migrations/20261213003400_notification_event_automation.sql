@@ -66,7 +66,7 @@ create or replace function public.notify_bazar_assignee()
 returns trigger language plpgsql security definer set search_path=public as $fn$
 begin
   if new.assigned_to is not null and (tg_op='INSERT' or new.assigned_to is distinct from old.assigned_to) then
-    perform public.insert_mess_notification(new.mess_id,new.assigned_to,new.created_by,'bazar.assigned',
+    perform public.insert_mess_notification(new.mess_id,new.assigned_to,auth.uid(),'bazar.assigned',
       'Bazar assigned: '||new.title,'A shopping list has been assigned to you.','/app/bazar');
   end if;
   return new;
