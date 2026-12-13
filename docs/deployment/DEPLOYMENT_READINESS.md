@@ -3,7 +3,7 @@
 ## Hosting and data
 - Target repository: `withheldmaheem/MessHomie`.
 - Hosting target: Vercel, pending Git provider authorization for the `withheldmaheem` namespace.
-- Database/auth/storage: user-authorized reuse of the existing Supabase `Campus Connect` project in the `CampusConnect` Free organization for MessHomie. The project ref is `dtroepfbsssmnlpqndfq` (`ap-northeast-2`). The application schema, auth provisioning trigger, private storage buckets, and 36 migrations are now installed there. The Supabase dashboard display name still reads `Campus Connect`; rename it manually in Project Settings if desired.
+- Database/auth/storage: user-authorized reuse of the existing Supabase `Campus Connect` project in the `CampusConnect` Free organization for MessHomie. The project ref is `dtroepfbsssmnlpqndfq` (`ap-northeast-2`). The application schema, auth provisioning trigger, private storage buckets, and 37 migrations are now installed there. The Supabase dashboard display name still reads `Campus Connect`; rename it manually in Project Settings if desired.
 - Default business timezone: `Asia/Dhaka`; timestamps stored in UTC.
 
 ## Free-tier guardrails
