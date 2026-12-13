@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
+import { monthStartSchema } from "@/lib/validation";
 
 const schema = z.object({
   user_id: z.string().uuid(),
