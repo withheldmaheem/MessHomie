@@ -35,7 +35,7 @@ const schema = z.object({
   provider: z.string().trim().max(100).optional(),
   account_reference: z.string().trim().max(120).optional(),
   monthly_cost: z.string().max(18).optional(),
-  renewal_date: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/).optional(),
+  renewal_date: isoDateSchema.optional(),
   secret: z.string().max(500).optional(),
 });
 export async function createUtility(formData: FormData) {
