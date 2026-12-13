@@ -39,6 +39,14 @@ begin
       and policyname='bazar_lists_member_insert') then
     raise exception 'Redundant bazar_lists_member_insert policy should be removed';
   end if;
+  if to_regclass('public.bazar_lists_id_mess_unique') is not null
+     or to_regclass('public.month_periods_id_mess_unique') is not null then
+    raise exception 'Duplicate standalone unique indexes were not removed';
+  end if;
+  if to_regclass('public.bazar_lists_id_mess_uq') is null
+     or to_regclass('public.month_periods_id_mess_uq') is null then
+    raise exception 'Composite unique indexes required by foreign keys must remain';
+  end if;
   if exists(
     select 1 from pg_policies
     where schemaname='public'
