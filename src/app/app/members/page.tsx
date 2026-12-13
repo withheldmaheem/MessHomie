@@ -1,21 +1,34 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
+import { resolveEffectiveMessRole } from "@/lib/roles";
 
 const roleLabels: Record<string, string> = {
   owner: "Owner", first_manager: "First Manager", second_manager: "Second Manager",
   member: "Member", archived_member: "Archived Member",
 };
 
+function currentDhakaMonth() {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit" }).formatToParts(new Date());
+  return `${parts.find((part) => part.type === "year")?.value}-${parts.find((part) => part.type === "month")?.value}-01`;
+}
+
 export default async function MembersPage() {
   const mess = await getCurrentMess();
   if (!mess) redirect("/app/setup");
   const supabase = await createClient();
-  const { data: members, error } = await supabase.from("mess_memberships")
-    .select("user_id,role,status,joined_at,profiles(display_name,avatar_url)")
-    .eq("mess_id", mess.id)
-    .order("joined_at", { ascending: true });
-  if (error) throw new Error("Unable to load member directory");
+  const [{ data: members, error }, { data: appointments, error: appointmentError }] = await Promise.all([
+    supabase.from("mess_memberships")
+      .select("user_id,role,status,joined_at,profiles(display_name,avatar_url)")
+      .eq("mess_id", mess.id)
+      .order("joined_at", { ascending: true }),
+    supabase.from("manager_appointments")
+      .select("appointee_user_id,appointed_role")
+      .eq("mess_id", mess.id)
+      .eq("month_start", currentDhakaMonth()),
+  ]);
+  if (error || appointmentError) throw new Error("Unable to load member directory");
+  const currentManagerRoles = new Map((appointments ?? []).map((appointment) => [appointment.appointee_user_id, appointment.appointed_role]));
   const active = (members ?? []).filter((member) => member.status === "active");
   const archived = (members ?? []).filter((member) => member.status !== "active");
   return <div className="page-stack">
@@ -27,7 +40,7 @@ export default async function MembersPage() {
         return <article className="member-row" key={member.user_id}>
           <span className="avatar" aria-hidden="true">{label.slice(0,1).toUpperCase()}</span>
           <div className="member-details"><b>{label}</b><small>Member since {new Date(member.joined_at).toLocaleDateString("en-BD", { timeZone: "Asia/Dhaka", dateStyle: "medium" })}</small></div>
-          <span className="status-chip">{roleLabels[member.role] ?? member.role}</span>
+          <span className="status-chip">{roleLabels[resolveEffectiveMessRole(member.role, currentManagerRoles.get(member.user_id))]}</span>
         </article>;
       }) : <p className="empty-copy">No active members found.</p>}
     </section>
