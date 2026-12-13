@@ -78,7 +78,7 @@ begin
       and received_on>=p_month and received_on<(p_month+interval '1 month')::date
     union
     select ea.user_id from public.expense_allocations ea join public.expenses e on e.id=ea.expense_id
-      where e.mess_id=p_mess_id and e.status='approved' and e.incurred_on>=p_month and e.incurred_on<(p_month+interval '1 month')::date
+      where ea.mess_id=p_mess_id and e.mess_id=p_mess_id and e.status='approved' and e.incurred_on>=p_month and e.incurred_on<(p_month+interval '1 month')::date
   ), member_deposits as (
     select member_user_id,sum(amount_paisa)::bigint as amount from public.deposits
       where mess_id=p_mess_id and status='approved' and received_on>=p_month and received_on<(p_month+interval '1 month')::date
