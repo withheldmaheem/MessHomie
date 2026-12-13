@@ -14,7 +14,7 @@ Reviewed:
 - Module registry, role resolver, middleware, tenant context and Supabase server/client setup.
 - Authentication actions and sign-in/sign-up paths.
 - All 22 workspace Server Action files.
-- 20 form-heavy module pages for submit controls, feedback and role-dependent visibility, including Meals, Finance, Bazar, Bills, Budget, Notifications, Messages, Invitations, Documents, Disputes, Events, Feed, Governance, Handover, Leave, Maintenance, Notices, Polls, OCR, Reports and Utilities.
+- 20 form-heavy module pages for submit controls, feedback and role-dependent visibility, plus dashboard quick links, Setup, Manager, Members, Reports and the generic module fallback.
 - All four Edge Function source files and relevant Production deployed function snapshots.
 - Migrations 038–043 and Production migration/schema/function state.
 - CI and manual Production deployment workflows.
@@ -109,7 +109,7 @@ The full PR CI workflow runs PostgreSQL migration/RLS tests, Edge Function typec
 9. Added migration 043 to revoke direct client execution of the internal `meal_cutoff_passed()` SECURITY DEFINER helper.
 10. Added module-registry role enforcement to the generic workspace fallback route.
 11. Centralized Asia/Dhaka local date-time conversion for poll deadlines, events and bills, with regression tests.
-12. Corrected Excel export numeric-cell detection for positive and negative paisa amounts.\n13. Finance now gracefully disables custom allocations until the required table/RPC migration is available, without breaking other Finance actions.\n14. Migration 044 removes the two confirmed standalone duplicate unique indexes while preserving the FK-backed composite indexes; regression assertions verify both sides.
+12. Corrected Excel export numeric-cell detection for positive and negative paisa amounts.\n13. Finance now gracefully disables custom allocations until the required table/RPC migration is available, without breaking other Finance actions.\n14. Migration 044 removes the two confirmed standalone duplicate unique indexes while preserving the FK-backed composite indexes; regression assertions verify both sides.\n15. Dashboard quick-access links now use the active role's visible-module registry, so regular members no longer see Manager-only shortcuts.
 
 ## Production findings deliberately not changed
 
