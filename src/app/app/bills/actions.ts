@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
-import { dhakaLocalDateTimeSchema, isoDateSchema } from "@/lib/validation";
+import { dhakaLocalDateTimeSchema, dhakaLocalDateTimeToIso, isoDateSchema } from "@/lib/validation";
 import { parseTakaToPaisa } from "@/lib/finance";
 
 const createSchema = z.object({
@@ -45,11 +45,11 @@ export async function createBillReminder(formData: FormData) {
       .eq("mess_id",mess.id).eq("user_id",parsed.data.assigned_to).eq("status","active").maybeSingle();
     if(!assignee)redirect("/app/bills?error=assignee");
   }
-  const due = new Date(`${parsed.data.due_at}:00+06:00`);
-  if (!Number.isFinite(due.getTime())) redirect("/app/bills?error=date");
+  const due = dhakaLocalDateTimeToIso(parsed.data.due_at);
+  if (!due) redirect("/app/bills?error=date");
   const coreRecord = {
     mess_id: mess.id, created_by: user.id, title: parsed.data.title,
-    amount_paisa: amount, due_at: due.toISOString(), assigned_to: parsed.data.assigned_to ?? null,
+    amount_paisa: amount, due_at: due, assigned_to: parsed.data.assigned_to ?? null,
   };
   const { error } = await supabase.from("bill_reminders").insert({
     ...coreRecord,
