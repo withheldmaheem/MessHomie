@@ -11,14 +11,16 @@ Deno.serve(async (request) => {
   const publicKey = Deno.env.get("VAPID_PUBLIC_KEY");
   const privateKey = Deno.env.get("VAPID_PRIVATE_KEY");
   const subject = Deno.env.get("VAPID_SUBJECT");
-  if (!url || !serviceKey || !publicKey || !privateKey || !subject) {
-    return json({ error: "Push delivery is not configured" }, 503);
-  }
+  if (!url || !serviceKey) return json({ error: "Outbox service is not configured" }, 503);
   if (request.headers.get("authorization") !== "Bearer " + serviceKey) {
     return json({ error: "Service authorization required" }, 401);
   }
 
   const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+  const dueBills = await admin.rpc("enqueue_due_bill_notifications");
+  if (dueBills.error) return json({ error: "Unable to enqueue due bill notifications" }, 500);
+  const billNotifications = Number(dueBills.data ?? 0);
+  if (!publicKey || !privateKey || !subject) return json({ error: "Push delivery is not configured", billNotifications }, 503);
   const now = new Date();
   const staleClaim = new Date(now.getTime() - 5 * 60 * 1000).toISOString();
   const readRetentionCutoff = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
@@ -133,5 +135,5 @@ Deno.serve(async (request) => {
     }).eq("id", notification.id);
   }
 
-  return json({ claimed, sent, stale, failed, skipped });
+  return json({ claimed, sent, stale, failed, skipped, billNotifications });
 });
