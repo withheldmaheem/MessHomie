@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
+import { isoDateSchema } from "@/lib/validation";
 
 const requestSchema = z.object({
   starts_on: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/),
