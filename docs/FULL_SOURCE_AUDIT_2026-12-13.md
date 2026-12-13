@@ -94,7 +94,7 @@ A structural scan of all 105 public RLS policies found each policy uses at least
 
 ### P2 — Deployment gate
 
-The full PR CI workflow runs PostgreSQL migration/RLS tests, Edge Function typecheck, browser smoke/accessibility and production build. The manual Production workflow previously reran only npm audit, lint, typecheck and unit tests before deploy. On this audit branch it now requires successful full CI for the exact selected main SHA and checks out that exact SHA. The Vercel CLI remains installed as `vercel@latest`; a reviewed pinned version is still required before release.
+The full PR CI workflow runs PostgreSQL migration/RLS tests, Edge Function typecheck, browser smoke/accessibility and production build. The manual Production workflow previously reran only npm audit, lint, typecheck and unit tests before deploy. On this audit branch it now requires successful full CI for the exact selected main SHA and checks out that exact SHA. The audit branch pins the Vercel CLI to `69.1.0`, the version recorded in the last successful Production deployment logs, to make the CLI step reproducible.
 
 ## Source fixes committed on this branch
 
@@ -104,7 +104,7 @@ The full PR CI workflow runs PostgreSQL migration/RLS tests, Edge Function typec
 4. Added explicit invitation revocation and Owner offboarding success/error outcomes, accessible page feedback and self-offboarding protection.
 5. Made push subscription removal report database failures; the browser control now checks the server result before local unsubscribe.
 6. Rejected invalid budget month query parameters.
-7. Added exact-commit full-CI gating and exact-SHA checkout to manual Production deployment.
+7. Added exact-commit full-CI gating, exact-SHA checkout and pinned Vercel CLI `69.1.0` to manual Production deployment.
 8. Added migration 042 to rewrite all 48 identified `auth.uid()` RLS predicates as scalar subqueries without changing authorization logic; removed the exact duplicate `bazar_lists_member_insert` policy.
 9. Added migration 043 to revoke direct client execution of the internal `meal_cutoff_passed()` SECURITY DEFINER helper.
 10. Added module-registry role enforcement to the generic workspace fallback route.
