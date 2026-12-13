@@ -9,7 +9,7 @@ import { monthStartSchema } from "@/lib/validation";
 const schema = z.object({
   user_id: z.string().uuid(),
   role: z.enum(["first_manager", "second_manager"]),
-  month_start: z.string().regex(/^\\d{4}-\\d{2}-01$/),
+  month_start: monthStartSchema,
   mode: z.enum(["direct", "after_vote"]),
 });
 export async function appointManager(formData: FormData) {
