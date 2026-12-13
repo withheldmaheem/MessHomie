@@ -37,7 +37,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@1e60f620b9541d7c6b9c4a2b9c1c7c3a6e9c3b8a # v4.0.4
+        uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
