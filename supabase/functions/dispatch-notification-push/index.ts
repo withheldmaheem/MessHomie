@@ -65,6 +65,7 @@ Deno.serve(async (request) => {
   });
   let sent = 0;
   let stale = 0;
+  let failed = 0;
   for (const subscription of subscriptions) {
     try {
       await webpush.sendNotification({
@@ -77,8 +78,10 @@ Deno.serve(async (request) => {
       if (statusCode === 404 || statusCode === 410) {
         await admin.from("push_subscriptions").delete().eq("id", subscription.id);
         stale++;
+      } else {
+        failed++;
       }
     }
   }
-  return json({ sent, stale });
+  return json({ sent, stale, failed });
 });
