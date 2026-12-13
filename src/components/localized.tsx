@@ -609,6 +609,23 @@ Object.assign(bn, {
  "Removed members immediately lose access to this mess through membership-based RLS.":"সদস্য অপসারণের সঙ্গে সঙ্গে membership-based RLS দিয়ে মেসের প্রবেশাধিকার বন্ধ হয়।"
 });
 
+
+Object.assign(bn, {
+ "One home.":"একটি বাসা।","Everything in sync.":"সবকিছু একসাথে, সুশৃঙ্খল।",
+ "THE SMARTER WAY TO LIVE TOGETHER":"একসাথে থাকার আরও স্মার্ট উপায়",
+ "Meals, money, responsibilities and everyday moments — organized in one calm, transparent space for shared living.":"মিল, অর্থ, দায়িত্ব ও প্রতিদিনের মুহূর্ত—যৌথ জীবনকে সহজ ও স্বচ্ছ রাখতে এক জায়গায় সাজানো।",
+ "Open your workspace":"আপনার ওয়ার্কস্পেস খুলুন","Private by design · Invite only":"ব্যক্তিগতভাবে তৈরি · শুধু আমন্ত্রণে প্রবেশ",
+ "Multi-mess":"একাধিক মেস","One account, many homes":"এক অ্যাকাউন্টে একাধিক বাসা","Fair accounting":"স্বচ্ছ হিসাব",
+ "Integer paisa ledger":"পূর্ণসংখ্যা পয়সার লেজার","Built for Bangladesh":"বাংলাদেশের জন্য তৈরি","Asia/Dhaka timezone":"Asia/Dhaka সময় অঞ্চল",
+ "A SHARED SPACE THAT WORKS":"কার্যকর একটি যৌথ ওয়ার্কস্পেস","Everything has its place.":"সবকিছুর জন্য নির্দিষ্ট জায়গা।",
+ "Transparent finance":"স্বচ্ছ আর্থিক হিসাব","Daily meal planning, meal units and shared meal records.":"দৈনিক মিল পরিকল্পনা, মিল ইউনিট ও যৌথ মিলের হিসাব।",
+ "Deposits, expense reviews and fair month-end allocation.":"জমা, খরচ পর্যালোচনা ও মাস শেষে ন্যায্য হিসাব বণ্টন।",
+ "Notices, polls, events and private conversations.":"নোটিশ, ভোট, ইভেন্ট ও ব্যক্তিগত কথোপকথন।",
+ "Invitations, roles, governance and operational oversight.":"আমন্ত্রণ, ভূমিকা, পরিচালনা ও কার্যক্রমের তদারকি।",
+ "Built for better shared living.":"আরও ভালো যৌথ জীবনের জন্য তৈরি।",
+ "Sign in":"সাইন ইন","Join with invitation ↗":"আমন্ত্রণের মাধ্যমে যুক্ত হন ↗"
+});
+
 function localeFromCookie(){
  const match=document.cookie.split(";").map(part=>part.trim()).find(part=>part.startsWith("messhub-locale="));
  return match?.split("=")[1]==="bn"||localStorage.getItem("messhub-locale")==="bn"?"bn":"en";
