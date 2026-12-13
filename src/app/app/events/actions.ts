@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
+import { dhakaLocalDateTimeSchema } from "@/lib/validation";
 
 const eventSchema = z.object({
   title: z.string().trim().min(3).max(120),
