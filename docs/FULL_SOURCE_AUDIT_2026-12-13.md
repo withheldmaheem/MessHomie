@@ -127,7 +127,7 @@ The Production workflow on this audit branch now requires a successful full CI r
 ## Remaining audit and remediation work
 
 1. Complete manual review of every remaining page/component and all 25 module button/action paths, including keyboard, mobile and failure states.
-2. Review every RLS policy expression for the 19 multiple-permissive-policy findings and 48 auth-initplan findings; generate a migration only after policy equivalence tests.
+2. Re-run Supabase advisors after migrations 042–043 are approved/applied; verify all 48 init-plan findings clear and re-evaluate the remaining multiple-permissive-policy findings.
 3. Review all 37 client-callable SECURITY DEFINER functions individually; explicitly classify intended RPCs vs internal helpers and verify `auth.uid()`, tenant membership, role, state transition, search_path and grants.
 4. Inspect all 152 unindexed foreign keys against actual indexes and query plans; add only justified indexes.
 5. Add authenticated Playwright journeys for Member, Manager and Owner, including cross-tenant negative paths, private messages, invitation lifecycle, meal cutoff/corrections, Bazar-to-expense, maker-checker finance, settlement, bills, budgets, OCR and documents.
