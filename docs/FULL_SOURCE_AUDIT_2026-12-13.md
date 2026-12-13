@@ -77,7 +77,7 @@ Latest Production advisor snapshot reports:
 | Duplicate indexes | 2 | Remove only after verifying constraints/dependencies. |
 | Unused indexes | 3 | Do not drop based on a short observation window; compare workload/query plans first. |
 
-A structural scan of all 105 public RLS policies found each policy uses at least one user, tenant-membership, role or conversation-membership guard pattern. This does not replace semantic negative-path testing. A static scan of authenticated-executable SECURITY DEFINER functions found `meal_cutoff_passed(mess_id,date,slot)` as the only one without a caller/tenant guard pattern. Migration 043 revokes direct client execution of this internal helper; trusted SECURITY DEFINER callers retain owner execution. No `anon` EXECUTE grant was found in the inspected SECURITY DEFINER catalog.
+A structural scan of all 105 public RLS policies found each policy uses at least one user, tenant-membership, role or conversation-membership guard pattern. This does not replace semantic negative-path testing. The Production catalog contains 54 SECURITY DEFINER functions; all 54 have a configured `search_path`. Of these, 37 are executable by `authenticated`, and none are executable by `anon`. A static guard-pattern scan found `meal_cutoff_passed(mess_id,date,slot)` as the only authenticated-executable function without a caller/tenant guard pattern. Migration 043 revokes direct client execution of this internal helper; trusted SECURITY DEFINER callers retain owner execution. A full semantic review of the remaining 36 is still required.
 
 ### P1/P2 — Date/time and client/server state mismatches
 
