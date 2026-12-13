@@ -56,6 +56,7 @@ export async function sendTestPush():Promise<{ok:boolean;message:string}>{
  if(error||!notification)return {ok:false,message:"Could not create a test notification."};
  const {data,error:pushError}=await supabase.functions.invoke("dispatch-notification-push",{body:{notification_id:notification.id}});
  if(pushError)return {ok:false,message:"Push delivery failed. Check the VAPID configuration and Edge Function."};
- if(!data?.sent)return {ok:false,message:"No active push subscription was found for this device."};
+ if(!data?.sent && !data?.failed)return {ok:false,message:"No active push subscription was found for this device."};
+ if(data?.failed)return {ok:false,message:"Push delivery was partial: "+Number(data.sent||0)+" sent, "+Number(data.failed||0)+" failed. Check the Edge Function logs."};
  return {ok:true,message:"Test push sent to "+data.sent+" device(s)."};
 }
