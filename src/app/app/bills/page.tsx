@@ -17,6 +17,8 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
   if (error) throw new Error("Unable to load bill reminders");
   const params = await searchParams;
   const canManage = ["owner", "first_manager", "second_manager"].includes(mess.role);
+  const {data:members}=canManage?await supabase.from("mess_memberships").select("user_id,profiles(display_name)")
+    .eq("mess_id",mess.id).eq("status","active").order("joined_at"):{data:[]};
   return <div className="page-stack">
     <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · DUE DATES</span><h1>Bill reminders</h1><p className="muted">Track rent, electricity, gas, internet and other recurring bills.</p></div><span className="module-icon large">◷</span></div>
     {params.saved && <p className="notice-success" role="status">Bill reminder created.</p>}
