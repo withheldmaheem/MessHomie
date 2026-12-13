@@ -14,16 +14,19 @@ concurrency:
 
 jobs:
   dispatch:
+    # Scheduled runs execute on the default branch; manual runs from other refs are denied.
+    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
+    environment: production
     steps:
       - name: Validate scheduler secrets
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
-          test -n "$SUPABASE_URL" || (echo "Missing repository secret SUPABASE_URL" && exit 1)
-          test -n "$SUPABASE_SERVICE_ROLE_KEY" || (echo "Missing repository secret SUPABASE_SERVICE_ROLE_KEY" && exit 1)
+          test -n "$SUPABASE_URL" || (echo "Missing production Environment secret SUPABASE_URL" && exit 1)
+          test -n "$SUPABASE_SERVICE_ROLE_KEY" || (echo "Missing production Environment secret SUPABASE_SERVICE_ROLE_KEY" && exit 1)
       - name: Dispatch notification outbox and 24-hour read cleanup
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
