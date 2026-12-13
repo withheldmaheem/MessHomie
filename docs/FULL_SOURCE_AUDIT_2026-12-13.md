@@ -104,7 +104,7 @@ A read-only review of Production SECURITY DEFINER functions found no `anon` EXEC
 
 The full PR CI workflow runs PostgreSQL migration/RLS tests, Edge Function typecheck, browser smoke/accessibility and production build. The manual Production workflow currently reruns npm audit, lint, typecheck and unit tests, then builds/deploys with Vercel; it does not rerun the PostgreSQL/RLS integration tests, Edge Function typecheck or Playwright/accessibility suite. The Vercel CLI is installed as `vercel@latest`, which is not reproducible.
 
-The Production workflow should require a successful full CI run for the exact main SHA and use a reviewed pinned Vercel CLI version before release.
+The Production workflow on this audit branch now requires a successful full CI run for the exact selected main SHA and checks out that exact SHA. A reviewed pinned Vercel CLI version is still required before release.
 
 ## Source fixes committed on this branch
 
@@ -114,6 +114,7 @@ The Production workflow should require a successful full CI run for the exact ma
 4. Invitation revocation and Owner offboarding now return explicit success/error outcomes; the page displays accessible status feedback instead of silently ignoring failures.
 5. Push subscription removal now reports database failures instead of always returning success.
 6. Budget history rejects invalid month numbers in the query string.
+7. Manual Production workflow now checks for successful full CI on the exact commit SHA and checks out that exact SHA, rather than resolving the moving `main` branch during a run.
 
 ## Production findings deliberately not changed
 
