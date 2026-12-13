@@ -1,4 +1,5 @@
 import { formatPaisa } from "@/lib/finance";
+import { SubmitButton } from "@/components/submit-button";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
@@ -32,7 +33,7 @@ export default async function UtilitiesPage({ searchParams }: { searchParams: Pr
         <label>Monthly cost (৳)<input name="monthly_cost" inputMode="decimal" placeholder="1200.00"/></label>
         <label>Renewal date<input name="renewal_date" type="date"/></label>
         <label className="form-wide">Wi-Fi password / secret<input name="secret" type="password" autoComplete="new-password" maxLength={500} placeholder="Stored encrypted; only revealed on request"/></label>
-        <button className="primary-button" type="submit">Save utility</button>
+        <SubmitButton className="primary-button" type="submit">Save utility</SubmitButton>
       </form>
     </section>}
     <section className="content-panel"><div className="panel-heading"><div><h2>Shared services</h2><p>{utilities?.length ?? 0} records</p></div></div>
