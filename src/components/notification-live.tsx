@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 
 type IncomingNotification = {
   id: string;
+  kind: string;
   user_id: string;
   title: string;
   body: string | null;
@@ -26,6 +27,7 @@ export function NotificationLive({ messId, userId }: { messId: string; userId: s
         const notification = payload.new as IncomingNotification;
         if (notification.user_id !== userId) return;
         router.refresh();
+        if (notification.kind === "push_test") return;
         void (async () => {
           const { data, error } = await supabase.functions.invoke("dispatch-notification-push", {
             body: { notification_id: notification.id },
