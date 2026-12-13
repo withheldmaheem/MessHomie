@@ -3,13 +3,11 @@ name: Manual Production Deploy
 on:
   workflow_dispatch:
     inputs:
-      confirm_production:
-        description: "Confirm that you want to deploy the latest main commit to Production"
+      deploy_confirmation:
+        description: 'Type exactly "deploy" (lowercase) to deploy the latest main commit to Production. Any other value cancels.'
         required: true
-        type: choice
-        options:
-          - "No — cancel"
-          - "Yes — deploy to Production"
+        type: string
+        default: "CANCEL"
 
 permissions:
   contents: read
@@ -20,8 +18,8 @@ concurrency:
 
 jobs:
   deploy:
-    # A workflow_dispatch started from any other ref must never receive Production credentials.
-    if: ${{ github.ref == 'refs/heads/main' && inputs.confirm_production == 'Yes — deploy to Production' }}
+    # Production credentials are available only for an explicit "deploy" confirmation on main.
+    if: ${{ github.ref == 'refs/heads/main' && inputs.deploy_confirmation == 'deploy' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: production
