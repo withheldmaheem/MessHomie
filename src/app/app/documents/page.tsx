@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { SubmitButton } from "@/components/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
 import { uploadDocument } from "./actions";
@@ -26,7 +27,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
         <label>Document title<input name="title" required minLength={2} maxLength={160} placeholder="House rental agreement"/></label>
         <label>Who can view?<select name="visibility"><option value="managers">Managers and Owner</option><option value="all_members">All active members</option></select></label>
         <label className="form-wide">Choose file<input name="file" type="file" required accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.docx,.xlsx"/></label>
-        <button className="primary-button" type="submit">Upload securely</button>
+        <SubmitButton className="primary-button" type="submit">Upload securely</SubmitButton>
       </form>
     </section>}
     <section className="content-panel"><div className="panel-heading"><div><h2>Stored documents</h2><p>{files.length} files · signed download links expire after 60 seconds</p></div></div>
