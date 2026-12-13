@@ -17,7 +17,7 @@ function monthEnd(month: string) {
 }
 export default async function DashboardPage() {
   const [mess, messes] = await Promise.all([getCurrentMess(), getUserMesses()]);
-  if (!mess) return <div className="page-stack"><section className="welcome-panel"><div><span className="eyebrow">WELCOME TO MESSHUB</span><h1>Start your shared living space.</h1><p>Create your first mess workspace or join one with an invitation.</p><div className="hero-actions"><Link href="/app/setup" className="primary-button">Create a mess <span>→</span></Link></div></div></section></div>;
+  if (!mess) return <div className="page-stack"><section className="welcome-panel"><div><span className="eyebrow">WELCOME TO MESSHOMIE</span><h1>Start your shared living space.</h1><p>Create your first mess workspace or join one with an invitation.</p><div className="hero-actions"><Link href="/app/setup" className="primary-button">Create a mess <span>→</span></Link></div></div></section></div>;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/auth/sign-in");
