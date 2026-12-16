@@ -11,22 +11,22 @@ import { REACTIONS } from "@/lib/messages";
 type SearchParams={created?:string;sent?:string;conversation?:string;before?:string;read?:string;edited?:string;deleted?:string;reacted?:string;error?:string};
 export default async function MessagesPage({searchParams}:{searchParams:Promise<SearchParams>}){
  const params=await searchParams;
- const mess=await getCurrentMess();if(!mess)redirect("/app/setup");
+ const mess=await getCurrentMess();if(!mess)redirect("/app/setup");const messId=mess.id;
  const supabase=await createClient();
  const [{data:conversations,error},{data:members,error:memberError},{data:{user}}]=await Promise.all([
-  supabase.from("conversations").select("id,kind,title,created_at").eq("mess_id",mess.id).order("created_at",{ascending:false}).limit(50),
-  supabase.from("mess_memberships").select("user_id,profiles(display_name)").eq("mess_id",mess.id).eq("status","active"),
+  supabase.from("conversations").select("id,kind,title,created_at").eq("mess_id",messId).order("created_at",{ascending:false}).limit(50),
+  supabase.from("mess_memberships").select("user_id,profiles(display_name)").eq("mess_id",messId).eq("status","active"),
   supabase.auth.getUser()
  ]);
  if(error||memberError)throw new Error("Unable to load conversations");if(!user)redirect("/auth/sign-in");
  const ids=(conversations??[]).map(c=>c.id);
- const {data:participants}=ids.length?await supabase.from("conversation_members").select("conversation_id,user_id,last_read_at,profiles(display_name)").eq("mess_id",mess.id).in("conversation_id",ids):{data:[]};
+ const {data:participants}=ids.length?await supabase.from("conversation_members").select("conversation_id,user_id,last_read_at,profiles(display_name)").eq("mess_id",messId).in("conversation_id",ids):{data:[]};
  const activeConversation=(conversations??[]).find(c=>c.id===params.conversation);
  const activeId=activeConversation?.id;
  const activeParticipants=(participants??[]).filter(p=>p.conversation_id===activeId);
  const unreadCounts=await Promise.all((conversations??[]).map(async conversation=>{
   const own=(participants??[]).find(p=>p.conversation_id===conversation.id&&p.user_id===user.id);
-  let query=supabase.from("messages").select("id",{count:"exact",head:true}).eq("mess_id",mess.id).eq("conversation_id",conversation.id);
+  let query=supabase.from("messages").select("id",{count:"exact",head:true}).eq("mess_id",messId).eq("conversation_id",conversation.id);
   if(own?.last_read_at)query=query.gt("created_at",own.last_read_at);
   else query=query.neq("sender_id",user.id);
   const result=await query;
@@ -35,11 +35,11 @@ export default async function MessagesPage({searchParams}:{searchParams:Promise<
  const unreadByConversation=new Map(unreadCounts);
  async function loadMessages(){
   if(!activeId)return [];
-  let messageQuery=supabase.from("messages").select("id,conversation_id,sender_id,body,created_at,edited_at,deleted_at,attachment_path,attachment_name,attachment_mime_type,profiles(display_name)").eq("mess_id",mess.id).eq("conversation_id",activeId).order("created_at",{ascending:false}).limit(50);
+  let messageQuery=supabase.from("messages").select("id,conversation_id,sender_id,body,created_at,edited_at,deleted_at,attachment_path,attachment_name,attachment_mime_type,profiles(display_name)").eq("mess_id",messId).eq("conversation_id",activeId).order("created_at",{ascending:false}).limit(50);
   if(params.before)messageQuery=messageQuery.lt("created_at",params.before);
   const [{data:rows},{count}]=await Promise.all([
    messageQuery,
-   supabase.from("messages").select("id",{count:"exact",head:true}).eq("mess_id",mess.id).eq("conversation_id",activeId)
+   supabase.from("messages").select("id",{count:"exact",head:true}).eq("mess_id",messId).eq("conversation_id",activeId)
   ]);
   hasOlder=Boolean(rows&&rows.length===50);totalMessages=count??0;
   return rows??[];
@@ -82,7 +82,7 @@ export default async function MessagesPage({searchParams}:{searchParams:Promise<
    <div className="panel-heading"><div><h2>{titleFor(activeConversation,activeId)}</h2><p>{activeConversation.kind} · {namesFor(activeId).join(", ")}</p></div><form action={markConversationRead}><input type="hidden" name="conversation_id" value={activeId}/><SubmitButton className="text-action" type="submit">Mark read</SubmitButton></form></div>
    <p className="muted">{totalMessages} messages in this conversation · showing up to 50</p>
    {hasOlder&&olderHref&&<Link className="secondary-button load-older" href={olderHref}>Load older messages</Link>}
-   <RealtimeThread key={activeId} conversationId={activeId} messId={mess.id} userId={user.id} initialMessages={prepared} readers={readers}/>
+   <RealtimeThread key={activeId} conversationId={activeId} messId={messId} userId={user.id} initialMessages={prepared} readers={readers}/>
    <OfflineComposer conversationId={activeId} userId={user.id} clearDraft={params.sent==="1"&&params.conversation===activeId}/>
    <small className="muted">Attachments: images, PDF or text · maximum 10 MB</small>
   </section>:<section className="content-panel"><p className="empty-copy">Choose a conversation to view its messages. Only the selected conversation is loaded and subscribed to in real time.</p></section>}
