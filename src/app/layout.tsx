@@ -8,6 +8,7 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "");
 
 export const metadata: Metadata = {
   metadataBase: siteUrl ? new URL(siteUrl) : undefined,
+  ...(siteUrl ? { alternates: { canonical: "/" } } : {}),
   title: {
     default: "MessHomie — Mess Management & Shared Living App",
     template: "%s | MessHomie",
