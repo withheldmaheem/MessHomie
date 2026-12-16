@@ -60,7 +60,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
     <section className="content-panel"><div className="panel-heading"><div><h2>Upcoming and previous bills</h2><p>{bills?.length ?? 0} reminders</p></div></div>
       {bills?.length ? bills.map((bill) => <article className="ticket-item" key={bill.id}>
         <div className="ticket-heading"><div><b>{bill.title}</b><p>{new Date(bill.due_at).toLocaleString("en-BD", { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" })} · {taka(bill.amount_paisa)}</p></div><span className="status-chip">{bill.status}{recurrenceAvailable && bill.recurrence_frequency!=="none"?` · ${bill.recurrence_frequency}`:""}</span></div>
-        {canManage && <form action={updateBillStatus} className="ticket-update"><input type="hidden" name="id" value={bill.id}/><label>Status<select name="status" defaultValue={bill.status}><option value="pending">Pending</option><option value="paid">Paid</option><option value="dismissed">Dismissed</option></select></label><SubmitButton className="secondary-button" type="submit">Update</SubmitButton></form>}
+        {canManage && <ActionStateForm stateful={false} action={updateBillStatus} className="ticket-update"><input type="hidden" name="id" value={bill.id}/><label>Status<select name="status" defaultValue={bill.status}><option value="pending">Pending</option><option value="paid">Paid</option><option value="dismissed">Dismissed</option></select></label><SubmitButton className="secondary-button" type="submit">Update</SubmitButton></ActionStateForm>}
       </article>) : <p className="empty-copy">No bills scheduled yet.</p>}
     </section>
   </div>;
