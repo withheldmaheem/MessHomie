@@ -633,6 +633,25 @@ Object.assign(bn, {
 });
 
 
+const notificationPrefixes: Array<[string, string]> = [
+  ["New notice: ", "নতুন নোটিশ: "],
+  ["New poll: ", "নতুন ভোট: "],
+  ["New event: ", "নতুন ইভেন্ট: "],
+  ["Bazar assigned: ", "বাজারের দায়িত্ব: "],
+  ["New maintenance request: ", "নতুন রক্ষণাবেক্ষণ অনুরোধ: "],
+  ["You have been appointed as ", "আপনাকে নিয়োগ দেওয়া হয়েছে: "],
+  ["Your monthly manager appointment begins ", "আপনার মাসিক ম্যানেজারের দায়িত্ব শুরু: "],
+];
+
+function translateString(value: string): string | null {
+  const trimmed = value.trim();
+  if (bn[trimmed]) return bn[trimmed]!;
+  for (const [prefix, translated] of notificationPrefixes) {
+    if (trimmed.startsWith(prefix)) return translated + trimmed.slice(prefix.length);
+  }
+  return null;
+}
+
 function applyBengali(root: HTMLElement) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   let node: Node | null;
