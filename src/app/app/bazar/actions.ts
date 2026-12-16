@@ -30,26 +30,29 @@ export async function assignBazarList(formData:FormData){
  const supabase=await createClient();const {error}=await supabase.rpc("assign_bazar_list",{p_list_id:parsed.data.list_id,p_assignee:parsed.data.assignee});
  if(error)redirect("/app/bazar?error=assignment");redirect("/app/bazar?saved=1");
 }
-export async function markBazarItemPurchased(formData:FormData){
+export async function markBazarItemPurchased(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
  const schema=z.object({item_id:z.string().uuid(),cost_taka:z.string().trim().min(1).max(20)});
  const parsed=schema.safeParse({item_id:formData.get("item_id"),cost_taka:formData.get("cost_taka")});
- if(!parsed.success)redirect("/app/bazar?error=purchase");
- let amount:string;try{amount=parseTakaToPaisa(parsed.data.cost_taka).toString();}catch{redirect("/app/bazar?error=cost");}
+ if(!parsed.success)return zodFieldErrors(parsed.error);
+ let amount:string;try{amount=parseTakaToPaisa(parsed.data.cost_taka).toString()}catch{return {ok:false,fieldErrors:{cost_taka:"Enter a valid purchase cost."},message:"Please correct the purchase cost."};}
  const supabase=await createClient();const {error}=await supabase.rpc("update_bazar_item_purchase",{p_item_id:parsed.data.item_id,p_purchased:true,p_cost_paisa:amount});
- if(error)redirect("/app/bazar?error=purchase");redirect("/app/bazar?saved=1");
+ if(error)return formError("The purchase could not be recorded. Please try again.");
+ redirect("/app/bazar?saved=1");
 }
-export async function uploadBazarReceipt(formData:FormData){
+export async function uploadBazarReceipt(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
  const schema=z.object({list_id:z.string().uuid()});const parsed=schema.safeParse({list_id:formData.get("list_id")});
  const file=formData.get("receipt");
- if(!parsed.success||!(file instanceof File)||file.size<1||file.size>10*1024*1024||!["application/pdf","image/jpeg","image/png","image/webp"].includes(file.type))redirect("/app/bazar?error=receipt");
- const mess=await getCurrentMess();if(!mess)redirect("/app/setup");const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/auth/sign-in");
+ if(!parsed.success)return zodFieldErrors(parsed.error);
+ if(!(file instanceof File)||file.size<1||file.size>10*1024*1024||!["application/pdf","image/jpeg","image/png","image/webp"].includes(file.type))return {ok:false,fieldErrors:{receipt:"Choose a PDF or image file smaller than 10 MB."},message:"Please check the receipt file."};
+ const mess=await getCurrentMess();if(!mess)return formError("Select an active mess before uploading a receipt.");
+ const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/auth/sign-in");
  const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100)||"receipt";
  const storagePath=`${mess.id}/bazar/${parsed.data.list_id}/${crypto.randomUUID()}-${safeName}`;
  const bytes=await file.arrayBuffer();
  const {error:uploadError}=await supabase.storage.from("messhub-documents").upload(storagePath,bytes,{contentType:file.type,upsert:false});
- if(uploadError)redirect("/app/bazar?error=receipt-upload");
+ if(uploadError)return formError("The receipt upload failed. Please try again.");
  const {error:recordError}=await supabase.from("bazar_receipts").insert({mess_id:mess.id,list_id:parsed.data.list_id,storage_path:storagePath,mime_type:file.type,byte_size:file.size,uploaded_by:user.id});
- if(recordError){await supabase.storage.from("messhub-documents").remove([storagePath]);redirect("/app/bazar?error=receipt-record");}
+ if(recordError){await supabase.storage.from("messhub-documents").remove([storagePath]);return formError("The receipt could not be attached to the list; the uploaded file was removed.");}
  redirect("/app/bazar?receiptSaved=1");
 }
 export async function submitBazarExpense(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
