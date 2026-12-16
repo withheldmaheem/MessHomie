@@ -1,3 +1,4 @@
+import { ActionStateForm } from "@/components/action-state-form";
 "use client";
 
 import Link from "next/link";
@@ -93,7 +94,7 @@ export function WorkspaceShell({ children, role }: { children: React.ReactNode; 
         <div className="sidebar-bottom">
           <span className="avatar" aria-hidden="true">M</span>
           <span className="profile-label"><b>My account</b><small>Mess member</small></span>
-          <form action={signOut}><button className="signout" type="submit" aria-label="Sign out">↗</button></form>
+          <ActionStateForm stateful={false} action={signOut}><button className="signout" type="submit" aria-label="Sign out">↗</button></ActionStateForm>
         </div>
       </aside>
 
