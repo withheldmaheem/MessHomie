@@ -19,12 +19,18 @@ export async function createPoll(_previous:FormActionState,formData:FormData):Pr
  if(error)return formError("The poll could not be created. Please try again.");
  redirect("/app/polls?saved=1");
 }
-export async function castVote(formData:FormData){
- const pollId=z.string().uuid().safeParse(formData.get("poll_id"));if(!pollId.success)redirect("/app/polls?error=invalid-vote");
- const selected=formData.getAll("option").map(String).map(Number);if(!selected.length||selected.some(x=>!Number.isInteger(x)||x<0||x>11)||new Set(selected).size!==selected.length)redirect("/app/polls?error=invalid-vote");
- const mess=await getCurrentMess();if(!mess)redirect("/app/setup");const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/auth/sign-in");
+export async function castVote(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
+ const pollId=z.string().uuid().safeParse(formData.get("poll_id"));
+ if(!pollId.success)return formError("This poll reference is invalid.");
+ const selected=formData.getAll("option").map(String).map(Number);
+ if(!selected.length||selected.some(x=>!Number.isInteger(x)||x<0||x>11)||new Set(selected).size!==selected.length)return {ok:false,fieldErrors:{option:"Choose at least one valid option."},message:"Please select a valid poll response."};
+ const mess=await getCurrentMess();if(!mess)return formError("Select an active mess before voting.");
+ const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/auth/sign-in");
  const {data:poll,error}=await supabase.from("polls").select("id,options,allow_multiple,closes_at").eq("id",pollId.data).eq("mess_id",mess.id).single();
- if(error||!poll)redirect("/app/polls?error=poll-not-found");if(poll.closes_at&&new Date(poll.closes_at).getTime()<=Date.now())redirect("/app/polls?error=closed");if(selected.some(x=>x>=poll.options.length)||(selected.length>1&&!poll.allow_multiple))redirect("/app/polls?error=invalid-vote");
+ if(error||!poll)return formError("This poll could not be found.");
+ if(poll.closes_at&&new Date(poll.closes_at).getTime()<=Date.now())return formError("This poll is closed.");
+ if(selected.some(x=>x>=poll.options.length)||(selected.length>1&&!poll.allow_multiple))return {ok:false,fieldErrors:{option:"This poll accepts only the available options and voting mode."},message:"Please update your selection."};
  const {error:voteError}=await supabase.from("poll_votes").upsert({mess_id:mess.id,poll_id:poll.id,user_id:user.id,selected_options:selected,updated_at:new Date().toISOString()},{onConflict:"poll_id,user_id"});
- if(voteError)redirect("/app/polls?error=vote-failed");redirect("/app/polls?voted=1");
+ if(voteError)return formError("Your vote could not be saved. Please try again.");
+ redirect("/app/polls?voted=1");
 }
