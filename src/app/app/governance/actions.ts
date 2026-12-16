@@ -15,9 +15,10 @@ export async function nominateManager(_previous:FormActionState,formData:FormDat
  if(error)return formError("The nomination could not be submitted. Check eligibility and try again.");
  redirect("/app/governance?saved=1");
 }
-export async function voteManager(formData:FormData){
- const nominee=z.string().uuid().safeParse(formData.get("nominee_user_id"));if(!nominee.success)redirect("/app/governance?error=vote");
- const mess=await getCurrentMess();if(!mess)redirect("/app/setup");const supabase=await createClient();
- const {error}=await supabase.rpc("cast_manager_advisory_vote",{p_mess_id:mess.id,p_month_start:monthDhaka(),p_nominee_user_id:nominee.data});
- if(error)redirect("/app/governance?error=vote");redirect("/app/governance?voted=1");
+export async function voteManager(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
+ const nominee=z.string().uuid().safeParse(formData.get("nominee_user_id"));if(!nominee.success)return {ok:false,fieldErrors:{nominee_user_id:"Choose a valid nominee."},message:"Please select a candidate."};
+ const mess=await getCurrentMess();if(!mess)return formError("Select an active mess before voting.");
+ const supabase=await createClient();const {error}=await supabase.rpc("cast_manager_advisory_vote",{p_mess_id:mess.id,p_month_start:monthDhaka(),p_nominee_user_id:nominee.data});
+ if(error)return formError("Your advisory vote could not be saved. Please try again.");
+ redirect("/app/governance?voted=1");
 }
