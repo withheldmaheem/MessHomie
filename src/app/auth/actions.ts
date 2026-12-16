@@ -51,7 +51,7 @@ export async function requestPasswordReset(_previous:FormActionState,formData:Fo
  redirect("/auth/forgot-password?sent=1");
 }
 
-const passwordUpdate=z.object({password:z.string().min(10).max(128),confirm:z.string().min(10).max(128)}).refine(v=>v.password===v.confirm,{path:["confirm"]});
+const passwordUpdate=z.object({password:z.string().min(10).max(128),confirm:z.string().min(10).max(128)}).refine(v=>v.password===v.confirm,{path:["confirm"],message:"Passwords must match."});
 export async function updatePassword(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
  const parsed=passwordUpdate.safeParse({password:formData.get("password"),confirm:formData.get("confirm")});
  if(!parsed.success)return zodFieldErrors(parsed.error);
