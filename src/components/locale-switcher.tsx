@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect,useState } from "react";
 import { usePathname,useRouter } from "next/navigation";
 
 export function LocaleSwitcher({ initialLocale,initialTheme="light" }: { initialLocale:"bn"|"en";initialTheme?:"light"|"dark" }) {
@@ -7,6 +7,7 @@ export function LocaleSwitcher({ initialLocale,initialTheme="light" }: { initial
   const router=useRouter();
   const [locale,setLocale]=useState<"bn"|"en">(initialLocale);
   const [theme,setTheme]=useState<"light"|"dark">(initialTheme);
+  useEffect(()=>{const saved=localStorage.getItem("messhub-theme");const current=document.documentElement.dataset.theme;setTheme(saved==="dark"||saved==="light"?saved:current==="dark"?"dark":initialTheme);},[initialTheme]);
   if(pathname.startsWith("/app"))return null;
 
   function toggleLocale(){
