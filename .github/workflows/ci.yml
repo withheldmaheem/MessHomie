@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: ["main", "feat/**", "fix/**", "chore/**", "security/**", "audit/**"]
+    branches: ["main", "feat/**", "feature/**", "fix/**", "chore/**", "security/**", "audit/**"]
   pull_request:
     branches: ["main"]
 
@@ -11,8 +11,8 @@ permissions:
 
 # Keep every run; feature commits must not cancel the validation of earlier commits.
 concurrency:
-  group: ci-${{ github.ref }}-${{ github.sha }}
-  cancel-in-progress: false
+  group: ci-${{ github.ref }}-${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/feature/') && 'feature-branch' || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/feature/') }}
 
 jobs:
   quality:

@@ -1,7 +1,18 @@
+import type { Metadata } from "next";
 import { WorkspaceShell } from "@/components/workspace-shell";
 import { NotificationLive } from "@/components/notification-live";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
+
+export const metadata: Metadata = {
+  title: "Overview",
+  description: "Your private MessHomie dashboard for meals, shared expenses, member updates and mess operations.",
+  robots: {
+    index: false,
+    follow: false,
+    googleBot: { index: false, follow: false, noarchive: true },
+  },
+};
 
 export default async function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const [mess, supabase] = await Promise.all([getCurrentMess(), createClient()]);

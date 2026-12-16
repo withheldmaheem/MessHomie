@@ -33,8 +33,8 @@ self.addEventListener("fetch", (event) => {
 
 self.addEventListener("push", (event) => {
   let payload = {};
-  try { payload = event.data ? event.data.json() : {}; } catch { payload = { title: "MessHub", body: event.data?.text() ?? "" }; }
-  const title = typeof payload.title === "string" ? payload.title.slice(0, 100) : "MessHub notification";
+  try { payload = event.data ? event.data.json() : {}; } catch { payload = { title: "MessHomie", body: event.data?.text() ?? "" }; }
+  const title = typeof payload.title === "string" ? payload.title.slice(0, 100) : "MessHomie notification";
   const body = typeof payload.body === "string" ? payload.body.slice(0, 240) : "You have a new update.";
   const target = typeof payload.url === "string" && payload.url.startsWith("/") && !payload.url.startsWith("//") ? payload.url : "/app/notifications";
   event.waitUntil(self.registration.showNotification(title, {
