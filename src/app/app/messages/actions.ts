@@ -43,10 +43,11 @@ export async function sendMessage(_previousState:FormActionState,formData:FormDa
  if(error){if(attachmentPath)await supabase.storage.from("messhub-chat").remove([attachmentPath]);return {ok:false,fieldErrors:{body:"The message could not be sent. Please retry."},message:"Message was not sent."};}
  redirect("/app/messages?sent=1&conversation="+conversationId.data);
 }
-export async function markConversationRead(formData:FormData){
- const id=z.string().uuid().safeParse(formData.get("conversation_id"));if(!id.success)redirect("/app/messages?error=conversation");
+export async function markConversationRead(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
+ const id=z.string().uuid().safeParse(formData.get("conversation_id"));if(!id.success)return formError("The conversation reference is invalid.");
  const supabase=await createClient();const {error}=await supabase.rpc("mark_conversation_read",{p_conversation_id:id.data});
- if(error)redirect("/app/messages?error=read");redirect("/app/messages?read=1");
+ if(error)return formError("The conversation could not be marked as read.");
+ redirect("/app/messages?read=1");
 }
 export async function editMessage(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
  const schema=z.object({message_id:z.string().uuid(),body:z.string().trim().min(1).max(10000)});
@@ -57,19 +58,19 @@ export async function editMessage(_previous:FormActionState,formData:FormData):P
  redirect("/app/messages?edited=1");
 }
 
-export async function deleteMessage(formData:FormData){
- const id=z.string().uuid().safeParse(formData.get("message_id"));if(!id.success)redirect("/app/messages?error=delete");
- const supabase=await createClient();
- const {data:message}=await supabase.from("messages").select("attachment_path").eq("id",id.data).maybeSingle();
+export async function deleteMessage(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
+ const id=z.string().uuid().safeParse(formData.get("message_id"));if(!id.success)return formError("The message reference is invalid.");
+ const supabase=await createClient();const {data:message}=await supabase.from("messages").select("attachment_path").eq("id",id.data).maybeSingle();
  const {error}=await supabase.rpc("delete_messhub_message",{p_message_id:id.data});
- if(error)redirect("/app/messages?error=delete");
+ if(error)return formError("The message could not be deleted. It may already have been removed.");
  if(message?.attachment_path)await supabase.storage.from("messhub-chat").remove([message.attachment_path]);
  redirect("/app/messages?deleted=1");
 }
-export async function toggleMessageReaction(formData:FormData){
+export async function toggleMessageReaction(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
  const schema=z.object({message_id:z.string().uuid(),reaction:z.enum(REACTIONS)});
  const parsed=schema.safeParse({message_id:formData.get("message_id"),reaction:formData.get("reaction")});
- if(!parsed.success)redirect("/app/messages?error=reaction");
+ if(!parsed.success)return zodFieldErrors(parsed.error);
  const supabase=await createClient();const {error}=await supabase.rpc("toggle_message_reaction",{p_message_id:parsed.data.message_id,p_reaction:parsed.data.reaction});
- if(error)redirect("/app/messages?error=reaction");redirect("/app/messages?reacted=1");
+ if(error)return formError("Your reaction could not be saved. Please try again.");
+ redirect("/app/messages?reacted=1");
 }
