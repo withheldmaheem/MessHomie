@@ -16,6 +16,8 @@ export function LocaleSwitcher({ initialLocale,initialTheme="light" }: { initial
     localStorage.setItem("messhub-locale",next);
     document.cookie="messhub-locale="+next+"; Path=/; Max-Age=31536000; SameSite=Lax";
     document.documentElement.lang=next;
+    if(pathname==="/"&&next==="bn")router.push("/bn",{scroll:false});
+    else if(pathname==="/bn"&&next==="en")router.push("/",{scroll:false});
     router.refresh();
   }
   function toggleTheme(){
