@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     title: "MessHomie — Smart Mess Management & Shared Living App",
     description:
       "Manage meals, bazar, deposits and shared expenses with clear accounting for shared living in Bangladesh.",
-    ...(siteUrl ? { url: siteUrl } : {}),
+    ...(siteUrl ? { url: siteUrl, images: ["/social-preview"] } : {}),
   },
   twitter: {
     card: "summary_large_image",
