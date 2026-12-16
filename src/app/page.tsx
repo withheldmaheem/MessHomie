@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 const highlights = [
@@ -8,6 +9,10 @@ const highlights = [
 ];
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "");
+
+export const metadata: Metadata = {
+  ...(siteUrl ? { alternates: { canonical: siteUrl } } : {}),
+};
 const structuredData = {
   "@context": "https://schema.org",
   "@graph": [
