@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
 import { REACTIONS } from "@/lib/messages";
+import type { FormActionState } from "@/lib/action-state";
 
 const conversationSchema=z.object({kind:z.enum(["group","private"]),title:z.string().trim().max(100).optional(),member_ids:z.array(z.string().uuid()).min(1).max(100)});
 export async function createConversation(formData:FormData){
@@ -14,25 +15,29 @@ export async function createConversation(formData:FormData){
  const {error}=await supabase.rpc("create_conversation",{p_mess_id:mess.id,p_kind:parsed.data.kind,p_title:parsed.data.title??null,p_member_ids:parsed.data.member_ids});
  if(error)redirect("/app/messages?error=create");redirect("/app/messages?created=1");
 }
-export async function sendMessage(formData:FormData){
+export async function sendMessage(_previousState:FormActionState,formData:FormData):Promise<FormActionState>{
  const conversationId=z.string().uuid().safeParse(formData.get("conversation_id"));
  const body=String(formData.get("body")??"").trim();
  const file=formData.get("attachment");
  const hasFile=file instanceof File&&file.size>0;
- if(!conversationId.success||(!body&&!hasFile)||body.length>10000)redirect("/app/messages?error=message");
- if(hasFile&&((file as File).size>10*1024*1024||!["image/jpeg","image/png","image/webp","application/pdf","text/plain"].includes((file as File).type)))redirect("/app/messages?error=attachment");
+ const fieldErrors:Record<string,string>={};
+ if(!conversationId.success)fieldErrors.conversation_id="Choose a valid conversation.";
+ if(!body&&!hasFile)fieldErrors.body="Write a message or attach a file.";
+ if(body.length>10000)fieldErrors.body="Messages must be 10,000 characters or fewer.";
+ if(hasFile&&((file as File).size>10*1024*1024||!["image/jpeg","image/png","image/webp","application/pdf","text/plain"].includes((file as File).type)))fieldErrors.attachment="Choose an image, PDF or text file under 10 MB.";
+ if(Object.keys(fieldErrors).length)return {ok:false,fieldErrors,message:"Check the highlighted fields and try again."};
  const mess=await getCurrentMess();if(!mess)redirect("/app/setup");const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/auth/sign-in");
  const {data:member}=await supabase.from("conversation_members").select("conversation_id").eq("mess_id",mess.id).eq("conversation_id",conversationId.data).eq("user_id",user.id).maybeSingle();
- if(!member)redirect("/app/messages?error=conversation");
+ if(!member)return {ok:false,fieldErrors:{conversation_id:"You no longer have access to this conversation."},message:"Message was not sent."};
  let attachmentPath:string|null=null;
  if(hasFile){
   const upload=file as File;const safeName=upload.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100)||"attachment";
   attachmentPath=mess.id+"/chat/"+conversationId.data+"/"+user.id+"/"+randomUUID()+"-"+safeName;
   const {error:uploadError}=await supabase.storage.from("messhub-chat").upload(attachmentPath,await upload.arrayBuffer(),{contentType:upload.type,upsert:false});
-  if(uploadError)redirect("/app/messages?error=attachment-upload");
+  if(uploadError)return {ok:false,fieldErrors:{attachment:"The attachment could not be uploaded. Please try again."},message:"Message was not sent."};
  }
  const {error}=await supabase.from("messages").insert({mess_id:mess.id,conversation_id:conversationId.data,sender_id:user.id,body:body||"Shared an attachment",attachment_path:attachmentPath,attachment_name:hasFile?(file as File).name:null,attachment_mime_type:hasFile?(file as File).type:null,attachment_size:hasFile?(file as File).size:null});
- if(error){if(attachmentPath)await supabase.storage.from("messhub-chat").remove([attachmentPath]);redirect("/app/messages?error=send");}
+ if(error){if(attachmentPath)await supabase.storage.from("messhub-chat").remove([attachmentPath]);return {ok:false,fieldErrors:{body:"The message could not be sent. Please retry."},message:"Message was not sent."};}
  redirect("/app/messages?sent=1&conversation="+conversationId.data);
 }
 export async function markConversationRead(formData:FormData){
