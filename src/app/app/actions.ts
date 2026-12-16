@@ -22,12 +22,12 @@ export async function createMess(_previous:FormActionState,formData:FormData):Pr
  redirect("/app");
 }
 
-export async function setActiveMess(formData: FormData) {
-  const id = z.string().uuid().safeParse(formData.get("mess_id"));
-  if (!id.success) redirect("/app");
-  const messes = await getUserMesses();
-  if (!messes.some((mess) => mess.id === id.data)) redirect("/app?error=invalid-mess");
-  const store = await cookies();
-  store.set("messhub_active_mess", id.data, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 60*60*24*365 });
-  redirect("/app");
+export async function setActiveMess(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
+ const id=z.string().uuid().safeParse(formData.get("mess_id"));
+ if(!id.success)return formError("Choose a valid workspace.");
+ const messes=await getUserMesses();
+ if(!messes.some((mess)=>mess.id===id.data))return formError("You no longer have access to that workspace.");
+ const store=await cookies();
+ store.set("messhub_active_mess",id.data,{httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax",path:"/",maxAge:60*60*24*365});
+ redirect("/app");
 }
