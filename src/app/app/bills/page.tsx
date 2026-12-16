@@ -1,3 +1,4 @@
+import { ActionStateForm } from "@/components/action-state-form";
 import { formatPaisa } from "@/lib/finance";
 import { SubmitButton } from "@/components/submit-button";
 import { redirect } from "next/navigation";
@@ -46,7 +47,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
     {params.error === "recurrence-unavailable" && <p className="notice-error" role="alert">Recurring bills are not enabled on this database yet. One-time reminders remain available.</p>}{params.error && params.error !== "recurrence-unavailable" && <p className="notice-error" role="alert">Could not complete the bill reminder action.</p>}
     {!recurrenceAvailable && <p className="notice-error" role="status">Recurring scheduling is temporarily unavailable until the database update is applied. Existing and new one-time reminders are supported.</p>}
     {canManage && <section className="content-panel"><div className="panel-heading"><div><h2>Add a reminder</h2><p>Due time is interpreted in Asia/Dhaka.</p></div></div>
-      <form action={createBillReminder} className="data-form">
+      <ActionStateForm action={createBillReminder} className="data-form">
         <label>Bill name<input name="title" required maxLength={120} placeholder="Monthly internet bill"/></label>
         <label>Amount (৳)<input name="amount" inputMode="decimal" placeholder="1500.00"/></label>
         <label>Due at<input name="due_at" type="datetime-local" required/></label>
@@ -54,7 +55,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
         <label>Repeat until (optional)<input name="recurrence_until" type="date"/></label></>}
         <label>Assign to (optional)<select name="assigned_to"><option value="">Managers</option>{(members??[]).map(member=>{const profile=Array.isArray(member.profiles)?member.profiles[0]:member.profiles;return <option key={member.user_id} value={member.user_id}>{profile?.display_name||"Member"}</option>;})}</select></label>
         <SubmitButton className="primary-button" type="submit">Create reminder</SubmitButton>
-      </form>
+      </ActionStateForm>
     </section>}
     <section className="content-panel"><div className="panel-heading"><div><h2>Upcoming and previous bills</h2><p>{bills?.length ?? 0} reminders</p></div></div>
       {bills?.length ? bills.map((bill) => <article className="ticket-item" key={bill.id}>
