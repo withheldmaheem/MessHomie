@@ -26,14 +26,14 @@ export default async function NotificationsPage({ searchParams }: { searchParams
     {params.error && <p className="notice-error" role="alert">Could not update the notification.</p>}
     <section className="content-panel">
       <div className="panel-heading"><div><h2>Inbox</h2><p>{unread.length} unread · expired items are hidden</p></div>
-        {unread.length > 0 && <ActionStateForm stateful={false} action={markAllNotificationsRead}><SubmitButton className="secondary-button" type="submit">Mark all as read</SubmitButton></ActionStateForm>}
+        {unread.length > 0 && <ActionStateForm action={markAllNotificationsRead}><SubmitButton className="secondary-button" type="submit">Mark all as read</SubmitButton></ActionStateForm>}
       </div>
       {visible.length ? visible.map((item) => <article className={item.read_at ? "notification-item is-read" : "notification-item is-unread"} key={item.id}>
         <span className="notification-dot" aria-hidden="true"/>
         <div className="notification-content"><div className="notification-meta"><b>{item.title}</b><span>{new Date(item.created_at).toLocaleString("en-BD", { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" })}</span></div>
           {item.body && <p>{item.body}</p>}
           <div className="notification-actions">{item.target_path && item.target_path.startsWith("/") && <Link href={item.target_path}>Open related item →</Link>}
-            {!item.read_at && <ActionStateForm stateful={false} action={markNotificationRead}><input type="hidden" name="id" value={item.id}/><SubmitButton className="text-action" type="submit">Mark as read</SubmitButton></ActionStateForm>}
+            {!item.read_at && <ActionStateForm action={markNotificationRead}><input type="hidden" name="id" value={item.id}/><SubmitButton className="text-action" type="submit">Mark as read</SubmitButton></ActionStateForm>}
           </div>
         </div>
       </article>) : <p className="empty-copy">You are all caught up. New mess activity will appear here.</p>}
