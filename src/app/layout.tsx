@@ -3,6 +3,7 @@ import { DM_Sans, Plus_Jakarta_Sans } from "next/font/google";
 import { PwaRegister } from "@/components/pwa-register";
 import { Localized } from "@/components/localized";
 import { LocaleSwitcher } from "@/components/locale-switcher";
+import { cookies } from "next/headers";
 import "./globals.css";
 
 const dmSans = DM_Sans({ subsets: ["latin"], display: "swap", variable: "--font-dm-sans" });
