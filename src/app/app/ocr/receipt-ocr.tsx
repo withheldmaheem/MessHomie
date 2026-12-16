@@ -37,7 +37,7 @@ export function ReceiptOcr({today}:{today:string}){
  }
  return <section className="content-panel"><div className="panel-heading"><div><h2>Scan a receipt</h2><p>OCR runs in your browser with English and Bengali language data. Verify every extracted value before submitting.</p></div></div>
   <form action={uploadReceiptDraft} className="data-form single-form">
-   <label>Receipt image<input type="file" name="receipt" accept="image/jpeg,image/png,image/webp" required onChange={event=>void readReceipt(event.target.files?.[0])}/></label>
+   <label>Receipt image<input type="file" name="receipt" accept="image/jpeg,image/png,image/webp" required onChange={event=>{const file=event.currentTarget.files?.[0];if(file&&(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>10*1024*1024))event.currentTarget.value="";void readReceipt(file);}}/></label>
    {busy&&<div role="status" aria-live="polite" className="muted"><p>{progressLabel} · {progress}%</p><progress max={100} value={progress} aria-label="Receipt scan progress"/></div>}
    {error&&<p role="alert" className="notice-error">{error}</p>}
    <label>Merchant / shop<input name="merchant" value={merchant} onChange={e=>setMerchant(e.target.value)} maxLength={120} placeholder="Shop name"/></label>
