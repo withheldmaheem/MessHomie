@@ -3,6 +3,7 @@ import { useEffect,useState } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import type { FormEvent } from "react";
 import { sendMessage } from "./actions";
+import { FileValidationInput } from "@/components/file-validation-input";
 export function OfflineComposer({conversationId,userId,clearDraft}:{conversationId:string;userId:string;clearDraft:boolean}){
  const key="messhub-message-draft:"+userId+":"+conversationId;
  const [body,setBody]=useState("");
@@ -24,7 +25,7 @@ export function OfflineComposer({conversationId,userId,clearDraft}:{conversation
   <input type="hidden" name="conversation_id" value={conversationId}/>
   <label className="sr-only" htmlFor={"message-"+conversationId}>Message</label>
   <input id={"message-"+conversationId} name="body" value={body} onChange={event=>change(event.target.value)} maxLength={10000} placeholder="Write a message…"/>
-  <label className="attachment-picker">Attach<input type="file" name="attachment" accept="image/jpeg,image/png,image/webp,application/pdf,text/plain"/></label>
+  <label className="attachment-picker">Attach<FileValidationInput name="attachment" label="Message attachment" accept="image/jpeg,image/png,image/webp,application/pdf,text/plain" maxBytes={10*1024*1024} allowedTypes={["image/jpeg","image/png","image/webp","application/pdf","text/plain"]}/></label>
   <SubmitButton className="primary-button" type="submit" disabled={offline}>Send</SubmitButton>
   {offline&&<span className="muted" role="status">Offline — your text draft is saved on this device. It will not send until you reconnect.</span>}
  </form>;
