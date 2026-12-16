@@ -16,6 +16,7 @@ function withFieldErrors(children: ReactNode, errors: Record<string, string>): R
       const describedBy = typeof child.props["aria-describedby"] === "string" ? child.props["aria-describedby"] : "";
       return <><>{cloneElement(child, { children: nested, "aria-invalid": true, "aria-describedby": [describedBy, name + "-field-error"].filter(Boolean).join(" ") })}</><p className="field-error" id={name + "-field-error"} role="alert">{message}</p></>;
     }
+    if (message && typeof child.type === "function") return cloneElement(child, { serverError: message, children: nested });
     return cloneElement(child, child.props.children ? { children: nested } : {});
   });
 }
