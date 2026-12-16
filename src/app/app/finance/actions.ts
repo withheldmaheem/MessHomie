@@ -5,31 +5,31 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
 import { parseTakaToPaisa } from "@/lib/finance";
 import { isoDateSchema, monthStartSchema } from "@/lib/validation";
+import { formError, zodFieldErrors, type FormActionState } from "@/lib/action-state";
 
 const accountSchema=z.object({name:z.string().trim().min(2).max(60),kind:z.enum(["cash","bank","mobile_wallet"]),is_reserve:z.enum(["yes","no"])});
 const expenseSchema=z.object({account_id:z.string().uuid(),amount:z.string().min(1).max(18),category:z.string().trim().min(2).max(50),description:z.string().trim().min(2).max(240),incurred_on:isoDateSchema,split_policy:z.enum(["equal","meal_weighted","custom"])});
 const depositSchema=z.object({account_id:z.string().uuid(),amount:z.string().min(1).max(18),received_on:isoDateSchema,reference:z.string().trim().max(100).optional()});
 function amount(value:string){const parsed=parseTakaToPaisa(value);if(parsed<=0n||parsed>9223372036854775807n)throw new RangeError("Amount is outside supported range");return parsed.toString();}
-export async function createAccount(formData:FormData){
+export async function createAccount(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
  const parsed=accountSchema.safeParse({name:formData.get("name"),kind:formData.get("kind"),is_reserve:formData.get("is_reserve")});
- if(!parsed.success)redirect("/app/finance?error=invalid-account");
- const mess=await getCurrentMess();if(!mess)redirect("/app/setup");
+ if(!parsed.success)return zodFieldErrors(parsed.error);
+ const mess=await getCurrentMess();if(!mess)return formError("Select an active mess before creating an account.");
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/auth/sign-in");
  const {error}=await supabase.rpc("create_mess_account",{p_mess_id:mess.id,p_name:parsed.data.name,p_kind:parsed.data.kind,p_is_reserve:parsed.data.is_reserve==="yes"});
- if(error)redirect("/app/finance?error=account-create-failed");redirect("/app/finance?saved=1");
+ if(error)return formError("The account could not be created. Please try again.");
+ redirect("/app/finance?saved=1");
 }
-export async function submitExpense(formData:FormData){
+export async function submitExpense(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
  const parsed=expenseSchema.safeParse({account_id:formData.get("account_id"),amount:formData.get("amount"),category:formData.get("category"),description:formData.get("description"),incurred_on:formData.get("incurred_on"),split_policy:formData.get("split_policy")});
- if(!parsed.success)redirect("/app/finance?error=invalid-expense");
- const mess=await getCurrentMess();if(!mess)redirect("/app/setup");
- let paisa:string;try{paisa=amount(parsed.data.amount)}catch{redirect("/app/finance?error=invalid-amount")}
+ if(!parsed.success)return zodFieldErrors(parsed.error);
+ const mess=await getCurrentMess();if(!mess)return formError("Select an active mess before submitting an expense.");
+ let paisa:string;try{paisa=amount(parsed.data.amount)}catch{return {ok:false,fieldErrors:{amount:"Enter a valid positive amount in taka."},message:"Please correct the amount."};}
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/auth/sign-in");
- if(parsed.data.split_policy==="custom"){
-  const {error:featureError}=await supabase.from("expense_custom_weights").select("expense_id").eq("mess_id",mess.id).limit(1);
-  if(featureError)redirect("/app/finance?error=custom-unavailable");
- }
+ if(parsed.data.split_policy==="custom"){const {error:featureError}=await supabase.from("expense_custom_weights").select("expense_id").eq("mess_id",mess.id).limit(1);if(featureError)return formError("Custom allocation is unavailable until the database update is applied.");}
  const {error}=await supabase.from("expenses").insert({mess_id:mess.id,account_id:parsed.data.account_id,amount_paisa:paisa,category:parsed.data.category,description:parsed.data.description,incurred_on:parsed.data.incurred_on,split_policy:parsed.data.split_policy,submitted_by:user.id});
- if(error)redirect("/app/finance?error=expense-submit-failed");redirect("/app/finance?saved=1");
+ if(error)return formError("The expense could not be submitted. Please try again.");
+ redirect("/app/finance?saved=1");
 }
 export async function saveExpenseCustomWeights(formData:FormData){
  const id=formData.get("id");
@@ -49,14 +49,15 @@ export async function saveExpenseCustomWeights(formData:FormData){
  if(error)redirect("/app/finance?error=custom-weights");
  redirect("/app/finance?weightsSaved=1");
 }
-export async function submitDeposit(formData:FormData){
+export async function submitDeposit(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
  const parsed=depositSchema.safeParse({account_id:formData.get("account_id"),amount:formData.get("amount"),received_on:formData.get("received_on"),reference:formData.get("reference")||undefined});
- if(!parsed.success)redirect("/app/finance?error=invalid-deposit");
- const mess=await getCurrentMess();if(!mess)redirect("/app/setup");
- let paisa:string;try{paisa=amount(parsed.data.amount)}catch{redirect("/app/finance?error=invalid-amount")}
+ if(!parsed.success)return zodFieldErrors(parsed.error);
+ const mess=await getCurrentMess();if(!mess)return formError("Select an active mess before recording a deposit.");
+ let paisa:string;try{paisa=amount(parsed.data.amount)}catch{return {ok:false,fieldErrors:{amount:"Enter a valid positive amount in taka."},message:"Please correct the amount."};}
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/auth/sign-in");
  const {error}=await supabase.from("deposits").insert({mess_id:mess.id,account_id:parsed.data.account_id,member_user_id:user.id,amount_paisa:paisa,received_on:parsed.data.received_on,reference:parsed.data.reference??null,submitted_by:user.id});
- if(error)redirect("/app/finance?error=deposit-submit-failed");redirect("/app/finance?saved=1");
+ if(error)return formError("The deposit could not be submitted. Please try again.");
+ redirect("/app/finance?saved=1");
 }
 const decision=z.object({id:z.string().uuid(),note:z.string().trim().max(500).optional()});
 export async function reviewExpense(formData:FormData){
