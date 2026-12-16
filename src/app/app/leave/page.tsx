@@ -41,7 +41,7 @@ export default async function LeavePage({ searchParams }: { searchParams: Promis
         return <article className="leave-item" key={request.id}>
           <div><b>{profile?.display_name ?? (own ? "You" : "Mess member")}{own ? " · You" : ""}</b><p>{dhakaDate(request.starts_on)} – {dhakaDate(request.ends_on)}</p>{request.reason && <small>{request.reason}</small>}</div>
           <div className="leave-status"><span className="status-chip">{request.status}</span>
-            {canReview && request.status === "pending" && !own && <form action={reviewLeaveRequest}><input type="hidden" name="id" value={request.id}/><SubmitButton name="decision" value="approved" className="mini-approve">Approve</SubmitButton><SubmitButton name="decision" value="rejected" className="mini-reject">Reject</SubmitButton></form>}
+            {canReview && request.status === "pending" && !own && <ActionStateForm stateful={false} action={reviewLeaveRequest}><input type="hidden" name="id" value={request.id}/><SubmitButton name="decision" value="approved" className="mini-approve">Approve</SubmitButton><SubmitButton name="decision" value="rejected" className="mini-reject">Reject</SubmitButton></ActionStateForm>}
           </div>
         </article>;
       }) : <p className="empty-copy">No leave requests yet.</p>}
