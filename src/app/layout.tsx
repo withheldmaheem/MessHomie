@@ -57,7 +57,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const cookieStore = await cookies();
   const locale = cookieStore.get("messhub-locale")?.value === "bn" ? "bn" : "en";
   const initialTheme = cookieStore.get("messhub-theme")?.value === "dark" ? "dark" : "light";
-  const themeBootstrap = `(function(){try{var saved=localStorage.getItem("messhub-theme");var cookie=document.cookie.match(/(?:^|; )messhub-theme=(dark|light)(?:;|$)/);var theme=saved==="dark"||saved==="light"?saved:cookie?cookie[1]:(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=theme;}catch(e){document.documentElement.dataset.theme="light";}})();`;
+  const themeBootstrap = `(function(){var saved=null;try{saved=localStorage.getItem("messhub-theme");}catch(e){}var cookie=document.cookie.match(/(?:^|; )messhub-theme=(dark|light)(?:;|$)/);var theme=saved==="dark"||saved==="light"?saved:cookie?cookie[1]:(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=theme;})();`;
   return <html lang={locale} data-theme={initialTheme} suppressHydrationWarning>
     <head><script dangerouslySetInnerHTML={{ __html: themeBootstrap }} /></head>
     <body className={`${dmSans.variable} ${plusJakartaSans.variable}`}>
