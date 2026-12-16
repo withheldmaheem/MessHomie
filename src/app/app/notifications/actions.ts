@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
-import { formError, zodFieldErrors, type FormActionState } from "@/lib/action-state";
+import { formError, type FormActionState } from "@/lib/action-state";
 
 const idSchema = z.string().uuid();
 
