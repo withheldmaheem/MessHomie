@@ -2,8 +2,8 @@
 import { useId,useState } from "react";
 import type { ChangeEvent } from "react";
 
-type Props={name:string;accept:string;allowedTypes:string[];maxBytes:number;required?:boolean;label:string};
-export function FileValidationInput({name,accept,allowedTypes,maxBytes,required=false,label}:Props){
+type Props={name:string;accept:string;allowedTypes:string[];maxBytes:number;required?:boolean;label:string;serverError?:string};
+export function FileValidationInput({name,accept,allowedTypes,maxBytes,required=false,label,serverError}:Props){
  const id=useId();
  const [error,setError]=useState("");
  function validate(event:ChangeEvent<HTMLInputElement>){
@@ -15,8 +15,8 @@ export function FileValidationInput({name,accept,allowedTypes,maxBytes,required=
   setError("");
  }
  return <span className="file-validation-input">
-  <input id={id} name={name} type="file" accept={accept} required={required} onChange={validate} aria-invalid={Boolean(error)} aria-describedby={error?id+"-error":undefined}/>
-  {error&&<span id={id+"-error"} className="field-error" role="alert">{error}</span>}
+  <input id={id} name={name} type="file" accept={accept} required={required} onChange={validate} aria-invalid={Boolean(error||serverError)} aria-describedby={error||serverError?id+"-error":undefined}/>
+  {(error||serverError)&&<span id={id+"-error"} className="field-error" role="alert">{error||serverError}</span>}
   <span className="sr-only">{label}</span>
  </span>;
 }
