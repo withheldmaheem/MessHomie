@@ -59,7 +59,7 @@ export default async function MessagesPage({searchParams}:{searchParams:Promise<
  const peopleFor=(conversationId:string)=> (participants??[]).filter(p=>p.conversation_id===conversationId);
  const namesFor=(conversationId:string)=>peopleFor(conversationId).filter(p=>p.user_id!==user.id).map(p=>{const profile=Array.isArray(p.profiles)?p.profiles[0]:p.profiles;return profile?.display_name||"Member";});
  const titleFor=(conversation:{title:string|null;kind:string},conversationId:string)=>conversation.title||(conversation.kind==="private"?(namesFor(conversationId)[0]||"Private chat"):"Mess group");
- const oldestMessage=messages.at(-1);
+ const oldestMessage=messages[messages.length-1];
  const olderHref=activeId&&oldestMessage?"/app/messages?conversation="+activeId+"&before="+encodeURIComponent(oldestMessage.created_at):null;
 
  return <div className="page-stack">
@@ -82,7 +82,7 @@ export default async function MessagesPage({searchParams}:{searchParams:Promise<
    <div className="panel-heading"><div><h2>{titleFor(activeConversation,activeId)}</h2><p>{activeConversation.kind} · {namesFor(activeId).join(", ")}</p></div><form action={markConversationRead}><input type="hidden" name="conversation_id" value={activeId}/><SubmitButton className="text-action" type="submit">Mark read</SubmitButton></form></div>
    <p className="muted">{totalMessages} messages in this conversation · showing up to 50</p>
    {hasOlder&&olderHref&&<Link className="secondary-button load-older" href={olderHref}>Load older messages</Link>}
-   <RealtimeThread conversationId={activeId} messId={mess.id} userId={user.id} initialMessages={prepared} readers={readers}/>
+   <RealtimeThread key={activeId} conversationId={activeId} messId={mess.id} userId={user.id} initialMessages={prepared} readers={readers}/>
    <OfflineComposer conversationId={activeId} userId={user.id} clearDraft={params.sent==="1"&&params.conversation===activeId}/>
    <small className="muted">Attachments: images, PDF or text · maximum 10 MB</small>
   </section>:<section className="content-panel"><p className="empty-copy">Choose a conversation to view its messages. Only the selected conversation is loaded and subscribed to in real time.</p></section>}
