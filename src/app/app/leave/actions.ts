@@ -17,11 +17,12 @@ export async function submitLeaveRequest(_previous:FormActionState,formData:Form
  if(error)return formError("The leave request could not be submitted. Please try again.");
  redirect("/app/leave?saved=1");
 }
-export async function reviewLeaveRequest(formData:FormData){
+export async function reviewLeaveRequest(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
  const parsed=reviewSchema.safeParse({id:formData.get("id"),decision:formData.get("decision")});
- if(!parsed.success)redirect("/app/leave?error=invalid-review");
- const mess=await getCurrentMess();if(!mess||!["owner","first_manager","second_manager"].includes(mess.role))redirect("/app/leave?error=forbidden");
+ if(!parsed.success)return zodFieldErrors(parsed.error);
+ const mess=await getCurrentMess();if(!mess||!["owner","first_manager","second_manager"].includes(mess.role))return formError("Only an owner or manager can review leave requests.");
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/auth/sign-in");
  const {error}=await supabase.from("leave_requests").update({status:parsed.data.decision,reviewed_by:user.id,reviewed_at:new Date().toISOString()}).eq("id",parsed.data.id).eq("mess_id",mess.id).eq("status","pending").neq("user_id",user.id);
- if(error)redirect("/app/leave?error=review");redirect("/app/leave?reviewed=1");
+ if(error)return formError("The leave request could not be reviewed. It may have changed already.");
+ redirect("/app/leave?reviewed=1");
 }
