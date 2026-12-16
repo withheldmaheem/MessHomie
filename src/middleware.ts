@@ -7,6 +7,12 @@ function markPrivate(response: NextResponse) {
 }
 
 export async function middleware(request: NextRequest) {
+  if (request.nextUrl.pathname === "/bn") {
+    request.cookies.set("messhub-locale", "bn");
+    const localizedResponse = NextResponse.next({ request });
+    localizedResponse.cookies.set("messhub-locale", "bn", { path: "/", maxAge: 31536000, sameSite: "lax" });
+    return localizedResponse;
+  }
   let response = NextResponse.next({ request });
   type CookieToSet = { name: string; value: string; options?: Parameters<typeof response.cookies.set>[2] };
   const supabase = createServerClient(
@@ -40,4 +46,4 @@ export async function middleware(request: NextRequest) {
   return markPrivate(response);
 }
 
-export const config = { matcher: ["/app/:path*", "/auth/:path*"] };
+export const config = { matcher: ["/app/:path*", "/auth/:path*", "/bn"] };

@@ -3,6 +3,9 @@ import AxeBuilder from "@axe-core/playwright";
 
 const routes = [
   { path: "/", heading: "One home." },
+  { path: "/bn", heading: "একটি মেস।" },
+  { path: "/features", heading: "Shared living," },
+  { path: "/help", heading: "Clear answers" },
   { path: "/auth/sign-in", heading: "Sign in to your mess" },
   { path: "/auth/sign-up", heading: "Create your account" },
 ];

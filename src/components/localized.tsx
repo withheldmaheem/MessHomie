@@ -632,66 +632,67 @@ Object.assign(bn, {
  "English":"ইংরেজি","Bengali":"বাংলা"
 });
 
-function localeFromCookie(){
- const match=document.cookie.split(";").map(part=>part.trim()).find(part=>part.startsWith("messhub-locale="));
- return match?.split("=")[1]==="bn"||localStorage.getItem("messhub-locale")==="bn"?"bn":"en";
-}
-const notificationPrefixes: Array<[string,string]> = [
- ["New notice: ","নতুন নোটিশ: "],
- ["New poll: ","নতুন ভোট: "],
- ["New event: ","নতুন ইভেন্ট: "],
- ["Bazar assigned: ","বাজারের দায়িত্ব: "],
- ["New maintenance request: ","নতুন রক্ষণাবেক্ষণ অনুরোধ: "],
- ["You have been appointed as ","আপনাকে নিয়োগ দেওয়া হয়েছে: "],
- ["Your monthly manager appointment begins ","আপনার মাসিক ম্যানেজারের দায়িত্ব শুরু: "],
+
+const notificationPrefixes: Array<[string, string]> = [
+  ["New notice: ", "নতুন নোটিশ: "],
+  ["New poll: ", "নতুন ভোট: "],
+  ["New event: ", "নতুন ইভেন্ট: "],
+  ["Bazar assigned: ", "বাজারের দায়িত্ব: "],
+  ["New maintenance request: ", "নতুন রক্ষণাবেক্ষণ অনুরোধ: "],
+  ["You have been appointed as ", "আপনাকে নিয়োগ দেওয়া হয়েছে: "],
+  ["Your monthly manager appointment begins ", "আপনার মাসিক ম্যানেজারের দায়িত্ব শুরু: "],
 ];
-function translateString(value:string){
- const trimmed=value.trim();
- if(bn[trimmed])return bn[trimmed]!;
- for(const [prefix,translated] of notificationPrefixes){
-  if(trimmed.startsWith(prefix))return translated+trimmed.slice(prefix.length);
- }
- return null;
-}
-function applyBengali(root:HTMLElement){
- const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
- let node:Node|null;
- while((node=walker.nextNode())){
-  const parent=node.parentElement;
-  if(!parent||parent.closest("script,style,noscript,textarea,[data-no-translate]"))continue;
-  const value=node.nodeValue??"",trimmed=value.trim(),translated=translateString(trimmed);
-  if(!translated)continue;
-  const leading=value.match(/^\s*/)?.[0]??"",trailing=value.match(/\s*$/)?.[0]??"";
-  node.nodeValue=leading+translated+trailing;
- }
- const attributes=["placeholder","aria-label","title","alt"];
- for(const element of Array.from(root.querySelectorAll<HTMLElement>("*"))){
-  if(element.closest("[data-no-translate]"))continue;
-  for(const attribute of attributes){
-   const value=element.getAttribute(attribute);
-   if(!value)continue;
-   const translated=translateString(value);
-   if(translated)element.setAttribute(attribute,translated);
+
+function translateString(value: string): string | null {
+  const trimmed = value.trim();
+  if (bn[trimmed]) return bn[trimmed]!;
+  for (const [prefix, translated] of notificationPrefixes) {
+    if (trimmed.startsWith(prefix)) return translated + trimmed.slice(prefix.length);
   }
- }
+  return null;
 }
-export function Localized({children}:{children:React.ReactNode}){
- useEffect(()=>{
-  const root=document.body;
-  const locale=localeFromCookie();
-  document.documentElement.lang=locale;
-  if(locale!=="bn")return;
-  let applying=false;
-  const translate=()=>{
-   if(applying)return;
-   applying=true;
-   applyBengali(root);
-   applying=false;
-  };
-  translate();
-  const observer=new MutationObserver(()=>translate());
-  observer.observe(root,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["placeholder","aria-label","title","alt"]});
-  return()=>observer.disconnect();
- },[]);
- return <>{children}</>;
+
+function applyBengali(root: HTMLElement) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let node: Node | null;
+  while ((node = walker.nextNode())) {
+    const parent = node.parentElement;
+    if (!parent || parent.closest("script,style,noscript,textarea,[data-no-translate]")) continue;
+    const value = node.nodeValue ?? "";
+    const translated = translateString(value.trim());
+    if (!translated) continue;
+    const leading = value.match(/^\s*/)?.[0] ?? "";
+    const trailing = value.match(/\s*$/)?.[0] ?? "";
+    node.nodeValue = leading + translated + trailing;
+  }
+  for (const element of Array.from(root.querySelectorAll<HTMLElement>("*"))) {
+    if (element.closest("[data-no-translate]")) continue;
+    for (const attribute of ["placeholder", "aria-label", "title", "alt"]) {
+      const value = element.getAttribute(attribute);
+      if (value) {
+        const translated = translateString(value);
+        if (translated) element.setAttribute(attribute, translated);
+      }
+    }
+  }
+}
+
+export function Localized({ children, locale }: { children: React.ReactNode; locale: "bn" | "en" }) {
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    if (locale !== "bn") return;
+    const root = document.body;
+    let applying = false;
+    const translate = () => {
+      if (applying) return;
+      applying = true;
+      applyBengali(root);
+      applying = false;
+    };
+    translate();
+    const observer = new MutationObserver(translate);
+    observer.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["placeholder", "aria-label", "title", "alt"] });
+    return () => observer.disconnect();
+  }, [locale]);
+  return <>{children}</>;
 }

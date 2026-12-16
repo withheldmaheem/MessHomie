@@ -198,3 +198,12 @@ button:disabled, button[aria-disabled="true"] { cursor: not-allowed; opacity: .5
   .topbar-copy strong { display: none; }
   .preference-actions { gap: 4px; }
 }
+
+
+/* Keep the expanded public navigation usable on narrow screens. */
+@media (max-width: 560px) {
+  .landing-links a[href="/features"],
+  .landing-links a[href="/help"] { display: none; }
+  .landing-links { gap: 8px; }
+  .landing-nav .brand { min-width: 0; }
+}

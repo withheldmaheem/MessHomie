@@ -3,12 +3,13 @@ import { DM_Sans, Plus_Jakarta_Sans } from "next/font/google";
 import { PwaRegister } from "@/components/pwa-register";
 import { Localized } from "@/components/localized";
 import { LocaleSwitcher } from "@/components/locale-switcher";
+import { cookies } from "next/headers";
 import "./globals.css";
 
 const dmSans = DM_Sans({ subsets: ["latin"], display: "swap", variable: "--font-dm-sans" });
 const plusJakartaSans = Plus_Jakarta_Sans({ subsets: ["latin"], display: "swap", variable: "--font-plus-jakarta" });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "");
+const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://messhomie.vercel.app").replace(/\/$/, "");
 const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
 
 export const metadata: Metadata = {
@@ -53,6 +54,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en" suppressHydrationWarning><body className={`${dmSans.variable} ${plusJakartaSans.variable}`}><PwaRegister /><LocaleSwitcher /><Localized>{children}</Localized></body></html>;
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const locale = (await cookies()).get("messhub-locale")?.value === "bn" ? "bn" : "en";
+  return <html lang={locale}><body className={`${dmSans.variable} ${plusJakartaSans.variable}`}><PwaRegister /><LocaleSwitcher initialLocale={locale} /><Localized locale={locale}>{children}</Localized></body></html>;
 }
