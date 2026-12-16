@@ -5,7 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
 
 export const metadata: Metadata = {
-  title: "Workspace",
+  title: "Overview",
+  description: "Your private MessHomie dashboard for meals, shared expenses, member updates and mess operations.",
   robots: {
     index: false,
     follow: false,
