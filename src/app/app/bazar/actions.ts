@@ -22,14 +22,16 @@ export async function addBazarItem(_previous:FormActionState,formData:FormData):
  const supabase=await createClient();const {error}=await supabase.from("bazar_items").insert({mess_id:mess.id,...parsed.data});if(error)return formError("The item could not be added. Please try again.");
  redirect("/app/bazar?saved=1");
 }
-export async function assignBazarList(formData:FormData){
+export async function assignBazarList(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
  const schema=z.object({list_id:z.string().uuid(),assignee:z.string().uuid().nullable()});
  const assignee=formData.get("assignee");
  const parsed=schema.safeParse({list_id:formData.get("list_id"),assignee:assignee==="unassigned"?null:assignee});
- if(!parsed.success)redirect("/app/bazar?error=assignment");
+ if(!parsed.success)return zodFieldErrors(parsed.error);
  const supabase=await createClient();const {error}=await supabase.rpc("assign_bazar_list",{p_list_id:parsed.data.list_id,p_assignee:parsed.data.assignee});
- if(error)redirect("/app/bazar?error=assignment");redirect("/app/bazar?saved=1");
+ if(error)return formError("The shopping list assignment could not be saved.");
+ redirect("/app/bazar?saved=1");
 }
+
 export async function markBazarItemPurchased(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
  const schema=z.object({item_id:z.string().uuid(),cost_taka:z.string().trim().min(1).max(20)});
  const parsed=schema.safeParse({item_id:formData.get("item_id"),cost_taka:formData.get("cost_taka")});
