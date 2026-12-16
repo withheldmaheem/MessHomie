@@ -33,14 +33,11 @@ export async function createBillReminder(_previous:FormActionState,formData:Form
  redirect("/app/bills?saved=1");
 }
 
-export async function updateBillStatus(formData: FormData) {
-  const parsed = statusSchema.safeParse({ id: formData.get("id"), status: formData.get("status") });
-  if (!parsed.success) redirect("/app/bills?error=invalid-status");
-  const mess = await getCurrentMess();
-  if (!mess || !["owner", "first_manager", "second_manager"].includes(mess.role)) redirect("/app/bills?error=forbidden");
-  const supabase = await createClient();
-  const { error } = await supabase.from("bill_reminders").update({ status: parsed.data.status })
-    .eq("id", parsed.data.id).eq("mess_id", mess.id);
-  if (error) redirect("/app/bills?error=update");
-  redirect("/app/bills?updated=1");
+export async function updateBillStatus(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
+ const parsed=statusSchema.safeParse({id:formData.get("id"),status:formData.get("status")});
+ if(!parsed.success)return zodFieldErrors(parsed.error);
+ const mess=await getCurrentMess();if(!mess||!["owner","first_manager","second_manager"].includes(mess.role))return formError("Only an owner or manager can update bill status.");
+ const supabase=await createClient();const {error}=await supabase.from("bill_reminders").update({status:parsed.data.status}).eq("id",parsed.data.id).eq("mess_id",mess.id);
+ if(error)return formError("The bill status could not be updated.");
+ redirect("/app/bills?updated=1");
 }
