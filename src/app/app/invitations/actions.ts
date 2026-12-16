@@ -4,19 +4,25 @@ import { z } from "zod";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
-export async function createInvitation(formData:FormData):Promise<{token?:string;error?:string}>{
+import type { FormActionState } from "@/lib/action-state";
+type InvitationActionState=FormActionState&{token?:string};
+export async function createInvitation(formData:FormData):Promise<InvitationActionState>{
  const schema=z.object({email_hint:z.string().trim().email().max(254).optional().or(z.literal("")),role:z.literal("member"),hours:z.coerce.number().int().min(1).max(720)});
  const parsed=schema.safeParse({email_hint:formData.get("email_hint")||"",role:formData.get("role"),hours:formData.get("hours")});
- if(!parsed.success)return {error:"Check the email, role and expiry duration."};
- const mess=await getCurrentMess();if(!mess)return {error:"No active mess selected."};
- if(!["owner","first_manager","second_manager"].includes(mess.role))return {error:"Only Owners and Managers can create invitations."};
- const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)return {error:"Sign in again."};
+ if(!parsed.success){
+  const fieldErrors:Record<string,string>={};
+  for(const issue of parsed.error.issues){const key=String(issue.path[0]??"form");fieldErrors[key]=issue.message;}
+  return {ok:false,fieldErrors,message:"Check the highlighted fields and try again."};
+ }
+ const mess=await getCurrentMess();if(!mess)return {ok:false,fieldErrors:{form:"No active mess selected."},message:"Invitation could not be created."};
+ if(!["owner","first_manager","second_manager"].includes(mess.role))return {ok:false,fieldErrors:{form:"Only Owners and Managers can create invitations."},message:"You do not have permission to create invitations."};
+ const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)return {ok:false,fieldErrors:{form:"Sign in again."},message:"Your session has expired."};
  const token=randomBytes(32).toString("base64url");
  const token_hash=createHash("sha256").update(token).digest("hex");
  const expires_at=new Date(Date.now()+parsed.data.hours*60*60*1000).toISOString();
  const {error}=await supabase.from("mess_invitations").insert({mess_id:mess.id,token_hash,email_hint:parsed.data.email_hint||null,intended_role:parsed.data.role,expires_at,created_by:user.id});
- if(error)return {error:"Invitation could not be created. Check whether the role is allowed."};
- return {token};
+ if(error)return {ok:false,fieldErrors:{form:"Invitation could not be created. Check whether the role is allowed."},message:"Invitation could not be created."};
+ return {ok:true,fieldErrors:{},token};
 }
 export async function revokeInvitation(formData:FormData){
  const id=z.string().uuid().safeParse(formData.get("invitation_id"));
