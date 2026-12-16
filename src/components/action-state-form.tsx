@@ -12,17 +12,23 @@ type Props = Omit<FormHTMLAttributes<HTMLFormElement>, "action"> & {
   children: ReactNode;
 };
 
-function withFieldErrors(children: ReactNode, errors: Record<string, string>): ReactNode {
+function withFieldErrors(children: ReactNode, errors: Record<string, string>, seen = new Set<string>()): ReactNode {
   return Children.map(children, (child) => {
     if (!isValidElement<{ name?: string; children?: ReactNode; [key: string]: unknown }>(child)) return child;
     const name = typeof child.props.name === "string" ? child.props.name : "";
     const message = name ? errors[name] : undefined;
-    const nested = child.props.children ? withFieldErrors(child.props.children, errors) : child.props.children;
+    const nested = child.props.children ? withFieldErrors(child.props.children, errors, seen) : child.props.children;
     if (["input", "select", "textarea"].includes(String(child.type)) && message) {
       const describedBy = typeof child.props["aria-describedby"] === "string" ? child.props["aria-describedby"] : "";
-      return <><>{cloneElement(child, { "aria-invalid": true, "aria-describedby": [describedBy, name + "-field-error"].filter(Boolean).join(" ") })}</><p className="field-error" id={name + "-field-error"} role="alert">{message}</p></>;
+      const showMessage = !seen.has(name);
+      seen.add(name);
+      return <><>{cloneElement(child, { "aria-invalid": true, "aria-describedby": [describedBy, name + "-field-error"].filter(Boolean).join(" ") })}</>{showMessage && <p className="field-error" id={name + "-field-error"} role="alert">{message}</p>}</>;
     }
-    if (message && typeof child.type === "function") return cloneElement(child, { serverError: message });
+    if (message && typeof child.type === "function") {
+      const showMessage = !seen.has(name);
+      seen.add(name);
+      return cloneElement(child, { serverError: showMessage ? message : undefined });
+    }
     return cloneElement(child, child.props.children ? { children: nested } : {});
   });
 }
