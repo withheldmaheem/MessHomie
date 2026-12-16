@@ -31,22 +31,19 @@ export async function submitExpense(_previous:FormActionState,formData:FormData)
  if(error)return formError("The expense could not be submitted. Please try again.");
  redirect("/app/finance?saved=1");
 }
-export async function saveExpenseCustomWeights(formData:FormData){
- const id=formData.get("id");
- if(typeof id!=="string"||!z.string().uuid().safeParse(id).success)redirect("/app/finance?error=custom-weights");
- const mess=await getCurrentMess();if(!mess||!["owner","first_manager","second_manager"].includes(mess.role))redirect("/app/finance?error=forbidden");
+export async function saveExpenseCustomWeights(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
+ const id=formData.get("id");if(typeof id!=="string"||!z.string().uuid().safeParse(id).success)return formError("The expense reference is invalid.");
+ const mess=await getCurrentMess();if(!mess||!["owner","first_manager","second_manager"].includes(mess.role))return formError("Only an owner or manager can configure allocation weights.");
  const weights:{user_id:string;weight_milli:number}[]=[];
  for(const [key,value] of formData.entries()){
   if(!key.startsWith("weight_")||typeof value!=="string"||!value.trim())continue;
-  const userId=key.slice(7);const parsed=z.string().uuid().safeParse(userId);
-  const weight=Number(value);
-  if(!parsed.success||!Number.isSafeInteger(weight)||weight<1||weight>1000000000)redirect("/app/finance?error=custom-weights");
+  const userId=key.slice(7);const validId=z.string().uuid().safeParse(userId);const weight=Number(value);
+  if(!validId.success||!Number.isSafeInteger(weight)||weight<1||weight>1000000000)return {ok:false,fieldErrors:{[key]:"Enter a whole-number weight from 1 to 1,000,000,000."},message:"Please correct the allocation weights."};
   weights.push({user_id:userId,weight_milli:weight});
  }
- if(!weights.length)redirect("/app/finance?error=custom-weights");
- const supabase=await createClient();
- const {error}=await supabase.rpc("set_expense_custom_weights",{p_expense_id:id,p_weights:weights});
- if(error)redirect("/app/finance?error=custom-weights");
+ if(!weights.length)return formError("Enter at least one positive member weight.");
+ const supabase=await createClient();const {error}=await supabase.rpc("set_expense_custom_weights",{p_expense_id:id,p_weights:weights});
+ if(error)return formError("The allocation weights could not be saved. Please try again.");
  redirect("/app/finance?weightsSaved=1");
 }
 export async function submitDeposit(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
@@ -80,26 +77,29 @@ export async function freezeMonth(formData:FormData){
  const supabase=await createClient();const {error}=await supabase.rpc("freeze_mess_month",{p_mess_id:mess.id,p_month:parsed.data.month_start});
  if(error)redirect("/app/finance?error=freeze");redirect("/app/finance?periodFrozen=1");
 }
-export async function reopenMonth(formData:FormData){
+export async function reopenMonth(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
  const parsed=monthSchema.extend({reason:z.string().trim().min(10).max(500)}).safeParse({month_start:formData.get("month_start"),reason:formData.get("reason")});
- if(!parsed.success)redirect("/app/finance?error=reopen");
- const mess=await getCurrentMess();if(!mess||mess.role!=="owner")redirect("/app/finance?error=forbidden");
+ if(!parsed.success)return zodFieldErrors(parsed.error);
+ const mess=await getCurrentMess();if(!mess||mess.role!=="owner")return formError("Only the owner can reopen an accounting month.");
  const supabase=await createClient();const {error}=await supabase.rpc("reopen_mess_month",{p_mess_id:mess.id,p_month:parsed.data.month_start,p_reason:parsed.data.reason});
- if(error)redirect("/app/finance?error=reopen");redirect("/app/finance?periodReopened=1");
+ if(error)return formError("The month could not be reopened. Please verify its reconciliation state.");
+ redirect("/app/finance?periodReopened=1");
 }
-export async function generateSettlement(formData:FormData){
+export async function generateSettlement(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
  const schema=monthSchema.extend({account_id:z.string().uuid()});
  const parsed=schema.safeParse({month_start:formData.get("month_start"),account_id:formData.get("account_id")});
- if(!parsed.success)redirect("/app/finance?error=settlement");
- const mess=await getCurrentMess();if(!mess||mess.role!=="owner")redirect("/app/finance?error=forbidden");
+ if(!parsed.success)return zodFieldErrors(parsed.error);
+ const mess=await getCurrentMess();if(!mess||mess.role!=="owner")return formError("Only the owner can generate a settlement.");
  const supabase=await createClient();const {error}=await supabase.rpc("generate_mess_settlement",{p_mess_id:mess.id,p_month:parsed.data.month_start,p_fund_account_id:parsed.data.account_id});
- if(error)redirect("/app/finance?error=settlement");redirect("/app/finance?settled=1");
+ if(error)return formError("The settlement plan could not be generated. Please verify the month and fund account.");
+ redirect("/app/finance?settled=1");
 }
-export async function recordSettlementPayment(formData:FormData){
+export async function recordSettlementPayment(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
  const schema=z.object({transfer_id:z.string().uuid(),reference:z.string().trim().max(120).optional()});
  const parsed=schema.safeParse({transfer_id:formData.get("transfer_id"),reference:formData.get("reference")||undefined});
- if(!parsed.success)redirect("/app/finance?error=payment");
- const mess=await getCurrentMess();if(!mess||!["owner","first_manager","second_manager"].includes(mess.role))redirect("/app/finance?error=forbidden");
+ if(!parsed.success)return zodFieldErrors(parsed.error);
+ const mess=await getCurrentMess();if(!mess||!["owner","first_manager","second_manager"].includes(mess.role))return formError("Only an owner or manager can record settlement payments.");
  const supabase=await createClient();const {error}=await supabase.rpc("record_settlement_payment",{p_transfer_id:parsed.data.transfer_id,p_reference:parsed.data.reference??null});
- if(error)redirect("/app/finance?error=payment");redirect("/app/finance?paymentRecorded=1");
+ if(error)return formError("The settlement payment could not be recorded.");
+ redirect("/app/finance?paymentRecorded=1");
 }
