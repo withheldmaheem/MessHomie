@@ -54,6 +54,16 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const locale = (await cookies()).get("messhub-locale")?.value === "bn" ? "bn" : "en";
-  return <html lang={locale}><body className={`${dmSans.variable} ${plusJakartaSans.variable}`}><PwaRegister /><LocaleSwitcher initialLocale={locale} />{children}</body></html>;
+  const cookieStore = await cookies();
+  const locale = cookieStore.get("messhub-locale")?.value === "bn" ? "bn" : "en";
+  const initialTheme = cookieStore.get("messhub-theme")?.value === "dark" ? "dark" : "light";
+  const themeBootstrap = `(function(){try{var saved=localStorage.getItem("messhub-theme");var cookie=document.cookie.match(/(?:^|; )messhub-theme=(dark|light)(?:;|$)/);var theme=saved==="dark"||saved==="light"?saved:cookie?cookie[1]:(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=theme;}catch(e){document.documentElement.dataset.theme="light";}})();`;
+  return <html lang={locale} data-theme={initialTheme}>
+    <head><script dangerouslySetInnerHTML={{ __html: themeBootstrap }} /></head>
+    <body className={`${dmSans.variable} ${plusJakartaSans.variable}`}>
+      <PwaRegister />
+      <LocaleSwitcher initialLocale={locale} initialTheme={initialTheme} />
+      {children}
+    </body>
+  </html>;
 }
