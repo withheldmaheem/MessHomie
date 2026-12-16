@@ -3,6 +3,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
 import { uploadDocument } from "./actions";
+import { FileValidationInput } from "@/components/file-validation-input";
 
 export default async function DocumentsPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
   const mess = await getCurrentMess();
@@ -26,7 +27,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
       <form action={uploadDocument} className="data-form">
         <label>Document title<input name="title" required minLength={2} maxLength={160} placeholder="House rental agreement"/></label>
         <label>Who can view?<select name="visibility"><option value="managers">Managers and Owner</option><option value="all_members">All active members</option></select></label>
-        <label className="form-wide">Choose file<input name="file" type="file" required accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.docx,.xlsx"/></label>
+        <label className="form-wide">Choose file<FileValidationInput name="file" required label="Document file" accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.docx,.xlsx" maxBytes={20*1024*1024} allowedTypes={["application/pdf","image/jpeg","image/png","image/webp","text/plain","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"]}/></label>
         <SubmitButton className="primary-button" type="submit">Upload securely</SubmitButton>
       </form>
     </section>}
