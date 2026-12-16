@@ -1,5 +1,5 @@
 "use client";
-import { useEffect,useRef,useState } from "react";
+import { useCallback,useEffect,useRef,useState } from "react";
 import { removePushSubscription,savePushSubscription,sendTestPush } from "./actions";
 function decodeKey(value:string){
  const padding="=".repeat((4-value.length%4)%4);
@@ -24,16 +24,16 @@ export function PushControls({publicKey}:{publicKey:string}){
   denied:isBengali?"ব্রাউজারে অনুমতি বন্ধ":"Permission blocked in browser",
   error:isBengali?"সমস্যা হয়েছে":"Setup failed"
  };
- async function checkStatus(){
+ const checkStatus=useCallback(async()=>{
   setState("checking");
   if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){if(alive.current)setState("unsupported");return;}
   try{const registration=await navigator.serviceWorker.ready;const subscription=await registration.pushManager.getSubscription();if(alive.current)setState(subscription?"enabled":Notification.permission==="denied"?"denied":"disabled");}
   catch{if(alive.current)setState("error");}
- }
+ },[]);
  useEffect(()=>{
   alive.current=true;void checkStatus();
   return()=>{alive.current=false;};
- },[]);
+ },[checkStatus]);
  async function enable(){
   if(!publicKey||state==="checking"||busy)return;
   setBusy(true);
