@@ -11,7 +11,7 @@ const highlights = [
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://messhomie.vercel.app").replace(/\/$/, "");
 
 export const metadata: Metadata = {
-  alternates: { canonical: siteUrl, languages: { en: siteUrl, bn: `${siteUrl}/bn` } },
+  alternates: { canonical: siteUrl, languages: { "en-US": siteUrl, "bn-BD": `${siteUrl}/bn`, "x-default": siteUrl } },
 };
 const structuredData = {
   "@context": "https://schema.org",
