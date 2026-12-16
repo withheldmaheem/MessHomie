@@ -8,11 +8,15 @@ export function OfflineComposer({conversationId,userId,clearDraft}:{conversation
  const [body,setBody]=useState("");
  const [offline,setOffline]=useState(false);
  useEffect(()=>{
+  const update=()=>setOffline(!navigator.onLine);
+  update();
+  window.addEventListener("online",update);
+  window.addEventListener("offline",update);
+  return()=>{window.removeEventListener("online",update);window.removeEventListener("offline",update);};
+ },[]);
+ useEffect(()=>{
   if(clearDraft){localStorage.removeItem(key);setBody("");return;}
   setBody(localStorage.getItem(key)??"");
-  const update=()=>setOffline(!navigator.onLine);
-  update();window.addEventListener("online",update);window.addEventListener("offline",update);
-  return()=>{window.removeEventListener("online",update);window.removeEventListener("offline",update);};
  },[key,clearDraft]);
  function change(value:string){setBody(value);if(value)localStorage.setItem(key,value);else localStorage.removeItem(key);}
  function submit(event:FormEvent<HTMLFormElement>){if(!navigator.onLine){event.preventDefault();setOffline(true);}}
