@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { SubmitButton } from "@/components/submit-button";
+import { ConfirmSubmit } from "@/components/confirm-submit";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
 import { appointManager, offboardMember, updateMessName } from "./actions";
@@ -58,7 +59,7 @@ export default async function OwnerPage({ searchParams }: { searchParams: Promis
           <input type="hidden" name="user_id" value={member.user_id}/>
           <div><b>{profile?.display_name || "Mess member"}</b><p>{member.role.replaceAll("_", " ")}</p></div>
           <label>Reason for archiving<input name="reason" required minLength={5} maxLength={300} placeholder="Member moved out of the mess"/></label>
-          <SubmitButton className="secondary-button" type="submit">Archive member access</SubmitButton>
+          <ConfirmSubmit label="Archive member access" confirmLabel="Confirm archive" prompt="Archive this member’s access? Historical records will remain." className="mini-reject"/>
         </form>;
       }) : <p className="empty-copy">No active members available to archive.</p>}
     </section>
