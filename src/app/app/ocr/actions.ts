@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
 import { parseTakaToPaisa } from "@/lib/finance";
 import { isoDateSchema } from "@/lib/validation";
-import type { FormActionState } from "@/lib/action-state";
+import { formError, zodFieldErrors, type FormActionState } from "@/lib/action-state";
 export async function uploadReceiptDraft(_previousState:FormActionState,formData:FormData):Promise<FormActionState>{
  const file=formData.get("receipt");const rawText=String(formData.get("raw_text")??"").slice(0,12000);
  const merchant=String(formData.get("merchant")??"").trim().slice(0,120);
@@ -28,11 +28,12 @@ export async function uploadReceiptDraft(_previousState:FormActionState,formData
  if(error){await supabase.storage.from("messhub-documents").remove([storagePath]);return {ok:false,fieldErrors:{raw_text:"The receipt draft could not be saved. Please retry."},message:"The receipt was not saved."};}
  redirect("/app/ocr?saved=1");
 }
-export async function acceptOcrDraft(formData:FormData){
+export async function acceptOcrDraft(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
  const schema=z.object({draft_id:z.string().uuid(),account_id:z.string().uuid(),amount:z.string().min(1).max(20),category:z.string().trim().min(1).max(80),description:z.string().trim().min(1).max(300),incurred_on:isoDateSchema,split_policy:z.enum(["equal","meal_weighted"])});
  const parsed=schema.safeParse({draft_id:formData.get("draft_id"),account_id:formData.get("account_id"),amount:formData.get("amount"),category:formData.get("category"),description:formData.get("description"),incurred_on:formData.get("incurred_on"),split_policy:formData.get("split_policy")});
- if(!parsed.success)redirect("/app/ocr?error=details");
- let paisa:string;try{paisa=parseTakaToPaisa(parsed.data.amount).toString();if(BigInt(paisa)<=0n)throw new Error("amount");}catch{redirect("/app/ocr?error=amount");}
+ if(!parsed.success)return zodFieldErrors(parsed.error);
+ let paisa:string;try{paisa=parseTakaToPaisa(parsed.data.amount).toString();if(BigInt(paisa)<=0n)throw new Error("amount");}catch{return {ok:false,fieldErrors:{amount:"Enter a valid positive amount in taka."},message:"Please correct the receipt amount."};}
  const supabase=await createClient();const {error}=await supabase.rpc("accept_ocr_receipt_draft",{p_draft_id:parsed.data.draft_id,p_account_id:parsed.data.account_id,p_category:parsed.data.category,p_description:parsed.data.description,p_incurred_on:parsed.data.incurred_on,p_amount_paisa:paisa,p_split_policy:parsed.data.split_policy});
- if(error)redirect("/app/ocr?error=submit");redirect("/app/finance?saved=1");
+ if(error)return formError("The OCR receipt could not be converted into an expense. Please try again.");
+ redirect("/app/finance?saved=1");
 }
