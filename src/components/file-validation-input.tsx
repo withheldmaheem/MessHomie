@@ -1,11 +1,12 @@
 "use client";
 import { useId,useState } from "react";
+import type { ChangeEvent } from "react";
 
 type Props={name:string;accept:string;allowedTypes:string[];maxBytes:number;required?:boolean;label:string};
 export function FileValidationInput({name,accept,allowedTypes,maxBytes,required=false,label}:Props){
  const id=useId();
  const [error,setError]=useState("");
- function validate(event:React.ChangeEvent<HTMLInputElement>){
+ function validate(event:ChangeEvent<HTMLInputElement>){
   const file=event.currentTarget.files?.[0];
   if(!file){setError("");return;}
   if(file.size<1){setError("The selected file is empty.");event.currentTarget.value="";return;}
