@@ -19,13 +19,13 @@ export async function openDispute(_previous: FormActionState, formData: FormData
   redirect("/app/disputes?saved=1");
 }
 
-export async function reviewDispute(formData: FormData) {
-  const parsed = resolveSchema.safeParse({ id: formData.get("id"), status: formData.get("status"), resolution: formData.get("resolution") });
-  if (!parsed.success) redirect("/app/disputes?error=invalid-review");
-  const mess = await getCurrentMess(); if (!mess || !["owner", "first_manager", "second_manager"].includes(mess.role)) redirect("/app/disputes?error=forbidden");
-  const supabase = await createClient(); const { data: { user } } = await supabase.auth.getUser(); if (!user) redirect("/auth/sign-in");
-  const final = ["resolved", "dismissed"].includes(parsed.data.status);
-  const { error } = await supabase.from("disputes").update({ status: parsed.data.status, resolution: parsed.data.resolution, resolved_by: user.id, resolved_at: final ? new Date().toISOString() : null }).eq("id", parsed.data.id).eq("mess_id", mess.id);
-  if (error) redirect("/app/disputes?error=review");
-  redirect("/app/disputes?reviewed=1");
+export async function reviewDispute(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
+ const parsed=resolveSchema.safeParse({id:formData.get("id"),status:formData.get("status"),resolution:formData.get("resolution")});
+ if(!parsed.success)return zodFieldErrors(parsed.error);
+ const mess=await getCurrentMess();if(!mess||!["owner","first_manager","second_manager"].includes(mess.role))return formError("Only an owner or manager can review disputes.");
+ const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/auth/sign-in");
+ const final=["resolved","dismissed"].includes(parsed.data.status);
+ const {error}=await supabase.from("disputes").update({status:parsed.data.status,resolution:parsed.data.resolution,resolved_by:user.id,resolved_at:final?new Date().toISOString():null}).eq("id",parsed.data.id).eq("mess_id",mess.id);
+ if(error)return formError("The dispute review could not be saved. Please try again.");
+ redirect("/app/disputes?reviewed=1");
 }
