@@ -27,7 +27,7 @@ export function LocaleSwitcher({ initialLocale,initialTheme="light" }: { initial
   }
 
   return <div className="public-preferences" aria-label="Display preferences">
-    <button type="button" className="locale-floating" onClick={toggleLocale} aria-label={locale==="en"?"Switch to Bengali":"Switch to English"}>{locale==="en"?"বাংলা":"English"}</button>
-    <button type="button" className="theme-floating" onClick={toggleTheme} aria-label={theme==="light"?"Enable dark theme":"Enable light theme"} aria-pressed={theme==="dark"}>{theme==="dark"?"Light":"Dark"}</button>
+    <button type="button" className="locale-floating" onClick={toggleLocale} aria-label={locale==="en"?"বাংলা":"English"}>{locale==="en"?"বাংলা":"English"}</button>
+    <button type="button" className="theme-floating" onClick={toggleTheme} aria-label={theme==="light"?"Dark":"Light"} aria-pressed={theme==="dark"}>{theme==="dark"?"Light":"Dark"}</button>
   </div>;
 }
