@@ -24,28 +24,19 @@ export default async function MessagesPage({searchParams}:{searchParams:Promise<
  const activeConversation=(conversations??[]).find(c=>c.id===params.conversation);
  const activeId=activeConversation?.id;
  const activeParticipants=(participants??[]).filter(p=>p.conversation_id===activeId);
- const ownMembership=activeParticipants.find(p=>p.user_id===user.id);
- const unreadCounts=await Promise.all((conversations??[]).map(async conversation=>{
-  const own=(participants??[]).find(p=>p.conversation_id===conversation.id&&p.user_id===user.id);
-  let query=supabase.from("messages").select("id",{count:"exact",head:true}).eq("mess_id",mess.id).eq("conversation_id",conversation.id);
-  if(own?.last_read_at)query=query.gt("created_at",own.last_read_at);
-  else query=query.neq("sender_id",user.id);
-  const result=await query;
-  return [conversation.id,result.count??0] as const;
- }));
- const unreadByConversation=new Map(unreadCounts);
- let messages:Awaited<ReturnType<typeof loadMessages>>=[];
- async function loadMessages(){return await supabase.from("messages").select("id,conversation_id,sender_id,body,created_at,edited_at,deleted_at,attachment_path,attachment_name,attachment_mime_type,profiles(display_name)").eq("mess_id",mess.id).eq("conversation_id",activeId!).order("created_at",{ascending:false}).limit(50);}
- let hasOlder=false;let totalMessages=0;
- if(activeId){
+ async function loadMessages(){
+  if(!activeId)return [];
   let messageQuery=supabase.from("messages").select("id,conversation_id,sender_id,body,created_at,edited_at,deleted_at,attachment_path,attachment_name,attachment_mime_type,profiles(display_name)").eq("mess_id",mess.id).eq("conversation_id",activeId).order("created_at",{ascending:false}).limit(50);
   if(params.before)messageQuery=messageQuery.lt("created_at",params.before);
   const [{data:rows},{count}]=await Promise.all([
    messageQuery,
    supabase.from("messages").select("id",{count:"exact",head:true}).eq("mess_id",mess.id).eq("conversation_id",activeId)
   ]);
-  messages=rows??[];hasOlder=messages.length===50;totalMessages=count??0;
+  hasOlder=Boolean(rows&&rows.length===50);totalMessages=count??0;
+  return rows??[];
  }
+ let hasOlder=false;let totalMessages=0;
+ const messages=await loadMessages();
  const messageIds=messages.map(m=>m.id);
  const {data:reactions}=messageIds.length?await supabase.from("message_reactions").select("message_id,user_id,reaction").in("message_id",messageIds):{data:[]};
  const prepared=await Promise.all(messages.map(async m=>{
