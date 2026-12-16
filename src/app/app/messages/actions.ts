@@ -8,12 +8,15 @@ import { REACTIONS } from "@/lib/messages";
 import { formError, zodFieldErrors, type FormActionState } from "@/lib/action-state";
 
 const conversationSchema=z.object({kind:z.enum(["group","private"]),title:z.string().trim().max(100).optional(),member_ids:z.array(z.string().uuid()).min(1).max(100)});
-export async function createConversation(formData:FormData){
+export async function createConversation(_previousState:FormActionState,formData:FormData):Promise<FormActionState>{
  const parsed=conversationSchema.safeParse({kind:formData.get("kind"),title:formData.get("title")||undefined,member_ids:formData.getAll("member_ids")});
- if(!parsed.success||(parsed.data.kind==="private"&&parsed.data.member_ids.length!==1))redirect("/app/messages?error=participants");
- const mess=await getCurrentMess();if(!mess)redirect("/app/setup");const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/auth/sign-in");
+ if(!parsed.success)return zodFieldErrors(parsed.error);
+ if(parsed.data.kind==="private"&&parsed.data.member_ids.length!==1)return {ok:false,fieldErrors:{member_ids:"Choose exactly one member for a private conversation."},message:"Please correct the participants."};
+ const mess=await getCurrentMess();if(!mess)return formError("Select an active mess before creating a conversation.");
+ const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/auth/sign-in");
  const {error}=await supabase.rpc("create_conversation",{p_mess_id:mess.id,p_kind:parsed.data.kind,p_title:parsed.data.title??null,p_member_ids:parsed.data.member_ids});
- if(error)redirect("/app/messages?error=create");redirect("/app/messages?created=1");
+ if(error)return formError("The conversation could not be created. Check the selected members and try again.");
+ redirect("/app/messages?created=1");
 }
 export async function sendMessage(_previousState:FormActionState,formData:FormData):Promise<FormActionState>{
  const conversationId=z.string().uuid().safeParse(formData.get("conversation_id"));
