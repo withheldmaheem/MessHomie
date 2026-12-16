@@ -28,7 +28,7 @@ const bn: Record<string,string> = {
  "Manager handover":"ম্যানেজার হ্যান্ডওভার",
  "Owner control":"ওনার কন্ট্রোল",
  "WORKSPACE":"কর্মক্ষেত্র",
- "MESSHUB WORKSPACE":"মেসহাব কর্মক্ষেত্র",
+ "MESSHOMIE WORKSPACE":"মেসহোমি কর্মক্ষেত্র",
  "Manage your shared living, simply.":"আপনার মেসের ব্যবস্থাপনা, সহজভাবে।",
  "My account":"আমার অ্যাকাউন্ট",
  "Mess member":"মেসের সদস্য",
@@ -160,7 +160,7 @@ const bn: Record<string,string> = {
 
 
 Object.assign(bn, {
- "WELCOME TO MESSHUB":"মেসহাবে স্বাগতম",
+ "WELCOME TO MESSHOMIE":"মেসহোমিতে স্বাগতম",
  "Start your shared living space.":"আপনার যৌথ বাসস্থানের ব্যবস্থাপনা শুরু করুন।",
  "Create your first mess workspace or join one with an invitation.":"আপনার প্রথম মেস ওয়ার্কস্পেস তৈরি করুন অথবা আমন্ত্রণ লিংক দিয়ে যুক্ত হন।",
  "Create a mess":"মেস তৈরি করুন",
