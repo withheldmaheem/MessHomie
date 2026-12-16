@@ -1,7 +1,8 @@
 "use client";
 import { useActionState,useEffect,useRef,useState } from "react";
 import { createInvitation } from "./actions";
-type InvitationResult={token?:string;error?:string};
+import type { FormActionState } from "@/lib/action-state";
+type InvitationResult=FormActionState&{token?:string};
 async function createInvitationStateAction(_previous:InvitationResult|null,formData:FormData):Promise<InvitationResult>{
  return createInvitation(formData);
 }
@@ -35,12 +36,12 @@ export function InvitationCreator(){
  return <section className="content-panel">
   <div className="panel-heading"><div><h2>Create invitation</h2><p>Token is shown once. Copy it before leaving this page.</p></div></div>
   <form ref={formRef} action={formAction} className="data-form">
-   <label>Email restriction (optional)<input name="email_hint" type="email" placeholder="member@example.com"/></label>
-   <label>Role<select name="role"><option value="member">Member</option></select></label>
-   <label>Expires in<select name="hours"><option value="24">24 hours</option><option value="72">3 days</option><option value="168">7 days</option><option value="720">30 days</option></select></label>
+   <label>Email restriction (optional)<input name="email_hint" type="email" placeholder="member@example.com" aria-invalid={Boolean(result?.fieldErrors.email_hint)} aria-describedby={result?.fieldErrors.email_hint?"invitation-email-error":undefined}/>{result?.fieldErrors.email_hint&&<span id="invitation-email-error" className="field-error">{result.fieldErrors.email_hint}</span>}</label>
+   <label>Role<select name="role" aria-invalid={Boolean(result?.fieldErrors.role)} aria-describedby={result?.fieldErrors.role?"invitation-role-error":undefined}><option value="member">Member</option></select>{result?.fieldErrors.role&&<span id="invitation-role-error" className="field-error">{result.fieldErrors.role}</span>}</label>
+   <label>Expires in<select name="hours" aria-invalid={Boolean(result?.fieldErrors.hours)} aria-describedby={result?.fieldErrors.hours?"invitation-hours-error":undefined}><option value="24">24 hours</option><option value="72">3 days</option><option value="168">7 days</option><option value="720">30 days</option></select>{result?.fieldErrors.hours&&<span id="invitation-hours-error" className="field-error">{result.fieldErrors.hours}</span>}</label>
    <button className="primary-button" type="submit" disabled={busy}>{busy?"Creating…":"Generate invitation"}</button>
   </form>
-  {result?.error&&<p className="notice-error" role="alert">{result.error}</p>}
+  {result?.message&&<p className="notice-error" role="alert">{result.message}</p>}{result?.fieldErrors.form&&<p className="field-error" role="alert">{result.fieldErrors.form}</p>}
   {result?.token&&<div ref={resultRef} className="invitation-result" role="status" tabIndex={-1}>
    <b>Invitation created</b><p>Copy the link or token and share it privately. The token cannot be retrieved again.</p>
    <label>Invitation link<input ref={linkInputRef} readOnly value={inviteUrl??""}/></label>
