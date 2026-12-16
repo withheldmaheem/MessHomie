@@ -17,6 +17,7 @@ export async function uploadReceiptDraft(_previousState:FormActionState,formData
  if(rawText.length<1)fieldErrors.raw_text="Add or scan receipt text before saving.";
  if(!isoDateSchema.safeParse(date).success)fieldErrors.incurred_on="Enter a valid purchase date.";
  if(Object.keys(fieldErrors).length)return {ok:false,fieldErrors,message:"Check the highlighted receipt fields."};
+ if(!(file instanceof File))return {ok:false,fieldErrors:{receipt:"Choose a valid receipt image."},message:"The receipt was not saved."};
  if(amount){try{const paisa=parseTakaToPaisa(amount);if(paisa<=0n||paisa>9223372036854775807n)throw new Error("amount");}catch{return {ok:false,fieldErrors:{amount:"Enter a valid positive amount."},message:"Receipt amount needs attention."};}}
  const mess=await getCurrentMess();if(!mess)redirect("/app/setup");const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/auth/sign-in");
  const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100)||"receipt-image";
