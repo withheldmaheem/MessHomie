@@ -4,30 +4,34 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
 import { isoDateSchema, isoTimeSchema } from "@/lib/validation";
+import { formError, zodFieldErrors, type FormActionState } from "@/lib/action-state";
 
 const mealSchema=z.object({meal_date:isoDateSchema,slot:z.enum(["breakfast","lunch","dinner"]),units:z.coerce.number().int().min(0).max(5000),note:z.string().trim().max(200).optional()});
 const guestSchema=z.object({guest_name:z.string().trim().min(1).max(100),guest_count:z.coerce.number().int().min(1).max(20),meal_date:isoDateSchema,slot:z.enum(["breakfast","lunch","dinner"]),units:z.coerce.number().int().min(0).max(5000),note:z.string().trim().max(200).optional()});
-export async function saveMeal(formData:FormData){
+export async function saveMeal(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
  const parsed=mealSchema.safeParse({meal_date:formData.get("meal_date"),slot:formData.get("slot"),units:formData.get("units"),note:formData.get("note")||undefined});
- if(!parsed.success)redirect("/app/meals?error=invalid-entry");
- const mess=await getCurrentMess();if(!mess)redirect("/app/setup");
+ if(!parsed.success)return zodFieldErrors(parsed.error);
+ const mess=await getCurrentMess();if(!mess)return formError("Select an active mess before recording a meal.");
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/auth/sign-in");
  const {error}=await supabase.rpc("save_meal_entry",{p_mess_id:mess.id,p_meal_date:parsed.data.meal_date,p_slot:parsed.data.slot,p_units_milli:parsed.data.units,p_note:parsed.data.note??null});
- if(error)redirect("/app/meals?error=save-failed");redirect("/app/meals?saved=1");
+ if(error)return formError("The meal entry could not be saved. Please try again.");
+ redirect("/app/meals?saved=1");
 }
-export async function submitGuestMeal(formData:FormData){
+export async function submitGuestMeal(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
  const parsed=guestSchema.safeParse({guest_name:formData.get("guest_name"),guest_count:formData.get("guest_count"),meal_date:formData.get("meal_date"),slot:formData.get("slot"),units:formData.get("units"),note:formData.get("note")||undefined});
- if(!parsed.success)redirect("/app/meals?error=invalid-guest");
- const mess=await getCurrentMess();if(!mess)redirect("/app/setup");
+ if(!parsed.success)return zodFieldErrors(parsed.error);
+ const mess=await getCurrentMess();if(!mess)return formError("Select an active mess before recording a guest meal.");
  const supabase=await createClient();const {error}=await supabase.rpc("submit_guest_meal",{p_mess_id:mess.id,p_guest_name:parsed.data.guest_name,p_guest_count:parsed.data.guest_count,p_meal_date:parsed.data.meal_date,p_slot:parsed.data.slot,p_units_per_guest_milli:parsed.data.units,p_note:parsed.data.note??null});
- if(error)redirect("/app/meals?error=guest-failed");redirect("/app/meals?guestSaved=1");
+ if(error)return formError("The guest meal could not be submitted. Please try again.");
+ redirect("/app/meals?guestSaved=1");
 }
-export async function requestMealCorrection(formData:FormData){
+export async function requestMealCorrection(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
  const schema=z.object({meal_entry_id:z.string().uuid(),units:z.coerce.number().int().min(0).max(5000),reason:z.string().trim().min(5).max(500)});
  const parsed=schema.safeParse({meal_entry_id:formData.get("meal_entry_id"),units:formData.get("units"),reason:formData.get("reason")});
- if(!parsed.success)redirect("/app/meals?error=correction-invalid");
+ if(!parsed.success)return zodFieldErrors(parsed.error);
  const supabase=await createClient();const {error}=await supabase.rpc("request_meal_correction",{p_meal_entry_id:parsed.data.meal_entry_id,p_requested_units_milli:parsed.data.units,p_reason:parsed.data.reason});
- if(error)redirect("/app/meals?error=correction-failed");redirect("/app/meals?correctionSaved=1");
+ if(error)return formError("The correction request could not be submitted. Please try again.");
+ redirect("/app/meals?correctionSaved=1");
 }
 export async function reviewMealCorrection(formData:FormData){
  const schema=z.object({request_id:z.string().uuid(),decision:z.enum(["approve","reject"]),note:z.string().trim().max(500).optional()});
@@ -38,12 +42,14 @@ export async function reviewMealCorrection(formData:FormData){
 }
 
 const patternSchema=z.object({name:z.string().trim().min(2).max(80),breakfast:z.boolean(),lunch:z.boolean(),dinner:z.boolean(),is_default:z.boolean()});
-export async function createMealPattern(formData:FormData){
+export async function createMealPattern(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
  const parsed=patternSchema.safeParse({name:formData.get("name"),breakfast:formData.get("breakfast")==="on",lunch:formData.get("lunch")==="on",dinner:formData.get("dinner")==="on",is_default:formData.get("is_default")==="on"});
- if(!parsed.success)redirect("/app/meals?error=pattern");
- const mess=await getCurrentMess();if(!mess||!["owner","first_manager","second_manager"].includes(mess.role))redirect("/app/meals?error=forbidden");
+ if(!parsed.success)return zodFieldErrors(parsed.error);
+ if(!parsed.data.breakfast&&!parsed.data.lunch&&!parsed.data.dinner)return {ok:false,fieldErrors:{breakfast:"Select at least one meal slot."},message:"A meal pattern must include at least one meal slot."};
+ const mess=await getCurrentMess();if(!mess||!["owner","first_manager","second_manager"].includes(mess.role))return formError("Only an owner or manager can create meal patterns.");
  const supabase=await createClient();const {error}=await supabase.rpc("create_meal_pattern",{p_mess_id:mess.id,p_name:parsed.data.name,p_breakfast:parsed.data.breakfast,p_lunch:parsed.data.lunch,p_dinner:parsed.data.dinner,p_is_default:parsed.data.is_default});
- if(error)redirect("/app/meals?error=pattern");redirect("/app/meals?patternSaved=1");
+ if(error)return formError("The meal pattern could not be created. Please try again.");
+ redirect("/app/meals?patternSaved=1");
 }
 export async function saveMealPatternRule(formData:FormData){
  const schema=z.object({pattern_id:z.string().uuid(),weekday:z.coerce.number().int().min(0).max(6),slot:z.enum(["breakfast","lunch","dinner"]),units:z.coerce.number().int().min(0).max(5000)});
