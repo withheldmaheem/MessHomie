@@ -24,6 +24,15 @@ export default async function MessagesPage({searchParams}:{searchParams:Promise<
  const activeConversation=(conversations??[]).find(c=>c.id===params.conversation);
  const activeId=activeConversation?.id;
  const activeParticipants=(participants??[]).filter(p=>p.conversation_id===activeId);
+ const unreadCounts=await Promise.all((conversations??[]).map(async conversation=>{
+  const own=(participants??[]).find(p=>p.conversation_id===conversation.id&&p.user_id===user.id);
+  let query=supabase.from("messages").select("id",{count:"exact",head:true}).eq("mess_id",mess.id).eq("conversation_id",conversation.id);
+  if(own?.last_read_at)query=query.gt("created_at",own.last_read_at);
+  else query=query.neq("sender_id",user.id);
+  const result=await query;
+  return [conversation.id,result.count??0] as const;
+ }));
+ const unreadByConversation=new Map(unreadCounts);
  async function loadMessages(){
   if(!activeId)return [];
   let messageQuery=supabase.from("messages").select("id,conversation_id,sender_id,body,created_at,edited_at,deleted_at,attachment_path,attachment_name,attachment_mime_type,profiles(display_name)").eq("mess_id",mess.id).eq("conversation_id",activeId).order("created_at",{ascending:false}).limit(50);
