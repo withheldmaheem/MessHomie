@@ -56,7 +56,7 @@ export default async function EventsPage({
         return <article className="content-panel" key={event.id}>
           <div className="panel-heading"><div><h2>{event.title}</h2><p>{formatDhaka(event.starts_at)}{event.location ? ` · ${event.location}` : ""}</p></div><span className="status-chip">{attendees.filter((item) => item.response === "going").length} going</span></div>
           {event.description && <p className="muted">{event.description}</p>}
-          <ActionStateForm stateful={false} action={respondToEvent} className="event-rsvp">
+          <ActionStateForm action={respondToEvent} className="event-rsvp">
             <input type="hidden" name="event_id" value={event.id}/>
             <label>Your response<select name="response" defaultValue={mine?.response ?? "going"}><option value="going">Going</option><option value="maybe">Maybe</option><option value="not_going">Not going</option></select></label>
             <SubmitButton className="primary-button" type="submit">Save RSVP</SubmitButton>
