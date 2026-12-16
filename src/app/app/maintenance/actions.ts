@@ -15,10 +15,11 @@ export async function createMaintenanceTicket(_previous:FormActionState,formData
  if(error)return formError("Your maintenance request could not be submitted. Please try again.");
  redirect("/app/maintenance?saved=1");
 }
-export async function updateMaintenanceTicket(formData:FormData){
+export async function updateMaintenanceTicket(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
  const parsed=updateSchema.safeParse({id:formData.get("id"),status:formData.get("status")});
- if(!parsed.success)redirect("/app/maintenance?error=invalid-update");
- const mess=await getCurrentMess();if(!mess||!["owner","first_manager","second_manager"].includes(mess.role))redirect("/app/maintenance?error=forbidden");
+ if(!parsed.success)return zodFieldErrors(parsed.error);
+ const mess=await getCurrentMess();if(!mess||!["owner","first_manager","second_manager"].includes(mess.role))return formError("Only an owner or manager can update request status.");
  const supabase=await createClient();const {error}=await supabase.from("maintenance_tickets").update({status:parsed.data.status,resolved_at:["resolved","closed"].includes(parsed.data.status)?new Date().toISOString():null}).eq("id",parsed.data.id).eq("mess_id",mess.id);
- if(error)redirect("/app/maintenance?error=update");redirect("/app/maintenance?updated=1");
+ if(error)return formError("The maintenance request status could not be updated.");
+ redirect("/app/maintenance?updated=1");
 }
