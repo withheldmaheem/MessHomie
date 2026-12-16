@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { getVisibleModules } from "@/lib/modules";
 import { signOut } from "@/app/auth/actions";
 
 export function WorkspaceShell({ children, role }: { children: React.ReactNode; role: string }) {
   const pathname = usePathname();
+  const router = useRouter();
   const visibleModules = getVisibleModules(role);
   const [open, setOpen] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">("light");
@@ -16,8 +17,10 @@ export function WorkspaceShell({ children, role }: { children: React.ReactNode; 
 
   useEffect(() => {
     const savedTheme = localStorage.getItem("messhub-theme");
+    const themeCookie = document.cookie.match(/(?:^|; )messhub-theme=(dark|light)(?:;|$)/)?.[1];
+    const systemTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
     const savedLocale = localStorage.getItem("messhub-locale");
-    const nextTheme = savedTheme === "dark" ? "dark" : "light";
+    const nextTheme = savedTheme === "dark" || savedTheme === "light" ? savedTheme : themeCookie === "dark" || themeCookie === "light" ? themeCookie : systemTheme;
     const nextLocale = savedLocale === "bn" ? "bn" : "en";
     setTheme(nextTheme);
     setLocale(nextLocale);
@@ -52,6 +55,7 @@ export function WorkspaceShell({ children, role }: { children: React.ReactNode; 
     setTheme(next);
     document.documentElement.dataset.theme = next;
     localStorage.setItem("messhub-theme", next);
+    document.cookie = "messhub-theme=" + next + "; Path=/; Max-Age=31536000; SameSite=Lax";
   }
 
   function toggleLocale() {
@@ -60,7 +64,7 @@ export function WorkspaceShell({ children, role }: { children: React.ReactNode; 
     document.documentElement.lang = next;
     localStorage.setItem("messhub-locale", next);
     document.cookie = "messhub-locale=" + next + "; Path=/; Max-Age=31536000; SameSite=Lax";
-    window.location.reload();
+    router.refresh();
   }
 
   return (
