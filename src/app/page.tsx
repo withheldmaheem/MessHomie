@@ -7,8 +7,29 @@ const highlights = [
   { title: "Owner controls", description: "Invitations, roles, governance and operational oversight.", icon: "◆" },
 ];
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "");
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      name: "MessHomie",
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web",
+      description: "A shared-living workspace for meal accounting, bazar coordination, deposits and household expenses.",
+      ...(siteUrl ? { url: siteUrl } : {}),
+    },
+    {
+      "@type": "Organization",
+      name: "MessHomie",
+      ...(siteUrl ? { url: siteUrl } : {}),
+    },
+  ],
+};
+
 export default function HomePage() {
   return <main className="landing">
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
     <nav className="landing-nav"><Link className="brand" href="/"><span className="brand-mark">M</span><span><b>MessHomie</b><small>Smart shared living</small></span></Link><div className="landing-links"><Link href="/auth/sign-in">Sign in</Link><Link href="/auth/sign-up" className="landing-cta">Join with invitation ↗</Link></div></nav>
     <section className="landing-hero"><span className="eyebrow">THE SMARTER WAY TO LIVE TOGETHER</span><h1>One home.<br/><span>Everything in sync.</span></h1><p>Meals, money, responsibilities and everyday moments — organized in one calm, transparent space for shared living.</p><div className="landing-actions"><Link href="/auth/sign-in" className="primary-button">Open your workspace <span>→</span></Link><span className="invite-note">Private by design · Invite only</span></div><div className="landing-stats"><div><b>Multi-mess</b><span>One account, many homes</span></div><div><b>Fair accounting</b><span>Integer paisa ledger</span></div><div><b>Built for Bangladesh</b><span>Asia/Dhaka timezone</span></div></div></section>
     <section className="landing-modules"><div className="section-heading"><div><span className="eyebrow">A SHARED SPACE THAT WORKS</span><h2>Everything has its place.</h2></div></div><div className="module-grid">{highlights.map((item)=><article className="module-card" key={item.title}><span className="module-icon">{item.icon}</span><span className="module-title">{item.title}</span><span className="module-desc">{item.description}</span></article>)}</div></section>
