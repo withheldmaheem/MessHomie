@@ -22,8 +22,8 @@ export async function signIn(_previous:FormActionState,formData:FormData):Promis
  redirect("/app");
 }
 
-export async function signOut(){
- const supabase=await createClient();await supabase.auth.signOut();redirect("/auth/sign-in");
+export async function signOut(_previous:FormActionState,_formData:FormData):Promise<FormActionState>{
+ const supabase=await createClient();const {error}=await supabase.auth.signOut();if(error)return formError("You could not be signed out. Please try again.");redirect("/auth/sign-in");
 }
 const registration=z.object({
  token:z.string().trim().min(24).max(256),
