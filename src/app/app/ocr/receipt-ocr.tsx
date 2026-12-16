@@ -10,18 +10,24 @@ export function ReceiptOcr({today}:{today:string}){
  const [actionState,formAction,submitPending]=useActionState(uploadReceiptDraft,INITIAL_FORM_ACTION_STATE);
  const runId=useRef(0);
  const workerRef=useRef<{terminate:()=>Promise<unknown>}|null>(null);
- useEffect(()=>()=>{runId.current+=1;void workerRef.current?.terminate();},[]);
+ const terminatedWorkers=useRef(new WeakSet<object>());
+ async function terminateWorker(worker:{terminate:()=>Promise<unknown>}|null){
+  if(!worker||terminatedWorkers.current.has(worker))return;
+  terminatedWorkers.current.add(worker);
+  await worker.terminate();
+ }
+ useEffect(()=>()=>{runId.current+=1;void terminateWorker(workerRef.current);},[]);
  async function readReceipt(file:File|undefined){
   if(!file){runId.current+=1;void workerRef.current?.terminate();workerRef.current=null;setBusy(false);return;}
   const currentRun=++runId.current;
-  void workerRef.current?.terminate();workerRef.current=null;
+  void terminateWorker(workerRef.current);workerRef.current=null;
   if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>10*1024*1024){setBusy(false);setProgress(0);setError("Use a JPG, PNG or WebP image under 10 MB.");return;}
   setBusy(true);setError("");setText("");setProgress(0);setProgressLabel("Preparing OCR…");
   let worker:{terminate:()=>Promise<unknown>;recognize:(image:File)=>Promise<{data:{text:string}}> }|null=null;
   try{
    const {createWorker}=await import("tesseract.js");
    worker=await createWorker("eng+ben",undefined,{logger:(message)=>{if(currentRun!==runId.current)return;setProgress(Math.round((message.progress??0)*100));setProgressLabel(message.status||"Reading receipt…");}});
-   if(currentRun!==runId.current){await worker.terminate();return;}
+   if(currentRun!==runId.current){await terminateWorker(worker);return;}
    workerRef.current=worker;
    const result=await worker.recognize(file);
    if(currentRun!==runId.current)return;
@@ -34,7 +40,7 @@ export function ReceiptOcr({today}:{today:string}){
   }catch{
    if(currentRun===runId.current)setError("OCR could not read this image. You can still type the extracted details manually.");
   }finally{
-   if(worker)await worker.terminate();
+   if(worker)await terminateWorker(worker);
    if(currentRun===runId.current){workerRef.current=null;setBusy(false);}
   }
  }
