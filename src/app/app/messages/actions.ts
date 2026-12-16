@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
+import { REACTIONS } from "@/lib/messages";
 
 const conversationSchema=z.object({kind:z.enum(["group","private"]),title:z.string().trim().max(100).optional(),member_ids:z.array(z.string().uuid()).min(1).max(100)});
 export async function createConversation(formData:FormData){
@@ -56,7 +57,7 @@ export async function deleteMessage(formData:FormData){
  redirect("/app/messages?deleted=1");
 }
 export async function toggleMessageReaction(formData:FormData){
- const schema=z.object({message_id:z.string().uuid(),reaction:z.enum(["like","heart","laugh","sad","wow"])});
+ const schema=z.object({message_id:z.string().uuid(),reaction:z.enum(REACTIONS)});
  const parsed=schema.safeParse({message_id:formData.get("message_id"),reaction:formData.get("reaction")});
  if(!parsed.success)redirect("/app/messages?error=reaction");
  const supabase=await createClient();const {error}=await supabase.rpc("toggle_message_reaction",{p_message_id:parsed.data.message_id,p_reaction:parsed.data.reaction});
