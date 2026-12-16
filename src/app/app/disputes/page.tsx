@@ -1,3 +1,4 @@
+import { ActionStateForm } from "@/components/action-state-form";
 import { redirect } from "next/navigation";
 import { SubmitButton } from "@/components/submit-button";
 import { createClient } from "@/lib/supabase/server";
@@ -22,13 +23,13 @@ export default async function DisputesPage({ searchParams }: { searchParams: Pro
     {params.reviewed && <p className="notice-success" role="status">Dispute review saved.</p>}
     {params.error && <p className="notice-error" role="alert">Could not complete this dispute action.</p>}
     <section className="content-panel"><div className="panel-heading"><div><h2>Open a dispute</h2><p>Describe the issue; never edit a posted ledger record directly.</p></div></div>
-      <form action={openDispute} className="data-form">
+      <ActionStateForm action={openDispute} className="data-form">
         <label className="form-wide">Subject<input name="subject" required minLength={4} maxLength={160} placeholder="Meal charge for 12 December looks incorrect"/></label>
         <label>Related record type<input name="related_entity_type" maxLength={40} placeholder="expense / meal / deposit"/></label>
         <label>Record reference<input name="related_entity_id" maxLength={100} placeholder="Optional record ID"/></label>
         <label className="form-wide">Details<textarea name="details" rows={4} required minLength={10} maxLength={5000} placeholder="Explain what you believe is incorrect and why."/></label>
         <SubmitButton className="primary-button" type="submit">Submit dispute</SubmitButton>
-      </form>
+      </ActionStateForm>
     </section>
     <section className="content-panel"><div className="panel-heading"><div><h2>Dispute history</h2><p>{disputes?.length ?? 0} records</p></div></div>
       {disputes?.length ? disputes.map((item) => <article className="ticket-item" key={item.id}>
