@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { WorkspaceShell } from "@/components/workspace-shell";
+import { Localized } from "@/components/localized";
+import { cookies } from "next/headers";
 import { NotificationLive } from "@/components/notification-live";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
@@ -15,10 +17,11 @@ export const metadata: Metadata = {
 };
 
 export default async function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const [mess, supabase] = await Promise.all([getCurrentMess(), createClient()]);
+  const [mess, supabase, cookieStore] = await Promise.all([getCurrentMess(), createClient(), cookies()]);
+  const locale = cookieStore.get("messhub-locale")?.value === "bn" ? "bn" : "en";
   const { data: { user } } = await supabase.auth.getUser();
-  return <WorkspaceShell role={mess?.role ?? "member"}>
+  return <Localized locale={locale}><WorkspaceShell role={mess?.role ?? "member"}>
     {mess && user && <NotificationLive messId={mess.id} userId={user.id} />}
     {children}
-  </WorkspaceShell>;
+  </WorkspaceShell></Localized>;
 }

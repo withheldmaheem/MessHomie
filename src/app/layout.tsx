@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { DM_Sans, Plus_Jakarta_Sans } from "next/font/google";
 import { PwaRegister } from "@/components/pwa-register";
-import { Localized } from "@/components/localized";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { cookies } from "next/headers";
 import "./globals.css";
@@ -56,5 +55,5 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const locale = (await cookies()).get("messhub-locale")?.value === "bn" ? "bn" : "en";
-  return <html lang={locale}><body className={`${dmSans.variable} ${plusJakartaSans.variable}`}><PwaRegister /><LocaleSwitcher initialLocale={locale} /><Localized locale={locale}>{children}</Localized></body></html>;
+  return <html lang={locale}><body className={`${dmSans.variable} ${plusJakartaSans.variable}`}><PwaRegister /><LocaleSwitcher initialLocale={locale} />{children}</body></html>;
 }

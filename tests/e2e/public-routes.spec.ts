@@ -34,11 +34,12 @@ for (const route of routes) {
   });
 }
 
-test("Bengali locale translates rendered landing content", async ({ page, context }) => {
-  await context.addCookies([{ name: "messhub-locale", value: "bn", domain: "127.0.0.1", path: "/" }]);
-  await page.goto("/");
-  await expect(page.getByRole("heading", { name: /একটি বাসা/ })).toBeVisible();
+test("Bengali landing route is server-rendered with the correct document language", async ({ page }) => {
+  await page.goto("/bn");
+  await expect(page.getByRole("heading", { name: /একটি মেস/ })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "bn");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://messhomie.vercel.app/bn");
+  await expect(page.locator('link[rel="alternate"][hreflang="en-US"]')).toHaveAttribute("href", "https://messhomie.vercel.app");
 });
 
 test("Bengali locale translates authentication forms and keeps document language", async ({ page, context }) => {
