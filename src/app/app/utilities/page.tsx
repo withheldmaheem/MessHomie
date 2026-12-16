@@ -1,3 +1,4 @@
+import { ActionStateForm } from "@/components/action-state-form";
 import { formatPaisa } from "@/lib/finance";
 import { SubmitButton } from "@/components/submit-button";
 import { redirect } from "next/navigation";
@@ -25,7 +26,7 @@ export default async function UtilitiesPage({ searchParams }: { searchParams: Pr
     {params.saved && <p className="notice-success" role="status">Utility record saved.</p>}
     {params.error && <p className="notice-error" role="alert">Could not save the utility record. {params.error === "vault" ? "The secure vault key is missing or invalid." : "Check permissions and input."}</p>}
     {canManage && <section className="content-panel"><div className="panel-heading"><div><h2>Add utility details</h2><p>Wi-Fi secrets are encrypted with AES-256-GCM before storage.</p></div></div>
-      <form action={createUtility} className="data-form">
+      <ActionStateForm action={createUtility} className="data-form">
         <label>Type<select name="utility_type"><option value="wifi">Wi-Fi</option><option value="internet">Internet service</option><option value="electricity">Electricity</option><option value="gas">Gas</option><option value="water">Water</option><option value="other">Other</option></select></label>
         <label>Label / SSID<input name="label" required maxLength={100} placeholder="Home Wi-Fi"/></label>
         <label>Provider<input name="provider" maxLength={100} placeholder="ISP / provider"/></label>
@@ -34,7 +35,7 @@ export default async function UtilitiesPage({ searchParams }: { searchParams: Pr
         <label>Renewal date<input name="renewal_date" type="date"/></label>
         <label className="form-wide">Wi-Fi password / secret<input name="secret" type="password" autoComplete="new-password" maxLength={500} placeholder="Stored encrypted; only revealed on request"/></label>
         <SubmitButton className="primary-button" type="submit">Save utility</SubmitButton>
-      </form>
+      </ActionStateForm>
     </section>}
     <section className="content-panel"><div className="panel-heading"><div><h2>Shared services</h2><p>{utilities?.length ?? 0} records</p></div></div>
       {utilities?.length ? utilities.map((item) => <article className="utility-item" key={item.id}>
