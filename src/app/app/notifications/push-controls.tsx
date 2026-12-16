@@ -1,5 +1,5 @@
 "use client";
-import { useEffect,useState } from "react";
+import { useEffect,useRef,useState } from "react";
 import { removePushSubscription,savePushSubscription,sendTestPush } from "./actions";
 function decodeKey(value:string){
  const padding="=".repeat((4-value.length%4)%4);
@@ -14,6 +14,7 @@ export function PushControls({publicKey}:{publicKey:string}){
  const [state,setState]=useState<PushState>("checking");
  const [busy,setBusy]=useState(false);
  const [testMessage,setTestMessage]=useState("");
+ const alive=useRef(true);
  const isBengali=typeof document!=="undefined"&&document.documentElement.lang==="bn";
  const labels:Record<PushState,string>={
   checking:isBengali?"যাচাই করা হচ্ছে…":"Checking…",
@@ -23,14 +24,15 @@ export function PushControls({publicKey}:{publicKey:string}){
   denied:isBengali?"ব্রাউজারে অনুমতি বন্ধ":"Permission blocked in browser",
   error:isBengali?"সমস্যা হয়েছে":"Setup failed"
  };
+ async function checkStatus(){
+  setState("checking");
+  if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){if(alive.current)setState("unsupported");return;}
+  try{const registration=await navigator.serviceWorker.ready;const subscription=await registration.pushManager.getSubscription();if(alive.current)setState(subscription?"enabled":Notification.permission==="denied"?"denied":"disabled");}
+  catch{if(alive.current)setState("error");}
+ }
  useEffect(()=>{
-  let alive=true;
-  (async()=>{
-   if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){if(alive)setState("unsupported");return;}
-   try{const registration=await navigator.serviceWorker.ready;const subscription=await registration.pushManager.getSubscription();if(alive)setState(subscription?"enabled":Notification.permission==="denied"?"denied":"disabled");}
-   catch{if(alive)setState("error");}
-  })();
-  return()=>{alive=false;};
+  alive.current=true;void checkStatus();
+  return()=>{alive.current=false;};
  },[]);
  async function enable(){
   if(!publicKey||state==="checking"||busy)return;
@@ -77,7 +79,7 @@ export function PushControls({publicKey}:{publicKey:string}){
   {state==="error"&&<p className="notice-error" role="alert">Push setup failed. Check the VAPID key, browser permission and subscription access.</p>}
   {state==="enabled"?<><button className="secondary-button" type="button" onClick={()=>void disable()} disabled={busy}>{busy?"Updating…":"Disable on this device"}</button><button className="primary-button" type="button" onClick={()=>void testPush()} disabled={busy}>{busy?"Sending…":"Send test push"}</button></>:<>
    <button className="primary-button" type="button" onClick={()=>void enable()} disabled={busy||state==="checking"||state==="unsupported"||state==="denied"||state==="error"||!publicKey}>{busy?"Enabling…":"Enable push notifications"}</button>
-   {state==="error"&&<button className="secondary-button" type="button" onClick={()=>{setState("checking");window.location.reload();}}>Retry</button>}
+   {state==="error"&&<button className="secondary-button" type="button" onClick={()=>void checkStatus()}>Retry</button>}
   </>}
   {testMessage&&<p role="status" className="muted">{testMessage}</p>}
  </section>;
