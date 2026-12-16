@@ -1,3 +1,4 @@
+import { ActionStateForm } from "@/components/action-state-form";
 import { redirect } from "next/navigation";
 import { SubmitButton } from "@/components/submit-button";
 import { createClient } from "@/lib/supabase/server";
@@ -20,13 +21,13 @@ export default async function MaintenancePage({ searchParams }: { searchParams: 
     {params.updated && <p className="notice-success" role="status">Request status updated.</p>}
     {params.error && <p className="notice-error" role="alert">Could not complete the maintenance action.</p>}
     <section className="content-panel"><div className="panel-heading"><div><h2>Report a problem</h2><p>Describe what needs attention in your shared home.</p></div></div>
-      <form action={createMaintenanceTicket} className="data-form">
+      <ActionStateForm action={createMaintenanceTicket} className="data-form">
         <label>Issue title<input name="title" required maxLength={140} placeholder="Bathroom tap is leaking"/></label>
         <label>Category<select name="category"><option value="plumbing">Plumbing</option><option value="electrical">Electrical</option><option value="appliance">Appliance</option><option value="cleaning">Cleaning</option><option value="safety">Safety</option><option value="general">General</option></select></label>
         <label>Priority<select name="priority"><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select></label>
         <label className="form-wide">Details<textarea name="description" rows={3} maxLength={3000} placeholder="Add details that will help resolve the issue."/></label>
         <SubmitButton className="primary-button" type="submit">Submit request</SubmitButton>
-      </form>
+      </ActionStateForm>
     </section>
     <section className="content-panel"><div className="panel-heading"><div><h2>Request tracker</h2><p>{tickets?.length ?? 0} requests recorded</p></div></div>
       {tickets?.length ? tickets.map((ticket) => <article className="ticket-item" key={ticket.id}>
