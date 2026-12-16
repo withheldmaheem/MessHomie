@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
+import { DM_Sans, Plus_Jakarta_Sans } from "next/font/google";
 import { PwaRegister } from "@/components/pwa-register";
 import { Localized } from "@/components/localized";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import "./globals.css";
 
+const dmSans = DM_Sans({ subsets: ["latin"], display: "swap", variable: "--font-dm-sans" });
+const plusJakartaSans = Plus_Jakarta_Sans({ subsets: ["latin"], display: "swap", variable: "--font-plus-jakarta" });
+
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "");
+const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
 
 export const metadata: Metadata = {
   metadataBase: siteUrl ? new URL(siteUrl) : undefined,
-  ...(siteUrl ? { alternates: { canonical: "/" } } : {}),
   title: {
     default: "MessHomie — Smart Mess Management & Shared Living App",
     template: "%s | MessHomie",
@@ -17,6 +21,13 @@ export const metadata: Metadata = {
     "Manage meals, bazar, deposits and shared expenses with clear accounting. MessHomie simplifies shared living for households and communities in Bangladesh.",
   applicationName: "MessHomie",
   manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: "/app-icon/192", sizes: "192x192", type: "image/png" },
+      { url: "/app-icon/512", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/app-icon/180", sizes: "180x180", type: "image/png" }],
+  },
   appleWebApp: { capable: true, title: "MessHomie", statusBarStyle: "default" },
   openGraph: {
     type: "website",
@@ -33,6 +44,7 @@ export const metadata: Metadata = {
       "Manage meals, bazar, deposits and shared expenses with clear accounting. MessHomie simplifies shared living for households and communities in Bangladesh.",
     ...(siteUrl ? { images: ["/social-preview"] } : {}),
   },
+  ...(googleVerification ? { verification: { google: googleVerification } } : {}),
   robots: {
     index: true,
     follow: true,
@@ -41,5 +53,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en" suppressHydrationWarning><body><PwaRegister /><LocaleSwitcher /><Localized>{children}</Localized></body></html>;
+  return <html lang="en" suppressHydrationWarning><body className={`${dmSans.variable} ${plusJakartaSans.variable}`}><PwaRegister /><LocaleSwitcher /><Localized>{children}</Localized></body></html>;
 }
