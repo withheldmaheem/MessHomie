@@ -5,18 +5,22 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
 import { parseTakaToPaisa } from "@/lib/finance";
 import { isoDateSchema } from "@/lib/validation";
+import { formError, zodFieldErrors, type FormActionState } from "@/lib/action-state";
 
 const listSchema=z.object({title:z.string().trim().min(2).max(100),needed_on:isoDateSchema.optional()});
 const itemSchema=z.object({list_id:z.string().uuid(),name:z.string().trim().min(1).max(100),quantity:z.coerce.number().positive().max(100000),unit:z.string().trim().min(1).max(20)});
-export async function createBazarList(formData:FormData){
- const parsed=listSchema.safeParse({title:formData.get("title"),needed_on:formData.get("needed_on")||undefined});if(!parsed.success)redirect("/app/bazar?error=invalid");
- const mess=await getCurrentMess();if(!mess)redirect("/app/setup");const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/auth/sign-in");
- const {error}=await supabase.from("bazar_lists").insert({mess_id:mess.id,created_by:user.id,...parsed.data});if(error)redirect("/app/bazar?error=create");redirect("/app/bazar?saved=1");
+export async function createBazarList(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
+ const parsed=listSchema.safeParse({title:formData.get("title"),needed_on:formData.get("needed_on")||undefined});if(!parsed.success)return zodFieldErrors(parsed.error);
+ const mess=await getCurrentMess();if(!mess)return formError("Select an active mess before creating a shopping list.");
+ const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/auth/sign-in");
+ const {error}=await supabase.from("bazar_lists").insert({mess_id:mess.id,created_by:user.id,...parsed.data});if(error)return formError("The shopping list could not be created.");
+ redirect("/app/bazar?saved=1");
 }
-export async function addBazarItem(formData:FormData){
- const parsed=itemSchema.safeParse({list_id:formData.get("list_id"),name:formData.get("name"),quantity:formData.get("quantity"),unit:formData.get("unit")});if(!parsed.success)redirect("/app/bazar?error=invalid-item");
- const mess=await getCurrentMess();if(!mess)redirect("/app/setup");const supabase=await createClient();
- const {error}=await supabase.from("bazar_items").insert({mess_id:mess.id,...parsed.data});if(error)redirect("/app/bazar?error=add-item");redirect("/app/bazar?saved=1");
+export async function addBazarItem(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
+ const parsed=itemSchema.safeParse({list_id:formData.get("list_id"),name:formData.get("name"),quantity:formData.get("quantity"),unit:formData.get("unit")});if(!parsed.success)return zodFieldErrors(parsed.error);
+ const mess=await getCurrentMess();if(!mess)return formError("Select an active mess before adding an item.");
+ const supabase=await createClient();const {error}=await supabase.from("bazar_items").insert({mess_id:mess.id,...parsed.data});if(error)return formError("The item could not be added. Please try again.");
+ redirect("/app/bazar?saved=1");
 }
 export async function assignBazarList(formData:FormData){
  const schema=z.object({list_id:z.string().uuid(),assignee:z.string().uuid().nullable()});
@@ -48,10 +52,11 @@ export async function uploadBazarReceipt(formData:FormData){
  if(recordError){await supabase.storage.from("messhub-documents").remove([storagePath]);redirect("/app/bazar?error=receipt-record");}
  redirect("/app/bazar?receiptSaved=1");
 }
-export async function submitBazarExpense(formData:FormData){
+export async function submitBazarExpense(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
  const schema=z.object({list_id:z.string().uuid(),account_id:z.string().uuid(),category:z.string().trim().min(1).max(80),description:z.string().trim().min(1).max(300),incurred_on:isoDateSchema,split_policy:z.enum(["equal","meal_weighted"])});
  const parsed=schema.safeParse({list_id:formData.get("list_id"),account_id:formData.get("account_id"),category:formData.get("category"),description:formData.get("description"),incurred_on:formData.get("incurred_on"),split_policy:formData.get("split_policy")});
- if(!parsed.success)redirect("/app/bazar?error=expense-invalid");
+ if(!parsed.success)return zodFieldErrors(parsed.error);
  const supabase=await createClient();const {error}=await supabase.rpc("submit_bazar_expense",{p_list_id:parsed.data.list_id,p_account_id:parsed.data.account_id,p_category:parsed.data.category,p_description:parsed.data.description,p_incurred_on:parsed.data.incurred_on,p_split_policy:parsed.data.split_policy});
- if(error)redirect("/app/bazar?error=expense-submit");redirect("/app/bazar?expenseSubmitted=1");
+ if(error)return formError("The expense could not be submitted. Please try again.");
+ redirect("/app/bazar?expenseSubmitted=1");
 }
