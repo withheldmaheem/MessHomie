@@ -56,5 +56,5 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const locale = (await cookies()).get("messhub-locale")?.value === "bn" ? "bn" : "en";
-  return <html lang={locale}><body className={`${dmSans.variable} ${plusJakartaSans.variable}`}><PwaRegister /><LocaleSwitcher initialLocale={locale} /><Localized>{children}</Localized></body></html>;
+  return <html lang={locale}><body className={`${dmSans.variable} ${plusJakartaSans.variable}`}><PwaRegister /><LocaleSwitcher initialLocale={locale} /><Localized locale={locale}>{children}</Localized></body></html>;
 }
