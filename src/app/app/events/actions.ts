@@ -27,12 +27,12 @@ export async function createEvent(_previous: FormActionState, formData: FormData
   redirect("/app/events?saved=1");
 }
 
-export async function respondToEvent(formData: FormData) {
-  const parsed = rsvpSchema.safeParse({ event_id: formData.get("event_id"), response: formData.get("response") });
-  if (!parsed.success) redirect("/app/events?error=invalid-rsvp");
-  const mess = await getCurrentMess(); if (!mess) redirect("/app/setup");
-  const supabase = await createClient(); const { data: { user } } = await supabase.auth.getUser(); if (!user) redirect("/auth/sign-in");
-  const { error } = await supabase.from("event_rsvps").upsert({ mess_id: mess.id, event_id: parsed.data.event_id, user_id: user.id, response: parsed.data.response, updated_at: new Date().toISOString() }, { onConflict: "event_id,user_id" });
-  if (error) redirect("/app/events?error=rsvp");
-  redirect("/app/events?responded=1");
+export async function respondToEvent(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
+ const parsed=rsvpSchema.safeParse({event_id:formData.get("event_id"),response:formData.get("response")});
+ if(!parsed.success)return zodFieldErrors(parsed.error);
+ const mess=await getCurrentMess();if(!mess)return formError("Select an active mess before saving your RSVP.");
+ const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/auth/sign-in");
+ const {error}=await supabase.from("event_rsvps").upsert({mess_id:mess.id,event_id:parsed.data.event_id,user_id:user.id,response:parsed.data.response,updated_at:new Date().toISOString()},{onConflict:"event_id,user_id"});
+ if(error)return formError("Your RSVP could not be saved. Please try again.");
+ redirect("/app/events?responded=1");
 }
