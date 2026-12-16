@@ -80,7 +80,7 @@ export default async function MessagesPage({searchParams}:{searchParams:Promise<
    })}</div>:<p className="empty-copy">No conversations yet. Start a group or private chat.</p>}
   </section>
   {activeConversation&&activeId?<section className="content-panel conversation-card">
-   <div className="panel-heading"><div><h2>{titleFor(activeConversation,activeId)}</h2><p>{activeConversation.kind} · {namesFor(activeId).join(", ")}</p></div><form action={markConversationRead}><input type="hidden" name="conversation_id" value={activeId}/><SubmitButton className="text-action" type="submit">Mark read</SubmitButton></form></div>
+   <div className="panel-heading"><div><h2>{titleFor(activeConversation,activeId)}</h2><p>{activeConversation.kind} · {namesFor(activeId).join(", ")}</p></div><ActionStateForm stateful={false} action={markConversationRead}><input type="hidden" name="conversation_id" value={activeId}/><SubmitButton className="text-action" type="submit">Mark read</SubmitButton></ActionStateForm></div>
    <p className="muted">{totalMessages} messages in this conversation · showing up to 50</p>
    {hasOlder&&olderHref&&<Link className="secondary-button load-older" href={olderHref}>Load older messages</Link>}
    <RealtimeThread key={activeId} conversationId={activeId} messId={messId} userId={user.id} initialMessages={prepared} readers={readers}/>
