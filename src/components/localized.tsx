@@ -650,7 +650,7 @@ function translateNode(node: ReactNode): ReactNode {
     if (typeof value === "string") nextProps[attribute] = translateString(value) ?? value;
   }
   if ("children" in props) nextProps.children = translateNode(props.children as ReactNode);
-  return cloneElement(node, nextProps);
+  return cloneElement(node, nextProps as never);
 }
 
 export async function Localized({ children }: { children: ReactNode }) {
