@@ -57,25 +57,27 @@ export async function submitDeposit(_previous:FormActionState,formData:FormData)
  redirect("/app/finance?saved=1");
 }
 const decision=z.object({id:z.string().uuid(),note:z.string().trim().max(500).optional()});
-export async function reviewExpense(formData:FormData){
+export async function reviewExpense(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
  const parsed=decision.safeParse({id:formData.get("id"),note:formData.get("note")||undefined});
- if(!parsed.success)redirect("/app/finance?error=invalid-decision");
+ if(!parsed.success)return zodFieldErrors(parsed.error);
  const supabase=await createClient();const {error}=await supabase.rpc("review_expense",{p_expense_id:parsed.data.id,p_approve:formData.get("approve")==="yes",p_note:parsed.data.note??null});
- if(error)redirect("/app/finance?error=review-failed");redirect("/app/finance?reviewed=1");
+ if(error)return formError("The expense decision could not be saved. Please refresh and try again.");
+ redirect("/app/finance?reviewed=1");
 }
-export async function reviewDeposit(formData:FormData){
+export async function reviewDeposit(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
  const parsed=decision.safeParse({id:formData.get("id"),note:formData.get("note")||undefined});
- if(!parsed.success)redirect("/app/finance?error=invalid-decision");
+ if(!parsed.success)return zodFieldErrors(parsed.error);
  const supabase=await createClient();const {error}=await supabase.rpc("review_deposit",{p_deposit_id:parsed.data.id,p_approve:formData.get("approve")==="yes",p_note:parsed.data.note??null});
- if(error)redirect("/app/finance?error=review-failed");redirect("/app/finance?reviewed=1");
+ if(error)return formError("The deposit decision could not be saved. Please refresh and try again.");
+ redirect("/app/finance?reviewed=1");
 }
-
 const monthSchema=z.object({month_start:monthStartSchema});
-export async function freezeMonth(formData:FormData){
- const parsed=monthSchema.safeParse({month_start:formData.get("month_start")});if(!parsed.success)redirect("/app/finance?error=month");
- const mess=await getCurrentMess();if(!mess||mess.role!=="owner")redirect("/app/finance?error=forbidden");
+export async function freezeMonth(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
+ const parsed=monthSchema.safeParse({month_start:formData.get("month_start")});if(!parsed.success)return zodFieldErrors(parsed.error);
+ const mess=await getCurrentMess();if(!mess||mess.role!=="owner")return formError("Only the owner can freeze an accounting month.");
  const supabase=await createClient();const {error}=await supabase.rpc("freeze_mess_month",{p_mess_id:mess.id,p_month:parsed.data.month_start});
- if(error)redirect("/app/finance?error=freeze");redirect("/app/finance?periodFrozen=1");
+ if(error)return formError("The month could not be frozen. Check whether it is already reconciled.");
+ redirect("/app/finance?periodFrozen=1");
 }
 export async function reopenMonth(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
  const parsed=monthSchema.extend({reason:z.string().trim().min(10).max(500)}).safeParse({month_start:formData.get("month_start"),reason:formData.get("reason")});
