@@ -6,7 +6,7 @@ const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://messhomie.vercel.a
 export const metadata: Metadata = {
   title: "মেস ম্যানেজমেন্ট ও যৌথ হিসাব",
   description: "মিল, বাজার, জমা ও যৌথ খরচের স্বচ্ছ হিসাব রাখুন MessHomie-তে। বাংলাদেশের মেস ও যৌথ বাসস্থানের জন্য সহজ ব্যবস্থাপনা।",
-  alternates: { canonical: `${siteUrl}/bn`, languages: { en: siteUrl, bn: `${siteUrl}/bn` } },
+  alternates: { canonical: `${siteUrl}/bn`, languages: { "en-US": siteUrl, "bn-BD": `${siteUrl}/bn`, "x-default": siteUrl } },
   openGraph: { locale: "bn_BD", title: "MessHomie — সহজ মেস ব্যবস্থাপনা", description: "মিল, বাজার ও যৌথ খরচের স্বচ্ছ হিসাব এক জায়গায়।", url: `${siteUrl}/bn` },
 };
 
