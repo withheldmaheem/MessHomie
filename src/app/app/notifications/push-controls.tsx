@@ -9,10 +9,20 @@ function decodeKey(value:string){
  for(let i=0;i<raw.length;i++)output[i]=raw.charCodeAt(i);
  return output;
 }
+type PushState="checking"|"enabled"|"disabled"|"unsupported"|"denied"|"error";
 export function PushControls({publicKey}:{publicKey:string}){
- const [state,setState]=useState<"checking"|"enabled"|"disabled"|"unsupported"|"denied"|"error">("checking");
+ const [state,setState]=useState<PushState>("checking");
  const [busy,setBusy]=useState(false);
  const [testMessage,setTestMessage]=useState("");
+ const isBengali=typeof document!=="undefined"&&document.documentElement.lang==="bn";
+ const labels:Record<PushState,string>={
+  checking:isBengali?"যাচাই করা হচ্ছে…":"Checking…",
+  enabled:isBengali?"এই ডিভাইসে চালু":"Enabled on this device",
+  disabled:isBengali?"বন্ধ":"Disabled",
+  unsupported:isBengali?"এই ব্রাউজারে সমর্থিত নয়":"Not supported by this browser",
+  denied:isBengali?"ব্রাউজারে অনুমতি বন্ধ":"Permission blocked in browser",
+  error:isBengali?"সমস্যা হয়েছে":"Setup failed"
+ };
  useEffect(()=>{
   let alive=true;
   (async()=>{
@@ -23,7 +33,7 @@ export function PushControls({publicKey}:{publicKey:string}){
   return()=>{alive=false;};
  },[]);
  async function enable(){
-  if(!publicKey){setState("error");return;}
+  if(!publicKey||state==="checking"||busy)return;
   setBusy(true);
   try{
    const permission=await Notification.requestPermission();
@@ -60,12 +70,15 @@ export function PushControls({publicKey}:{publicKey:string}){
   finally{setBusy(false);}
  }
  return <section className="content-panel">
-  <div className="panel-heading"><div><h2>Browser push notifications</h2><p>Enable alerts on this device. Financial data and Wi-Fi secrets are never cached in the service worker.</p></div><span className="status-chip">{state}</span></div>
+  <div className="panel-heading"><div><h2>Browser push notifications</h2><p>Enable alerts on this device. Financial data and Wi-Fi secrets are never cached in the service worker.</p></div><span className="status-chip" role="status">{labels[state]}</span></div>
   {!publicKey&&<p className="notice-error">VAPID public key is not configured. Add NEXT_PUBLIC_VAPID_PUBLIC_KEY before enabling push.</p>}
   {state==="unsupported"&&<p className="muted">This browser does not support Web Push.</p>}
   {state==="denied"&&<p className="muted">Notification permission is blocked in browser settings.</p>}
   {state==="error"&&<p className="notice-error" role="alert">Push setup failed. Check the VAPID key, browser permission and subscription access.</p>}
-  {state==="enabled"?<><button className="secondary-button" type="button" onClick={()=>void disable()} disabled={busy}>{busy?"Updating…":"Disable on this device"}</button><button className="primary-button" type="button" onClick={()=>void testPush()} disabled={busy}>{busy?"Sending…":"Send test push"}</button></>:<button className="primary-button" type="button" onClick={()=>void enable()} disabled={busy||state==="unsupported"||state==="denied"||!publicKey}>{busy?"Enabling…":"Enable push notifications"}</button>}
+  {state==="enabled"?<><button className="secondary-button" type="button" onClick={()=>void disable()} disabled={busy}>{busy?"Updating…":"Disable on this device"}</button><button className="primary-button" type="button" onClick={()=>void testPush()} disabled={busy}>{busy?"Sending…":"Send test push"}</button></>:<>
+   <button className="primary-button" type="button" onClick={()=>void enable()} disabled={busy||state==="checking"||state==="unsupported"||state==="denied"||state==="error"||!publicKey}>{busy?"Enabling…":"Enable push notifications"}</button>
+   {state==="error"&&<button className="secondary-button" type="button" onClick={()=>{setState("checking");window.location.reload();}}>Retry</button>}
+  </>}
   {testMessage&&<p role="status" className="muted">{testMessage}</p>}
  </section>;
 }
