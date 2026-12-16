@@ -236,3 +236,8 @@ button:disabled, button[aria-disabled="true"] { cursor: not-allowed; opacity: .5
 .file-validation-input input{width:100%}
 .field-error{color:#a13a35;font-size:12px;font-weight:600}
 @media(max-width:560px){.public-preferences{right:12px;bottom:12px}.public-preferences .locale-floating,.public-preferences .theme-floating{min-height:44px}}
+
+
+/* Inline server-action validation feedback */
+.field-error{grid-column:1/-1;margin:-5px 0 2px;color:var(--danger,var(--red,#a13a35));font-size:12px;font-weight:600;line-height:1.4}
+[aria-invalid="true"]{border-color:var(--danger,var(--red,#a13a35))!important;outline-color:var(--danger,var(--red,#a13a35))}
