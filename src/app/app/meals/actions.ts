@@ -33,12 +33,13 @@ export async function requestMealCorrection(_previous:FormActionState,formData:F
  if(error)return formError("The correction request could not be submitted. Please try again.");
  redirect("/app/meals?correctionSaved=1");
 }
-export async function reviewMealCorrection(formData:FormData){
+export async function reviewMealCorrection(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
  const schema=z.object({request_id:z.string().uuid(),decision:z.enum(["approve","reject"]),note:z.string().trim().max(500).optional()});
  const parsed=schema.safeParse({request_id:formData.get("request_id"),decision:formData.get("decision"),note:formData.get("note")||undefined});
- if(!parsed.success)redirect("/app/meals?error=review-invalid");
+ if(!parsed.success)return zodFieldErrors(parsed.error);
  const supabase=await createClient();const {error}=await supabase.rpc("review_meal_correction",{p_request_id:parsed.data.request_id,p_approve:parsed.data.decision==="approve",p_note:parsed.data.note??null});
- if(error)redirect("/app/meals?error=review-failed");redirect("/app/meals?reviewed=1");
+ if(error)return formError("The meal correction could not be reviewed. Please try again.");
+ redirect("/app/meals?reviewed=1");
 }
 
 const patternSchema=z.object({name:z.string().trim().min(2).max(80),breakfast:z.boolean(),lunch:z.boolean(),dinner:z.boolean(),is_default:z.boolean()});
