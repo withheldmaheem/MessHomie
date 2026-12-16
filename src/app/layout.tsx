@@ -23,6 +23,7 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
+      { url: "/icon.svg", sizes: "any", type: "image/svg+xml" },
       { url: "/app-icon/192", sizes: "192x192", type: "image/png" },
       { url: "/app-icon/512", sizes: "512x512", type: "image/png" },
     ],
