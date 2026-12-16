@@ -23,14 +23,15 @@ export const metadata: Metadata = {
     siteName: "MessHomie",
     title: "MessHomie — Smart Mess Management & Shared Living App",
     description:
-      "Manage meals, bazar, deposits and shared expenses with clear accounting for shared living in Bangladesh.",
+      "Manage meals, bazar, deposits and shared expenses with clear accounting. MessHomie simplifies shared living for households and communities in Bangladesh.",
     ...(siteUrl ? { url: siteUrl, images: ["/social-preview"] } : {}),
   },
   twitter: {
     card: "summary_large_image",
     title: "MessHomie — Smart Mess Management & Shared Living App",
     description:
-      "Manage shared meals, bazar, deposits and household expenses with transparent meal accounting.",
+      "Manage meals, bazar, deposits and shared expenses with clear accounting. MessHomie simplifies shared living for households and communities in Bangladesh.",
+    ...(siteUrl ? { images: ["/social-preview"] } : {}),
   },
   robots: {
     index: true,
