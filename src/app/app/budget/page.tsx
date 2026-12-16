@@ -1,3 +1,4 @@
+import { ActionStateForm } from "@/components/action-state-form";
 import { formatPaisa } from "@/lib/finance";
 import { SubmitButton } from "@/components/submit-button";
 import { redirect } from "next/navigation";
@@ -39,12 +40,12 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
     <form method="get" className="data-form compact-form"><label>View month<input type="month" name="month" defaultValue={month.slice(0,7)} required/></label><SubmitButton className="secondary-button" type="submit">View budget</SubmitButton></form>
     {canManage && <section className="content-panel"><div className="panel-heading"><div><h2>Plan a category</h2><p>Budget month: {month}</p></div></div>
       
-      <form action={saveBudget} className="data-form">
+      <ActionStateForm action={saveBudget} className="data-form">
         <input type="hidden" name="month_start" value={month}/>
         <label>Category<input name="category" required maxLength={60} placeholder="Groceries"/></label>
         <label>Planned amount (৳)<input name="amount" inputMode="decimal" required placeholder="12000.00"/></label>
         <SubmitButton className="primary-button" type="submit">Save budget</SubmitButton>
-      </form>
+      </ActionStateForm>
     </section>}
     <section className="content-panel"><div className="panel-heading"><div><h2>This month’s plan</h2><p>{budgets?.length ?? 0} categories</p></div><span className="status-chip">Plan {taka(total)} · Actual {taka(actualTotal)}</span></div>
       {budgets?.length ? budgets.map((item) => <div className="table-row" key={item.id}><b>{item.category}</b><span>Plan {taka(item.planned_amount_paisa)} · Actual {taka(actualByCategory.get(item.category)??0n)}</span><strong className={(BigInt(item.planned_amount_paisa)-(actualByCategory.get(item.category)??0n))<0n?"negative":"positive"}>{(BigInt(item.planned_amount_paisa)-(actualByCategory.get(item.category)??0n))<0n?"Over ":"Remaining "}{taka(BigInt(item.planned_amount_paisa)-(actualByCategory.get(item.category)??0n))}</strong></div>) : <p className="empty-copy">No category budgets have been set for this month.</p>}
