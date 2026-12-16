@@ -5,7 +5,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
 import { REACTIONS } from "@/lib/messages";
-import type { FormActionState } from "@/lib/action-state";
+import { formError, zodFieldErrors, type FormActionState } from "@/lib/action-state";
 
 const conversationSchema=z.object({kind:z.enum(["group","private"]),title:z.string().trim().max(100).optional(),member_ids:z.array(z.string().uuid()).min(1).max(100)});
 export async function createConversation(formData:FormData){
@@ -45,13 +45,15 @@ export async function markConversationRead(formData:FormData){
  const supabase=await createClient();const {error}=await supabase.rpc("mark_conversation_read",{p_conversation_id:id.data});
  if(error)redirect("/app/messages?error=read");redirect("/app/messages?read=1");
 }
-export async function editMessage(formData:FormData){
+export async function editMessage(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
  const schema=z.object({message_id:z.string().uuid(),body:z.string().trim().min(1).max(10000)});
  const parsed=schema.safeParse({message_id:formData.get("message_id"),body:formData.get("body")});
- if(!parsed.success)redirect("/app/messages?error=edit");
+ if(!parsed.success)return zodFieldErrors(parsed.error);
  const supabase=await createClient();const {error}=await supabase.rpc("edit_messhub_message",{p_message_id:parsed.data.message_id,p_body:parsed.data.body});
- if(error)redirect("/app/messages?error=edit");redirect("/app/messages?edited=1");
+ if(error)return formError("The message could not be edited. It may have been removed or your permission may have changed.");
+ redirect("/app/messages?edited=1");
 }
+
 export async function deleteMessage(formData:FormData){
  const id=z.string().uuid().safeParse(formData.get("message_id"));if(!id.success)redirect("/app/messages?error=delete");
  const supabase=await createClient();
