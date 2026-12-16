@@ -1,5 +1,5 @@
 "use client";
-import { useActionState,useEffect,useRef,useState } from "react";
+import { useActionState,useCallback,useEffect,useRef,useState } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import { uploadReceiptDraft } from "./actions";
 import { extractReceiptFields } from "@/lib/receipt-ocr";
@@ -11,12 +11,12 @@ export function ReceiptOcr({today}:{today:string}){
  const runId=useRef(0);
  const workerRef=useRef<{terminate:()=>Promise<unknown>}|null>(null);
  const terminatedWorkers=useRef(new WeakSet<object>());
- async function terminateWorker(worker:{terminate:()=>Promise<unknown>}|null){
+ const terminateWorker=useCallback(async(worker:{terminate:()=>Promise<unknown>}|null)=>{
   if(!worker||terminatedWorkers.current.has(worker))return;
   terminatedWorkers.current.add(worker);
   await worker.terminate();
- }
- useEffect(()=>()=>{runId.current+=1;void terminateWorker(workerRef.current);},[]);
+ },[]);
+ useEffect(()=>()=>{runId.current+=1;void terminateWorker(workerRef.current);},[terminateWorker]);
  async function readReceipt(file:File|undefined){
   if(!file){runId.current+=1;void workerRef.current?.terminate();workerRef.current=null;setBusy(false);return;}
   const currentRun=++runId.current;
