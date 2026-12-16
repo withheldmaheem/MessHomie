@@ -1,3 +1,4 @@
+import { ActionStateForm } from "@/components/action-state-form";
 import { redirect } from "next/navigation";
 import { SubmitButton } from "@/components/submit-button";
 import { createClient } from "@/lib/supabase/server";
@@ -24,12 +25,12 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
     {params.saved && <p className="notice-success" role="status">Document uploaded.</p>}
     {params.error && <p className="notice-error" role="alert">Upload failed. Check file type, 20 MB size limit and your manager permissions.</p>}
     {canUpload && <section className="content-panel"><div className="panel-heading"><div><h2>Upload a document</h2><p>Private storage · PDF, JPG, PNG, WEBP, TXT, DOCX or XLSX · 20 MB maximum.</p></div></div>
-      <form action={uploadDocument} className="data-form">
+      <ActionStateForm action={uploadDocument} className="data-form">
         <label>Document title<input name="title" required minLength={2} maxLength={160} placeholder="House rental agreement"/></label>
         <label>Who can view?<select name="visibility"><option value="managers">Managers and Owner</option><option value="all_members">All active members</option></select></label>
         <label className="form-wide">Choose file<FileValidationInput name="file" required label="Document file" accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.docx,.xlsx" maxBytes={20*1024*1024} allowedTypes={["application/pdf","image/jpeg","image/png","image/webp","text/plain","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"]}/></label>
         <SubmitButton className="primary-button" type="submit">Upload securely</SubmitButton>
-      </form>
+      </ActionStateForm>
     </section>}
     <section className="content-panel"><div className="panel-heading"><div><h2>Stored documents</h2><p>{files.length} files · signed download links expire after 60 seconds</p></div></div>
       {files.length ? files.map((document) => <article className="document-row" key={document.id}>
