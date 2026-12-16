@@ -1,3 +1,4 @@
+import { ActionStateForm } from "@/components/action-state-form";
 import { redirect } from "next/navigation";
 import { SubmitButton } from "@/components/submit-button";
 import { createClient } from "@/lib/supabase/server";
@@ -26,12 +27,12 @@ export default async function LeavePage({ searchParams }: { searchParams: Promis
     {params.reviewed && <p className="notice-success" role="status">Leave request reviewed.</p>}
     {params.error && <p className="notice-error" role="alert">Could not complete this leave action. Check permissions and dates.</p>}
     <section className="content-panel"><div className="panel-heading"><div><h2>Request leave</h2><p>Requests are pending until a manager reviews them. Approved leave does not silently rewrite existing meal entries.</p></div></div>
-      <form action={submitLeaveRequest} className="data-form">
+      <ActionStateForm action={submitLeaveRequest} className="data-form">
         <label>First day away<input type="date" name="starts_on" required/></label>
         <label>Last day away<input type="date" name="ends_on" required/></label>
         <label className="form-wide">Reason (optional)<input name="reason" maxLength={500} placeholder="Travelling home"/></label>
         <SubmitButton className="primary-button" type="submit">Submit leave request</SubmitButton>
-      </form>
+      </ActionStateForm>
     </section>
     <section className="content-panel"><div className="panel-heading"><div><h2>Mess leave calendar</h2><p>Requests are visible to active members of this mess.</p></div><span className="muted">{requests?.length ?? 0} requests</span></div>
       {requests?.length ? requests.map((request) => {
