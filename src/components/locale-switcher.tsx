@@ -15,5 +15,5 @@ export function LocaleSwitcher({ initialLocale }: { initialLocale: "bn" | "en" }
     window.location.assign(next === "bn" ? "/bn" : "/");
   }
 
-  return <button type="button" className="locale-floating" onClick={toggle} aria-label={locale === "en" ? "Switch language to Bengali" : "Switch language to English"}>{locale === "en" ? "বাংলা" : "English"}</button>;
+  return <button type="button" className="locale-floating" onClick={toggle} aria-label={locale === "en" ? "বাংলা" : "English"}>{locale === "en" ? "বাংলা" : "English"}</button>;
 }
