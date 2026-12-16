@@ -1,7 +1,7 @@
 "use client";
-import { useEffect,useState } from "react";
+import { useState } from "react";
 import { usePathname } from "next/navigation";
-export function LocaleSwitcher(){
+export function LocaleSwitcher({initialLocale}:{initialLocale:"bn"|"en"}){
  const pathname=usePathname();
  const [locale,setLocale]=useState<"bn"|"en">("en");
  useEffect(()=>{
@@ -15,7 +15,7 @@ export function LocaleSwitcher(){
   const next=locale==="en"?"bn":"en";
   setLocale(next);localStorage.setItem("messhub-locale",next);
   document.cookie="messhub-locale="+next+"; Path=/; Max-Age=31536000; SameSite=Lax";
-  window.location.reload();
+  window.location.assign(next==="bn"?"/bn":"/");
  }
  return <button type="button" className="locale-floating" onClick={toggle} aria-label={locale==="en"?"বাংলা":"English"}>{locale==="en"?"বাংলা":"English"}</button>;
 }
