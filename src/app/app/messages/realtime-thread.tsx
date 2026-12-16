@@ -1,3 +1,4 @@
+import { ActionStateForm } from "@/components/action-state-form";
 "use client";
 import { useEffect,useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -77,7 +78,7 @@ export function RealtimeThread({conversationId,messId,userId,initialMessages,rea
     <small>{new Date(message.created_at).toLocaleString("en-BD",{timeZone:"Asia/Dhaka",dateStyle:"short",timeStyle:"short"})}{message.edited_at?" · edited":""}</small>
     {readBy.length>0&&<small className="read-receipt" aria-label={"Read by "+readBy.map(r=>r.display_name).join(", ")}>Read by {readBy.map(r=>r.display_name).join(", ")}</small>}
     {!message.deleted_at&&<div className="message-reactions">{REACTIONS.map(reaction=><form action={toggleMessageReaction} key={reaction}><input type="hidden" name="message_id" value={message.id}/><button className="reaction-button" name="reaction" value={reaction} type="submit" aria-label={"React "+reaction} aria-pressed={message.reactions.some(r=>r.reaction===reaction&&r.mine)}>{REACTION_GLYPHS[reaction]} {message.reactions.find(r=>r.reaction===reaction)?.count||""}</button></form>)}</div>}
-    {mine&&!message.deleted_at&&<details className="message-manage"><summary>Manage message</summary><form action={editMessage} className="send-message-form"><input type="hidden" name="message_id" value={message.id}/><input name="body" defaultValue={message.body} maxLength={10000} required aria-label="Edit message"/><button className="secondary-button" type="submit">Save edit</button></form><form action={deleteMessage}><input type="hidden" name="message_id" value={message.id}/><ConfirmSubmit label="Delete message" confirmLabel="Delete permanently" prompt="Delete this message? This cannot be undone." className="mini-reject"/></form></details>}
+    {mine&&!message.deleted_at&&<details className="message-manage"><summary>Manage message</summary><ActionStateForm action={editMessage} className="send-message-form"><input type="hidden" name="message_id" value={message.id}/><input name="body" defaultValue={message.body} maxLength={10000} required aria-label="Edit message"/><button className="secondary-button" type="submit">Save edit</button></ActionStateForm><form action={deleteMessage}><input type="hidden" name="message_id" value={message.id}/><ConfirmSubmit label="Delete message" confirmLabel="Delete permanently" prompt="Delete this message? This cannot be undone." className="mini-reject"/></form></details>}
    </div>;
   })}
   {messages.length===0&&<p className="empty-copy">No messages yet. Start the conversation.</p>}
