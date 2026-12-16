@@ -1,5 +1,5 @@
-"use client";
-import { useEffect } from "react";
+import { cloneElement, isValidElement, type ReactNode } from "react";
+import { cookies } from "next/headers";
 
 const bn: Record<string,string> = {
  "Overview":"সারসংক্ষেপ",
@@ -632,66 +632,29 @@ Object.assign(bn, {
  "English":"ইংরেজি","Bengali":"বাংলা"
 });
 
-function localeFromCookie(){
- const match=document.cookie.split(";").map(part=>part.trim()).find(part=>part.startsWith("messhub-locale="));
- return match?.split("=")[1]==="bn"||localStorage.getItem("messhub-locale")==="bn"?"bn":"en";
-}
-const notificationPrefixes: Array<[string,string]> = [
- ["New notice: ","নতুন নোটিশ: "],
- ["New poll: ","নতুন ভোট: "],
- ["New event: ","নতুন ইভেন্ট: "],
- ["Bazar assigned: ","বাজারের দায়িত্ব: "],
- ["New maintenance request: ","নতুন রক্ষণাবেক্ষণ অনুরোধ: "],
- ["You have been appointed as ","আপনাকে নিয়োগ দেওয়া হয়েছে: "],
- ["Your monthly manager appointment begins ","আপনার মাসিক ম্যানেজারের দায়িত্ব শুরু: "],
-];
-function translateString(value:string){
- const trimmed=value.trim();
- if(bn[trimmed])return bn[trimmed]!;
- for(const [prefix,translated] of notificationPrefixes){
-  if(trimmed.startsWith(prefix))return translated+trimmed.slice(prefix.length);
- }
- return null;
-}
-function applyBengali(root:HTMLElement){
- const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
- let node:Node|null;
- while((node=walker.nextNode())){
-  const parent=node.parentElement;
-  if(!parent||parent.closest("script,style,noscript,textarea,[data-no-translate]"))continue;
-  const value=node.nodeValue??"",trimmed=value.trim(),translated=translateString(trimmed);
-  if(!translated)continue;
-  const leading=value.match(/^\s*/)?.[0]??"",trailing=value.match(/\s*$/)?.[0]??"";
-  node.nodeValue=leading+translated+trailing;
- }
- const attributes=["placeholder","aria-label","title","alt"];
- for(const element of Array.from(root.querySelectorAll<HTMLElement>("*"))){
-  if(element.closest("[data-no-translate]"))continue;
-  for(const attribute of attributes){
-   const value=element.getAttribute(attribute);
-   if(!value)continue;
-   const translated=translateString(value);
-   if(translated)element.setAttribute(attribute,translated);
+function translateNode(node: ReactNode): ReactNode {
+  if (typeof node === "string") {
+    const trimmed = node.trim();
+    const translated = translateString(trimmed);
+    if (!translated) return node;
+    const leading = node.match(/^\\s*/)?.[0] ?? "";
+    const trailing = node.match(/\\s*$/)?.[0] ?? "";
+    return leading + translated + trailing;
   }
- }
+  if (Array.isArray(node)) return node.map((child) => translateNode(child));
+  if (!isValidElement(node)) return node;
+  const props = node.props as Record<string, unknown>;
+  const nextProps: Record<string, unknown> = {};
+  for (const attribute of ["placeholder", "aria-label", "title", "alt"] as const) {
+    const value = props[attribute];
+    if (typeof value === "string") nextProps[attribute] = translateString(value) ?? value;
+  }
+  if ("children" in props) nextProps.children = translateNode(props.children as ReactNode);
+  return cloneElement(node, nextProps);
 }
-export function Localized({children}:{children:React.ReactNode}){
- useEffect(()=>{
-  const root=document.body;
-  const locale=localeFromCookie();
-  document.documentElement.lang=locale;
-  if(locale!=="bn")return;
-  let applying=false;
-  const translate=()=>{
-   if(applying)return;
-   applying=true;
-   applyBengali(root);
-   applying=false;
-  };
-  translate();
-  const observer=new MutationObserver(()=>translate());
-  observer.observe(root,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["placeholder","aria-label","title","alt"]});
-  return()=>observer.disconnect();
- },[]);
- return <>{children}</>;
+
+export async function Localized({ children }: { children: ReactNode }) {
+  const cookieStore = await cookies();
+  const locale = cookieStore.get("messhub-locale")?.value;
+  return <>{locale === "bn" ? translateNode(children) : children}</>;
 }
