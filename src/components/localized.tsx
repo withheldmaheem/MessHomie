@@ -637,8 +637,8 @@ function translateNode(node: ReactNode): ReactNode {
     const trimmed = node.trim();
     const translated = translateString(trimmed);
     if (!translated) return node;
-    const leading = node.match(/^\\s*/)?.[0] ?? "";
-    const trailing = node.match(/\\s*$/)?.[0] ?? "";
+    const leading = node.match(/^\s*/)?.[0] ?? "";
+    const trailing = node.match(/\s*$/)?.[0] ?? "";
     return leading + translated + trailing;
   }
   if (Array.isArray(node)) return node.map((child) => translateNode(child));
