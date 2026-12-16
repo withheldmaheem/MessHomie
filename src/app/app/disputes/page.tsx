@@ -36,12 +36,12 @@ export default async function DisputesPage({ searchParams }: { searchParams: Pro
         <div className="ticket-heading"><div><b>{item.subject}</b><p>{new Date(item.created_at).toLocaleString("en-BD", { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" })} · {item.opened_by === user?.id ? "Opened by you" : "Mess member"}</p></div><span className="status-chip">{item.status.replaceAll("_", " ")}</span></div>
         <p className="muted">{item.details}</p>
         {item.resolution && <div className="resolution-note"><b>Resolution</b><p>{item.resolution}</p></div>}
-        {canReview && !["resolved", "dismissed"].includes(item.status) && <form action={reviewDispute} className="data-form">
+        {canReview && !["resolved", "dismissed"].includes(item.status) && <ActionStateForm action={reviewDispute} className="data-form">
           <input type="hidden" name="id" value={item.id}/>
           <label>Decision<select name="status" defaultValue={item.status === "open" ? "under_review" : item.status}><option value="under_review">Under review</option><option value="resolved">Resolved</option><option value="dismissed">Dismissed</option></select></label>
           <label className="form-wide">Resolution / manager note<textarea name="resolution" rows={2} required minLength={3} maxLength={2000}/></label>
           <SubmitButton className="secondary-button" type="submit">Save review</SubmitButton>
-        </form>}
+        </ActionStateForm>}
       </article>) : <p className="empty-copy">No disputes have been raised.</p>}
     </section>
   </div>;
