@@ -1,5 +1,5 @@
-import { cloneElement, isValidElement, type ReactNode } from "react";
-import { cookies } from "next/headers";
+"use client";
+import { useEffect } from "react";
 
 const bn: Record<string,string> = {
  "Overview":"সারসংক্ষেপ",
@@ -632,29 +632,48 @@ Object.assign(bn, {
  "English":"ইংরেজি","Bengali":"বাংলা"
 });
 
-function translateNode(node: ReactNode): ReactNode {
-  if (typeof node === "string") {
-    const trimmed = node.trim();
-    const translated = translateString(trimmed);
-    if (!translated) return node;
-    const leading = node.match(/^\s*/)?.[0] ?? "";
-    const trailing = node.match(/\s*$/)?.[0] ?? "";
-    return leading + translated + trailing;
+
+function applyBengali(root: HTMLElement) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let node: Node | null;
+  while ((node = walker.nextNode())) {
+    const parent = node.parentElement;
+    if (!parent || parent.closest("script,style,noscript,textarea,[data-no-translate]")) continue;
+    const value = node.nodeValue ?? "";
+    const translated = translateString(value.trim());
+    if (!translated) continue;
+    const leading = value.match(/^\s*/)?.[0] ?? "";
+    const trailing = value.match(/\s*$/)?.[0] ?? "";
+    node.nodeValue = leading + translated + trailing;
   }
-  if (Array.isArray(node)) return node.map((child) => translateNode(child));
-  if (!isValidElement(node)) return node;
-  const props = node.props as Record<string, unknown>;
-  const nextProps: Record<string, unknown> = {};
-  for (const attribute of ["placeholder", "aria-label", "title", "alt"] as const) {
-    const value = props[attribute];
-    if (typeof value === "string") nextProps[attribute] = translateString(value) ?? value;
+  for (const element of Array.from(root.querySelectorAll<HTMLElement>("*"))) {
+    if (element.closest("[data-no-translate]")) continue;
+    for (const attribute of ["placeholder", "aria-label", "title", "alt"]) {
+      const value = element.getAttribute(attribute);
+      if (value) {
+        const translated = translateString(value);
+        if (translated) element.setAttribute(attribute, translated);
+      }
+    }
   }
-  if ("children" in props) nextProps.children = translateNode(props.children as ReactNode);
-  return cloneElement(node, nextProps as never);
 }
 
-export async function Localized({ children }: { children: ReactNode }) {
-  const cookieStore = await cookies();
-  const locale = cookieStore.get("messhub-locale")?.value;
-  return <>{locale === "bn" ? translateNode(children) : children}</>;
+export function Localized({ children, locale }: { children: React.ReactNode; locale: "bn" | "en" }) {
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    if (locale !== "bn") return;
+    const root = document.body;
+    let applying = false;
+    const translate = () => {
+      if (applying) return;
+      applying = true;
+      applyBengali(root);
+      applying = false;
+    };
+    translate();
+    const observer = new MutationObserver(translate);
+    observer.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["placeholder", "aria-label", "title", "alt"] });
+    return () => observer.disconnect();
+  }, [locale]);
+  return <>{children}</>;
 }
