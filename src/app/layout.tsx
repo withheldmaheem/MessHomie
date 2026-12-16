@@ -10,25 +10,25 @@ export const metadata: Metadata = {
   metadataBase: siteUrl ? new URL(siteUrl) : undefined,
   ...(siteUrl ? { alternates: { canonical: "/" } } : {}),
   title: {
-    default: "MessHomie — Mess Management & Shared Living App",
+    default: "MessHomie — Smart Mess Management & Shared Living App",
     template: "%s | MessHomie",
   },
   description:
-    "Manage shared meals, bazar, deposits and household expenses with transparent meal accounting. MessHomie makes shared living simpler for communities in Bangladesh.",
+    "Manage meals, bazar, deposits and shared expenses with clear accounting. MessHomie simplifies shared living for households and communities in Bangladesh.",
   applicationName: "MessHomie",
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "MessHomie", statusBarStyle: "default" },
   openGraph: {
     type: "website",
     siteName: "MessHomie",
-    title: "MessHomie — Mess Management & Shared Living App",
+    title: "MessHomie — Smart Mess Management & Shared Living App",
     description:
-      "Manage shared meals, bazar, deposits and household expenses with transparent meal accounting for shared living in Bangladesh.",
+      "Manage meals, bazar, deposits and shared expenses with clear accounting for shared living in Bangladesh.",
     ...(siteUrl ? { url: siteUrl } : {}),
   },
   twitter: {
     card: "summary_large_image",
-    title: "MessHomie — Mess Management & Shared Living App",
+    title: "MessHomie — Smart Mess Management & Shared Living App",
     description:
       "Manage shared meals, bazar, deposits and household expenses with transparent meal accounting.",
   },
