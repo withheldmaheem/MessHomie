@@ -14,9 +14,10 @@ export async function createHandover(_previous:FormActionState,formData:FormData
  if(error)return formError("The handover could not be prepared. Confirm that the month is settled.");
  redirect("/app/handover?created=1");
 }
-export async function acceptHandover(formData:FormData){
- const id=z.string().uuid().safeParse(formData.get("report_id"));if(!id.success)redirect("/app/handover?error=accept");
- const mess=await getCurrentMess();if(!mess)redirect("/app/setup");
+export async function acceptHandover(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
+ const id=z.string().uuid().safeParse(formData.get("report_id"));if(!id.success)return formError("The handover reference is invalid.");
+ const mess=await getCurrentMess();if(!mess)return formError("Select an active mess before accepting the handover.");
  const supabase=await createClient();const {error}=await supabase.rpc("accept_monthly_manager_handover",{p_report_id:id.data});
- if(error)redirect("/app/handover?error=accept");redirect("/app/handover?accepted=1");
+ if(error)return formError("The handover could not be accepted. Check that you are the incoming manager.");
+ redirect("/app/handover?accepted=1");
 }
