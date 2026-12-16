@@ -1,3 +1,4 @@
+import { ActionStateForm } from "@/components/action-state-form";
 import { redirect } from "next/navigation";
 import { SubmitButton } from "@/components/submit-button";
 import { createClient } from "@/lib/supabase/server";
@@ -38,14 +39,14 @@ export default async function EventsPage({
     {params.error && <p className="notice-error" role="alert">Could not complete that event action. Check the date range and try again.</p>}
     <section className="content-panel">
       <div className="panel-heading"><div><h2>Create an event</h2><p>Times are interpreted in Asia/Dhaka.</p></div></div>
-      <form action={createEvent} className="data-form">
+      <ActionStateForm action={createEvent} className="data-form">
         <label>Event name<input name="title" required minLength={3} maxLength={120} placeholder="Friday dinner"/></label>
         <label>Starts at · Dhaka<input name="starts_at" type="datetime-local" required/></label>
         <label>Ends at · Dhaka<input name="ends_at" type="datetime-local"/></label>
         <label>Location<input name="location" maxLength={180} placeholder="Mess rooftop"/></label>
         <label className="form-wide">Description<textarea name="description" rows={3} maxLength={3000} placeholder="What should members know?"/></label>
         <SubmitButton className="primary-button" type="submit">Create event</SubmitButton>
-      </form>
+      </ActionStateForm>
     </section>
     <section className="page-stack">
       <div className="section-heading"><div><span className="eyebrow">UP NEXT</span><h2>Upcoming events</h2></div><span className="muted">{upcoming.length} scheduled</span></div>
