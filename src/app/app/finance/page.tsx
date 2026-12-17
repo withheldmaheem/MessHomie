@@ -1,4 +1,6 @@
-import { PageNotice } from "@/components/page-notice";\nimport { ActionStateForm } from "@/components/action-state-form";
+import { EmptyState } from "@/components/empty-state";
+import { PageNotice } from "@/components/page-notice";
+import { ActionStateForm } from "@/components/action-state-form";
 import { formatPaisa } from "@/lib/finance";
 import { SubmitButton } from "@/components/submit-button";
 import { ConfirmSubmit } from "@/components/confirm-submit";

@@ -1,14 +1,18 @@
-import { PageNotice } from "@/components/page-notice";\nimport { EmptyState } from "@/components/empty-state";\nimport { ActionStateForm } from "@/components/action-state-form";
+import { LoadMoreLink } from "@/components/load-more-link";
+import { PageNotice } from "@/components/page-notice";
+import { EmptyState } from "@/components/empty-state";
+import { ActionStateForm } from "@/components/action-state-form";
 import { redirect } from "next/navigation";
 import { SubmitButton } from "@/components/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
 import { createPost } from "./actions";
-export default async function FeedPage({searchParams}:{searchParams:Promise<{saved?:string;error?:string}>}){
+export default async function FeedPage({searchParams}:{searchParams:Promise<{saved?:string;error?:string;before?:string}>}){
  const mess=await getCurrentMess();if(!mess)redirect("/app/setup");
- const supabase=await createClient();
- const {data:posts,error}=await supabase.from("feed_posts").select("id,body,visibility,created_at,author_id,profiles(display_name)").eq("mess_id",mess.id).order("created_at",{ascending:false}).limit(50);
- if(error)throw new Error("Unable to load feed");const params=await searchParams;
+ const supabase=await createClient();const params=await searchParams;
+ let postQuery=supabase.from("feed_posts").select("id,body,visibility,created_at,author_id,profiles(display_name)").eq("mess_id",mess.id).order("created_at",{ascending:false});if(params.before)postQuery=postQuery.lt("created_at",params.before);
+ const {data:postRows,error}=await postQuery.limit(51);const posts=(postRows??[]).slice(0,50);const hasMorePosts=(postRows??[]).length>50;
+ if(error)throw new Error("Unable to load feed");
  return <div className="page-stack"><div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()}</span><h1>Community feed</h1><p className="muted">Updates and everyday moments from your mess.</p></div><span className="module-icon large" aria-hidden="true">▤</span></div>
  {params.saved&&<PageNotice kind="success">Post published.</PageNotice>}{params.error&&<PageNotice kind="error">Could not publish the post.</PageNotice>}
  <section className="content-panel"><div className="panel-heading"><div><h2>Share an update</h2><p>Keep your community in the loop.</p></div></div><ActionStateForm action={createPost} className="data-form single-form"><label>Message<textarea name="body" rows={4} required maxLength={5000} placeholder="What’s happening in your mess?"/></label><label>Visibility<select name="visibility"><option value="mess">All mess members</option>{["owner","first_manager","second_manager"].includes(mess.role)&&<option value="managers">Managers only</option>}</select></label><SubmitButton className="primary-button" type="submit">Publish update</SubmitButton></ActionStateForm></section>
