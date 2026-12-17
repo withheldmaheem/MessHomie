@@ -1,13 +1,8 @@
 name: Manual Production Deploy
 
 on:
-  workflow_dispatch:
-    inputs:
-      deploy_confirmation:
-        description: 'Type exactly "deploy" (lowercase) to deploy the latest main commit to Production. Any other value cancels.'
-        required: true
-        type: string
-        default: "CANCEL"
+  # Select the main branch and click "Run workflow" to start deployment.
+  workflow_dispatch: {}
 
 permissions:
   contents: read
@@ -19,8 +14,8 @@ concurrency:
 
 jobs:
   deploy:
-    # Production credentials are available only for an explicit "deploy" confirmation on main.
-    if: ${{ github.ref == 'refs/heads/main' && inputs.deploy_confirmation == 'deploy' }}
+    # Never deploy from feature branches, even if manually selected in the UI.
+    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: production
