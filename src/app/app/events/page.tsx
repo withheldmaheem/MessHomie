@@ -1,4 +1,4 @@
-import { EmptyState } from "@/components/empty-state";\nimport { ActionStateForm } from "@/components/action-state-form";
+import { PageNotice } from "@/components/page-notice";\nimport { EmptyState } from "@/components/empty-state";\nimport { ActionStateForm } from "@/components/action-state-form";
 import { redirect } from "next/navigation";
 import { SubmitButton } from "@/components/submit-button";
 import { createClient } from "@/lib/supabase/server";
@@ -34,9 +34,9 @@ export default async function EventsPage({
   const past = (events ?? []).filter((event) => new Date(event.starts_at).getTime() < now).reverse();
   return <div className="page-stack">
     <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · COMMUNITY</span><h1>Events & gatherings</h1><p className="muted">Plan shared meals, birthdays, picnics and mess gatherings.</p></div><span className="module-icon large" aria-hidden="true">▦</span></div>
-    {params.saved && <p className="notice-success" role="status">Event created successfully.</p>}
-    {params.responded && <p className="notice-success" role="status">Your RSVP has been updated.</p>}
-    {params.error && <p className="notice-error" role="alert">Could not complete that event action. Check the date range and try again.</p>}
+    {params.saved && <PageNotice kind="success">Event created successfully.</PageNotice>}
+    {params.responded && <PageNotice kind="success">Your RSVP has been updated.</PageNotice>}
+    {params.error && <PageNotice kind="error">Could not complete that event action. Check the date range and try again.</PageNotice>}
     <section className="content-panel">
       <div className="panel-heading"><div><h2>Create an event</h2><p>Times are interpreted in Asia/Dhaka.</p></div></div>
       <ActionStateForm action={createEvent} className="data-form">

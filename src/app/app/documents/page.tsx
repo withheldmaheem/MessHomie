@@ -1,4 +1,4 @@
-import { EmptyState } from "@/components/empty-state";\nimport { ActionStateForm } from "@/components/action-state-form";
+import { PageNotice } from "@/components/page-notice";\nimport { EmptyState } from "@/components/empty-state";\nimport { ActionStateForm } from "@/components/action-state-form";
 import { redirect } from "next/navigation";
 import { SubmitButton } from "@/components/submit-button";
 import { createClient } from "@/lib/supabase/server";
@@ -22,8 +22,8 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
   }));
   return <div className="page-stack">
     <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · PRIVATE STORAGE</span><h1>Document vault</h1><p className="muted">Store agreements, utility bills and important shared-home documents.</p></div><span className="module-icon large" aria-hidden="true">▧</span></div>
-    {params.saved && <p className="notice-success" role="status">Document uploaded.</p>}
-    {params.error && <p className="notice-error" role="alert">Upload failed. Check file type, 20 MB size limit and your manager permissions.</p>}
+    {params.saved && <PageNotice kind="success">Document uploaded.</PageNotice>}
+    {params.error && <PageNotice kind="error">Upload failed. Check file type, 20 MB size limit and your manager permissions.</PageNotice>}
     {canUpload && <section className="content-panel"><div className="panel-heading"><div><h2>Upload a document</h2><p>Private storage · PDF, JPG, PNG, WEBP, TXT, DOCX or XLSX · 20 MB maximum.</p></div></div>
       <ActionStateForm action={uploadDocument} className="data-form">
         <label>Document title<input name="title" required minLength={2} maxLength={160} placeholder="House rental agreement"/></label>

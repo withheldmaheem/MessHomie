@@ -1,4 +1,4 @@
-import { EmptyState } from "@/components/empty-state";\nimport { ActionStateForm } from "@/components/action-state-form";
+import { PageNotice } from "@/components/page-notice";\nimport { EmptyState } from "@/components/empty-state";\nimport { ActionStateForm } from "@/components/action-state-form";
 import { formatPaisa } from "@/lib/finance";
 import { SubmitButton } from "@/components/submit-button";
 import { redirect } from "next/navigation";
@@ -35,8 +35,8 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
   const unbudgetedActuals=[...actualByCategory.entries()].filter(([category])=>!budgetedCategories.has(category));
   return <div className="page-stack">
     <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · FINANCIAL PLANNING</span><h1>Budget planner</h1><p className="muted">Compare planned category limits with approved expenses, using integer paisa.</p></div><span className="module-icon large" aria-hidden="true">▥</span></div>
-    {params.saved && <p className="notice-success" role="status">Budget saved.</p>}
-    {params.error && <p className="notice-error" role="alert">Could not save this budget. Check your role and amount.</p>}
+    {params.saved && <PageNotice kind="success">Budget saved.</PageNotice>}
+    {params.error && <PageNotice kind="error">Could not save this budget. Check your role and amount.</PageNotice>}
     <form method="get" className="data-form compact-form"><label>View month<input type="month" name="month" defaultValue={month.slice(0,7)} required/></label><SubmitButton className="secondary-button" type="submit">View budget</SubmitButton></form>
     {canManage && <section className="content-panel"><div className="panel-heading"><div><h2>Plan a category</h2><p>Budget month: {month}</p></div></div>
       

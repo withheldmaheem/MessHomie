@@ -1,4 +1,4 @@
-import { EmptyState } from "@/components/empty-state";\nimport { ActionStateForm } from "@/components/action-state-form";
+import { PageNotice } from "@/components/page-notice";\nimport { EmptyState } from "@/components/empty-state";\nimport { ActionStateForm } from "@/components/action-state-form";
 import { formatPaisa } from "@/lib/finance";
 import { SubmitButton } from "@/components/submit-button";
 import { redirect } from "next/navigation";
@@ -42,10 +42,10 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
     .eq("mess_id",mess.id).eq("status","active").order("joined_at"):{data:[]};
   return <div className="page-stack">
     <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · DUE DATES</span><h1>Bill reminders</h1><p className="muted">Track rent, electricity, gas, internet and other recurring bills.</p></div><span className="module-icon large" aria-hidden="true">◷</span></div>
-    {params.saved && <p className="notice-success" role="status">Bill reminder created.</p>}
-    {params.updated && <p className="notice-success" role="status">Bill status updated.</p>}
-    {params.error === "recurrence-unavailable" && <p className="notice-error" role="alert">Recurring bills are not enabled on this database yet. One-time reminders remain available.</p>}{params.error && params.error !== "recurrence-unavailable" && <p className="notice-error" role="alert">Could not complete the bill reminder action.</p>}
-    {!recurrenceAvailable && <p className="notice-error" role="status">Recurring scheduling is temporarily unavailable until the database update is applied. Existing and new one-time reminders are supported.</p>}
+    {params.saved && <PageNotice kind="success">Bill reminder created.</PageNotice>}
+    {params.updated && <PageNotice kind="success">Bill status updated.</PageNotice>}
+    {params.error === "recurrence-unavailable" && <PageNotice kind="error">Recurring bills are not enabled on this database yet. One-time reminders remain available.</PageNotice>}{params.error && params.error !== "recurrence-unavailable" && <PageNotice kind="error">Could not complete the bill reminder action.</PageNotice>}
+    {!recurrenceAvailable && <PageNotice kind="error">Recurring scheduling is temporarily unavailable until the database update is applied. Existing and new one-time reminders are supported.</PageNotice>}
     {canManage && <section className="content-panel"><div className="panel-heading"><div><h2>Add a reminder</h2><p>Due time is interpreted in Asia/Dhaka.</p></div></div>
       <ActionStateForm action={createBillReminder} className="data-form">
         <label>Bill name<input name="title" required maxLength={120} placeholder="Monthly internet bill"/></label>

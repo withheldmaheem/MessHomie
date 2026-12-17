@@ -1,4 +1,4 @@
-import { EmptyState } from "@/components/empty-state";\nimport { ActionStateForm } from "@/components/action-state-form";
+import { PageNotice } from "@/components/page-notice";\nimport { EmptyState } from "@/components/empty-state";\nimport { ActionStateForm } from "@/components/action-state-form";
 import { redirect } from "next/navigation";
 import { SubmitButton } from "@/components/submit-button";
 import { createClient } from "@/lib/supabase/server";
@@ -19,9 +19,9 @@ export default async function DisputesPage({ searchParams }: { searchParams: Pro
   const canReview = ["owner", "first_manager", "second_manager"].includes(mess.role);
   return <div className="page-stack">
     <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · ACCOUNTABILITY</span><h1>Disputes & corrections</h1><p className="muted">Raise questions about records and keep the resolution history visible.</p></div><span className="module-icon large" aria-hidden="true">⚖</span></div>
-    {params.saved && <p className="notice-success" role="status">Your dispute has been submitted.</p>}
-    {params.reviewed && <p className="notice-success" role="status">Dispute review saved.</p>}
-    {params.error && <p className="notice-error" role="alert">Could not complete this dispute action.</p>}
+    {params.saved && <PageNotice kind="success">Your dispute has been submitted.</PageNotice>}
+    {params.reviewed && <PageNotice kind="success">Dispute review saved.</PageNotice>}
+    {params.error && <PageNotice kind="error">Could not complete this dispute action.</PageNotice>}
     <section className="content-panel"><div className="panel-heading"><div><h2>Open a dispute</h2><p>Describe the issue; never edit a posted ledger record directly.</p></div></div>
       <ActionStateForm action={openDispute} className="data-form">
         <label className="form-wide">Subject<input name="subject" required minLength={4} maxLength={160} placeholder="Meal charge for 12 December looks incorrect"/></label>
