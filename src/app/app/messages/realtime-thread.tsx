@@ -1,7 +1,7 @@
 "use client";
 
 import { ActionStateForm } from "@/components/action-state-form";
-import { useEffect,useState } from "react";
+import { useEffect,useRef,useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { deleteMessage,editMessage,toggleMessageReaction } from "./actions";
 import { ConfirmSubmit } from "@/components/confirm-submit";
@@ -11,7 +11,7 @@ type ChatMessage={id:string;sender_id:string;body:string;created_at:string;edite
 type Reader={user_id:string;display_name:string;last_read_at:string|null};
 export function RealtimeThread({conversationId,messId,userId,initialMessages,readers}:{conversationId:string;messId:string;userId:string;initialMessages:ChatMessage[];readers:Reader[]}){
  const [messages,setMessages]=useState(initialMessages);
- const [readerState,setReaderState]=useState(readers);
+ const [readerState,setReaderState]=useState(readers);\n const [announcement,setAnnouncement]=useState("");\n const announcedIds=useRef(new Set(initialMessages.map((message)=>message.id)));\n useEffect(()=>{\n  const newest=messages.filter((message)=>!announcedIds.current.has(message.id));\n  newest.forEach((message)=>announcedIds.current.add(message.id));\n  const incoming=newest.find((message)=>message.sender_id!==userId);\n  if(incoming)setAnnouncement("New message from "+incoming.senderName);\n },[messages,userId]);
  useEffect(()=>{
   setMessages(current=>{
    const merged=new Map(initialMessages.map(message=>[message.id,message]));
@@ -68,7 +68,7 @@ export function RealtimeThread({conversationId,messId,userId,initialMessages,rea
    }).subscribe();
   return()=>{void supabase.removeChannel(channel);};
  },[conversationId,messId,userId]);
- return <div className="message-history" role="log" aria-live="polite" aria-atomic="false" aria-relevant="additions text" aria-label="Conversation messages">
+ return <><div className="sr-only" aria-live="polite" aria-atomic="true">{announcement}</div><div className="message-history" role="log" aria-label="Conversation messages">
   {messages.map(message=>{
    const mine=message.sender_id===userId;
    const readBy=mine?readerState.filter(r=>r.user_id!==userId&&r.last_read_at&&new Date(r.last_read_at)>=new Date(message.created_at)):[];

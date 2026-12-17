@@ -4,7 +4,7 @@ import { ActionStateForm } from "@/components/action-state-form";
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getVisibleModules } from "@/lib/modules";
 import { signOut } from "@/app/auth/actions";
 
@@ -15,7 +15,7 @@ export function WorkspaceShell({ children, role }: { children: React.ReactNode; 
   const [open, setOpen] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [locale, setLocale] = useState<"bn" | "en">("en");
-  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);\n  const sidebarRef = useRef<HTMLElement>(null);\n  const activeModule = visibleModules.find((item) => item.href === pathname);\n  const closeNavigation = useCallback(() => {\n    setOpen(false);\n    menuButtonRef.current?.focus();\n  }, []);
 
   useEffect(() => {
     const savedTheme = localStorage.getItem("messhub-theme");
@@ -34,23 +34,42 @@ export function WorkspaceShell({ children, role }: { children: React.ReactNode; 
   useEffect(() => {
     if (!open) return;
     const previousOverflow = document.body.style.overflow;
+    const main = document.querySelector<HTMLElement>(".workspace-main");
     document.body.style.overflow = "hidden";
+    if (main) main.inert = true;
+    sidebarRef.current?.querySelector<HTMLElement>("a.nav-link")?.focus();
     const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setOpen(false);
-        menuButtonRef.current?.focus();
+      if (event.key === "Escape") closeNavigation();
+    };
+    const handleTab = (event: KeyboardEvent) => {
+      if (event.key !== "Tab" || !sidebarRef.current) return;
+      const focusable = Array.from(sidebarRef.current.querySelectorAll<HTMLElement>(
+        'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
+      )).filter((element) => element.offsetParent !== null);
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
       }
     };
     window.addEventListener("keydown", handleEscape);
+    window.addEventListener("keydown", handleTab);
     return () => {
       document.body.style.overflow = previousOverflow;
+      if (main) main.inert = false;
       window.removeEventListener("keydown", handleEscape);
+      window.removeEventListener("keydown", handleTab);
     };
-  }, [open]);
+  }, [open, closeNavigation]);
 
   useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
+    if (open) closeNavigation();
+  }, [pathname, open, closeNavigation]);
 
   function toggleTheme() {
     const next = theme === "light" ? "dark" : "light";
@@ -72,7 +91,7 @@ export function WorkspaceShell({ children, role }: { children: React.ReactNode; 
   return (
     <div className="workspace">
       <a className="skip-link" href="#main-content">Skip to content</a>
-      <aside id="workspace-navigation" className={open ? "sidebar sidebar-open" : "sidebar"}>
+      <aside ref={sidebarRef} id="workspace-navigation" className={open ? "sidebar sidebar-open" : "sidebar"} role={open ? "dialog" : undefined} aria-modal={open ? true : undefined} aria-label="Workspace navigation">
         <Link className="brand" href="/app">
           <span className="brand-mark">M</span>
           <span><b>MessHomie</b><small>Smart shared living</small></span>
@@ -99,9 +118,9 @@ export function WorkspaceShell({ children, role }: { children: React.ReactNode; 
         </div>
       </aside>
 
-      {open && <button aria-label="Close navigation" className="scrim" onClick={() => setOpen(false)} />}
+      {open && <button aria-label="Close navigation" className="scrim" onClick={closeNavigation} />}
 
-      <main className="workspace-main" id="main-content" tabIndex={-1}>
+      <main className="workspace-main" id="main-content" tabIndex={-1} inert={open}>
         <header className="topbar">
           <button
             ref={menuButtonRef}
@@ -116,7 +135,7 @@ export function WorkspaceShell({ children, role }: { children: React.ReactNode; 
           </button>
           <div className="topbar-copy">
             <span className="eyebrow">MESSHOMIE WORKSPACE</span>
-            <strong>Manage your shared living, simply.</strong>
+            <strong>Manage your shared living, simply.</strong>\n            <span className="topbar-page-label">{activeModule ? (locale === "bn" ? activeModule.bn : activeModule.en) : "Overview"}</span>
           </div>
           <div className="preference-actions">
             <button type="button" className="preference-button" onClick={toggleLocale} aria-label="Change language">
