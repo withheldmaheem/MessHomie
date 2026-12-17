@@ -1,4 +1,4 @@
-import { ActionStateForm } from "@/components/action-state-form";
+import { EmptyState } from "@/components/empty-state";\nimport { ActionStateForm } from "@/components/action-state-form";
 import { formatPaisa } from "@/lib/finance";
 import { SubmitButton } from "@/components/submit-button";
 import { redirect } from "next/navigation";
@@ -41,7 +41,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
   const {data:members}=canManage?await supabase.from("mess_memberships").select("user_id,profiles(display_name)")
     .eq("mess_id",mess.id).eq("status","active").order("joined_at"):{data:[]};
   return <div className="page-stack">
-    <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · DUE DATES</span><h1>Bill reminders</h1><p className="muted">Track rent, electricity, gas, internet and other recurring bills.</p></div><span className="module-icon large">◷</span></div>
+    <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · DUE DATES</span><h1>Bill reminders</h1><p className="muted">Track rent, electricity, gas, internet and other recurring bills.</p></div><span className="module-icon large" aria-hidden="true">◷</span></div>
     {params.saved && <p className="notice-success" role="status">Bill reminder created.</p>}
     {params.updated && <p className="notice-success" role="status">Bill status updated.</p>}
     {params.error === "recurrence-unavailable" && <p className="notice-error" role="alert">Recurring bills are not enabled on this database yet. One-time reminders remain available.</p>}{params.error && params.error !== "recurrence-unavailable" && <p className="notice-error" role="alert">Could not complete the bill reminder action.</p>}
@@ -61,7 +61,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
       {bills?.length ? bills.map((bill) => <article className="ticket-item" key={bill.id}>
         <div className="ticket-heading"><div><b>{bill.title}</b><p>{new Date(bill.due_at).toLocaleString("en-BD", { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" })} · {taka(bill.amount_paisa)}</p></div><span className="status-chip">{bill.status}{recurrenceAvailable && bill.recurrence_frequency!=="none"?` · ${bill.recurrence_frequency}`:""}</span></div>
         {canManage && <ActionStateForm action={updateBillStatus} className="ticket-update"><input type="hidden" name="id" value={bill.id}/><label>Status<select name="status" defaultValue={bill.status}><option value="pending">Pending</option><option value="paid">Paid</option><option value="dismissed">Dismissed</option></select></label><SubmitButton className="secondary-button" type="submit">Update</SubmitButton></ActionStateForm>}
-      </article>) : <p className="empty-copy">No bills scheduled yet.</p>}
+      </article>) : <EmptyState title="Nothing here yet" description="No bills scheduled yet." />}
     </section>
   </div>;
 }

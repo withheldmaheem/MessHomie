@@ -1,4 +1,4 @@
-import { ActionStateForm } from "@/components/action-state-form";
+import { EmptyState } from "@/components/empty-state";\nimport { ActionStateForm } from "@/components/action-state-form";
 import { redirect } from "next/navigation";
 import { SubmitButton } from "@/components/submit-button";
 import { createClient } from "@/lib/supabase/server";
@@ -33,7 +33,7 @@ export default async function EventsPage({
   const upcoming = (events ?? []).filter((event) => new Date(event.starts_at).getTime() >= now);
   const past = (events ?? []).filter((event) => new Date(event.starts_at).getTime() < now).reverse();
   return <div className="page-stack">
-    <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · COMMUNITY</span><h1>Events & gatherings</h1><p className="muted">Plan shared meals, birthdays, picnics and mess gatherings.</p></div><span className="module-icon large">▦</span></div>
+    <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · COMMUNITY</span><h1>Events & gatherings</h1><p className="muted">Plan shared meals, birthdays, picnics and mess gatherings.</p></div><span className="module-icon large" aria-hidden="true">▦</span></div>
     {params.saved && <p className="notice-success" role="status">Event created successfully.</p>}
     {params.responded && <p className="notice-success" role="status">Your RSVP has been updated.</p>}
     {params.error && <p className="notice-error" role="alert">Could not complete that event action. Check the date range and try again.</p>}
@@ -63,7 +63,7 @@ export default async function EventsPage({
           </ActionStateForm>
           <p className="muted">{attendees.length} member responses · {attendees.filter((item) => item.response === "maybe").length} maybe · {attendees.filter((item) => item.response === "not_going").length} not going</p>
         </article>;
-      }) : <section className="content-panel"><p className="empty-copy">No upcoming events. Create the first gathering for your mess.</p></section>}
+      }) : <section className="content-panel"><EmptyState title="Nothing here yet" description="No upcoming events. Create the first gathering for your mess." /></section>}
     </section>
     {past.length > 0 && <section className="content-panel"><div className="panel-heading"><div><h2>Past events</h2><p>Previous gatherings are kept as history.</p></div></div>{past.slice(0,20).map((event) => <div className="table-row" key={event.id}><b>{event.title}</b><span>{formatDhaka(event.starts_at)}</span><span>{event.location ?? "—"}</span></div>)}</section>}
   </div>;

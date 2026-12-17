@@ -1,4 +1,4 @@
-import { ActionStateForm } from "@/components/action-state-form";
+import { EmptyState } from "@/components/empty-state";\nimport { ActionStateForm } from "@/components/action-state-form";
 import { redirect } from "next/navigation";
 import { SubmitButton } from "@/components/submit-button";
 import { createClient } from "@/lib/supabase/server";
@@ -18,7 +18,7 @@ export default async function DisputesPage({ searchParams }: { searchParams: Pro
   const params = await searchParams;
   const canReview = ["owner", "first_manager", "second_manager"].includes(mess.role);
   return <div className="page-stack">
-    <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · ACCOUNTABILITY</span><h1>Disputes & corrections</h1><p className="muted">Raise questions about records and keep the resolution history visible.</p></div><span className="module-icon large">⚖</span></div>
+    <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · ACCOUNTABILITY</span><h1>Disputes & corrections</h1><p className="muted">Raise questions about records and keep the resolution history visible.</p></div><span className="module-icon large" aria-hidden="true">⚖</span></div>
     {params.saved && <p className="notice-success" role="status">Your dispute has been submitted.</p>}
     {params.reviewed && <p className="notice-success" role="status">Dispute review saved.</p>}
     {params.error && <p className="notice-error" role="alert">Could not complete this dispute action.</p>}
@@ -42,7 +42,7 @@ export default async function DisputesPage({ searchParams }: { searchParams: Pro
           <label className="form-wide">Resolution / manager note<textarea name="resolution" rows={2} required minLength={3} maxLength={2000}/></label>
           <SubmitButton className="secondary-button" type="submit">Save review</SubmitButton>
         </ActionStateForm>}
-      </article>) : <p className="empty-copy">No disputes have been raised.</p>}
+      </article>) : <EmptyState title="Nothing here yet" description="No disputes have been raised." />}
     </section>
   </div>;
 }

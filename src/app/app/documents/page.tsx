@@ -1,4 +1,4 @@
-import { ActionStateForm } from "@/components/action-state-form";
+import { EmptyState } from "@/components/empty-state";\nimport { ActionStateForm } from "@/components/action-state-form";
 import { redirect } from "next/navigation";
 import { SubmitButton } from "@/components/submit-button";
 import { createClient } from "@/lib/supabase/server";
@@ -21,7 +21,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
     return { ...document, url: data?.signedUrl ?? null };
   }));
   return <div className="page-stack">
-    <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · PRIVATE STORAGE</span><h1>Document vault</h1><p className="muted">Store agreements, utility bills and important shared-home documents.</p></div><span className="module-icon large">▧</span></div>
+    <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · PRIVATE STORAGE</span><h1>Document vault</h1><p className="muted">Store agreements, utility bills and important shared-home documents.</p></div><span className="module-icon large" aria-hidden="true">▧</span></div>
     {params.saved && <p className="notice-success" role="status">Document uploaded.</p>}
     {params.error && <p className="notice-error" role="alert">Upload failed. Check file type, 20 MB size limit and your manager permissions.</p>}
     {canUpload && <section className="content-panel"><div className="panel-heading"><div><h2>Upload a document</h2><p>Private storage · PDF, JPG, PNG, WEBP, TXT, DOCX or XLSX · 20 MB maximum.</p></div></div>
@@ -34,9 +34,9 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
     </section>}
     <section className="content-panel"><div className="panel-heading"><div><h2>Stored documents</h2><p>{files.length} files · signed download links expire after 60 seconds</p></div></div>
       {files.length ? files.map((document) => <article className="document-row" key={document.id}>
-        <span className="module-icon">▧</span><div className="document-meta"><b>{document.title}</b><small>{document.mime_type.split("/").pop()?.toUpperCase()} · {(document.byte_size / 1024).toFixed(0)} KB · {document.visibility === "managers" ? "Managers only" : "All members"}</small><small>{new Date(document.created_at).toLocaleDateString("en-BD", { timeZone: "Asia/Dhaka", dateStyle: "medium" })}</small></div>
+        <span className="module-icon" aria-hidden="true">▧</span><div className="document-meta"><b>{document.title}</b><small>{document.mime_type.split("/").pop()?.toUpperCase()} · {(document.byte_size / 1024).toFixed(0)} KB · {document.visibility === "managers" ? "Managers only" : "All members"}</small><small>{new Date(document.created_at).toLocaleDateString("en-BD", { timeZone: "Asia/Dhaka", dateStyle: "medium" })}</small></div>
         {document.url ? <a className="secondary-button" href={document.url} target="_blank" rel="noreferrer">Download</a> : <span className="muted">Unavailable</span>}
-      </article>) : <p className="empty-copy">No documents have been uploaded.</p>}
+      </article>) : <EmptyState title="Nothing here yet" description="No documents have been uploaded." />}
     </section>
   </div>;
 }
