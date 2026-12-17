@@ -31,7 +31,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
     {params.saved && <PageNotice kind="success">Document uploaded.</PageNotice>}
     {params.error && <PageNotice kind="error">Upload failed. Check file type, 20 MB size limit and your manager permissions.</PageNotice>}
     {canUpload && <section className="content-panel"><div className="panel-heading"><div><h2>Upload a document</h2><p>Private storage · PDF, JPG, PNG, WEBP, TXT, DOCX or XLSX · 20 MB maximum.</p></div></div>
-      <ActionStateForm action={uploadDocument} className="data-form">
+      <ActionStateForm id="create-form" action={uploadDocument} className="data-form">
         <label>Document title<input name="title" required minLength={2} maxLength={160} placeholder="House rental agreement"/></label>
         <label>Who can view?<select name="visibility"><option value="managers">Managers and Owner</option><option value="all_members">All active members</option></select></label>
         <label className="form-wide">Choose file<FileValidationInput name="file" required label="Document file" accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.docx,.xlsx" maxBytes={20*1024*1024} allowedTypes={["application/pdf","image/jpeg","image/png","image/webp","text/plain","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"]}/></label>
@@ -42,7 +42,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
       {files.length ? files.map((document) => <article className="document-row" key={document.id}>
         <span className="module-icon" aria-hidden="true">▧</span><div className="document-meta"><b>{document.title}</b><small>{document.mime_type.split("/").pop()?.toUpperCase()} · {(document.byte_size / 1024).toFixed(0)} KB · {document.visibility === "managers" ? "Managers only" : "All members"}</small><small>{new Date(document.created_at).toLocaleDateString("en-BD", { timeZone: "Asia/Dhaka", dateStyle: "medium" })}</small></div>
         {document.url ? <a className="secondary-button" href={document.url} target="_blank" rel="noreferrer">Download</a> : <span className="muted">Unavailable</span>}
-      </article>) : <EmptyState title="Nothing here yet" description="No documents have been uploaded." />}
+      </article>) : <EmptyState title="Nothing here yet" description="No documents have been uploaded." actionHref="#create-form" actionLabel="Upload a document" />}
       {hasMoreDocuments&&documents.length>0&&<LoadMoreLink href={"/app/documents?before="+encodeURIComponent(documents[documents.length-1].created_at)} label="Load older documents"/>}
     </section>
   </div>;

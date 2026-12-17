@@ -30,7 +30,7 @@ export default async function DisputesPage({ searchParams }: { searchParams: Pro
     {params.reviewed && <PageNotice kind="success">Dispute review saved.</PageNotice>}
     {params.error && <PageNotice kind="error">Could not complete this dispute action.</PageNotice>}
     <section className="content-panel"><div className="panel-heading"><div><h2>Open a dispute</h2><p>Describe the issue; never edit a posted ledger record directly.</p></div></div>
-      <ActionStateForm action={openDispute} className="data-form">
+      <ActionStateForm id="create-form" action={openDispute} className="data-form">
         <label className="form-wide">Subject<input name="subject" required minLength={4} maxLength={160} placeholder="Meal charge for 12 December looks incorrect"/></label>
         <label>Related record type<input name="related_entity_type" maxLength={40} placeholder="expense / meal / deposit"/></label>
         <label>Record reference<input name="related_entity_id" maxLength={100} placeholder="Optional record ID"/></label>
@@ -49,7 +49,7 @@ export default async function DisputesPage({ searchParams }: { searchParams: Pro
           <label className="form-wide">Resolution / manager note<textarea name="resolution" rows={2} required minLength={3} maxLength={2000}/></label>
           <SubmitButton className="secondary-button" type="submit">Save review</SubmitButton>
         </ActionStateForm>}
-      </article>) : <EmptyState title="Nothing here yet" description="No disputes have been raised." />}
+      </article>) : <EmptyState title="Nothing here yet" description="No disputes have been raised." actionHref="#create-form" actionLabel="Open a dispute" />}
       {hasMoreDisputes&&disputes.length>0&&<LoadMoreLink href={"/app/disputes?before="+encodeURIComponent(disputes[disputes.length-1].created_at)} label="Load older disputes"/>}
     </section>
   </div>;

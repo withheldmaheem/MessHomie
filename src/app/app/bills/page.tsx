@@ -56,7 +56,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
     {params.error === "recurrence-unavailable" && <PageNotice kind="error">Recurring bills are not enabled on this database yet. One-time reminders remain available.</PageNotice>}{params.error && params.error !== "recurrence-unavailable" && <PageNotice kind="error">Could not complete the bill reminder action.</PageNotice>}
     {!recurrenceAvailable && <PageNotice kind="error">Recurring scheduling is temporarily unavailable until the database update is applied. Existing and new one-time reminders are supported.</PageNotice>}
     {canManage && <section className="content-panel"><div className="panel-heading"><div><h2>Add a reminder</h2><p>Due time is interpreted in Asia/Dhaka.</p></div></div>
-      <ActionStateForm action={createBillReminder} className="data-form">
+      <ActionStateForm id="create-form" action={createBillReminder} className="data-form">
         <label>Bill name<input name="title" required maxLength={120} placeholder="Monthly internet bill"/></label>
         <label>Amount (৳)<input name="amount" inputMode="decimal" placeholder="1500.00"/></label>
         <label>Due at<input name="due_at" type="datetime-local" required/></label>
@@ -70,7 +70,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
       {bills?.length ? bills.map((bill) => <article className="ticket-item" key={bill.id}>
         <div className="ticket-heading"><div><b>{bill.title}</b><p>{new Date(bill.due_at).toLocaleString("en-BD", { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" })} · {taka(bill.amount_paisa)}</p></div><span className="status-chip">{bill.status}{recurrenceAvailable && bill.recurrence_frequency!=="none"?` · ${bill.recurrence_frequency}`:""}</span></div>
         {canManage && <ActionStateForm action={updateBillStatus} className="ticket-update"><input type="hidden" name="id" value={bill.id}/><label>Status<select name="status" defaultValue={bill.status}><option value="pending">Pending</option><option value="paid">Paid</option><option value="dismissed">Dismissed</option></select></label><SubmitButton className="secondary-button" type="submit">Update</SubmitButton></ActionStateForm>}
-      </article>) : <EmptyState title="Nothing here yet" description="No bills scheduled yet." />}
+      </article>) : <EmptyState title="Nothing here yet" description="No bills scheduled yet." actionHref="#create-form" actionLabel="Add a bill reminder" />}
       {hasMoreBills&&bills?.length&&<LoadMoreLink href={"/app/bills?after="+encodeURIComponent(bills[bills.length-1].due_at)} label="Load more bills"/>}
     </section>
   </div>;

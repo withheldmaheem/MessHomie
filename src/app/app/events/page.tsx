@@ -46,7 +46,7 @@ export default async function EventsPage({
     {params.error && <PageNotice kind="error">Could not complete that event action. Check the date range and try again.</PageNotice>}
     <section className="content-panel">
       <div className="panel-heading"><div><h2>Create an event</h2><p>Times are interpreted in Asia/Dhaka.</p></div></div>
-      <ActionStateForm action={createEvent} className="data-form">
+      <ActionStateForm id="create-form" action={createEvent} className="data-form">
         <label>Event name<input name="title" required minLength={3} maxLength={120} placeholder="Friday dinner"/></label>
         <label>Starts at · Dhaka<input name="starts_at" type="datetime-local" required/></label>
         <label>Ends at · Dhaka<input name="ends_at" type="datetime-local"/></label>
@@ -70,7 +70,7 @@ export default async function EventsPage({
           </ActionStateForm>
           <p className="muted">{attendees.length} member responses · {attendees.filter((item) => item.response === "maybe").length} maybe · {attendees.filter((item) => item.response === "not_going").length} not going</p>
         </article>;
-      }) : <section className="content-panel"><EmptyState title="Nothing here yet" description="No upcoming events. Create the first gathering for your mess." /></section>}
+      }) : <section className="content-panel"><EmptyState title="Nothing here yet" description="No upcoming events. Create the first gathering for your mess." actionHref="#create-form" actionLabel="Create an event" /></section>}
     </section>
     {hasMoreEvents&&events.length>0&&<LoadMoreLink href={"/app/events?after="+encodeURIComponent(events[events.length-1].starts_at)} label="Load more events"/>}
     {past.length > 0 && <section className="content-panel"><div className="panel-heading"><div><h2>Past events</h2><p>Previous gatherings are kept as history.</p></div></div>{past.slice(0,20).map((event) => <div className="table-row" key={event.id}><b>{event.title}</b><span>{formatDhaka(event.starts_at)}</span><span>{event.location ?? "—"}</span></div>)}</section>}

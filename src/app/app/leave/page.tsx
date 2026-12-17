@@ -34,7 +34,7 @@ export default async function LeavePage({ searchParams }: { searchParams: Promis
     {params.reviewed && <PageNotice kind="success">Leave request reviewed.</PageNotice>}
     {params.error && <PageNotice kind="error">Could not complete this leave action. Check permissions and dates.</PageNotice>}
     <section className="content-panel"><div className="panel-heading"><div><h2>Request leave</h2><p>Requests are pending until a manager reviews them. Approved leave does not silently rewrite existing meal entries.</p></div></div>
-      <ActionStateForm action={submitLeaveRequest} className="data-form">
+      <ActionStateForm id="create-form" action={submitLeaveRequest} className="data-form">
         <label>First day away<input type="date" name="starts_on" required/></label>
         <label>Last day away<input type="date" name="ends_on" required/></label>
         <label className="form-wide">Reason (optional)<input name="reason" maxLength={500} placeholder="Travelling home"/></label>
@@ -51,7 +51,7 @@ export default async function LeavePage({ searchParams }: { searchParams: Promis
             {canReview && request.status === "pending" && !own && <ActionStateForm action={reviewLeaveRequest}><input type="hidden" name="id" value={request.id}/><SubmitButton name="decision" value="approved" className="mini-approve">Approve</SubmitButton><SubmitButton name="decision" value="rejected" className="mini-reject">Reject</SubmitButton></ActionStateForm>}
           </div>
         </article>;
-      }) : <EmptyState title="Nothing here yet" description="No leave requests yet." />}
+      }) : <EmptyState title="Nothing here yet" description="No leave requests yet." actionHref="#create-form" actionLabel="Request leave" />}
       {hasMoreRequests&&requests.length>0&&<LoadMoreLink href={"/app/leave?before="+encodeURIComponent(requests[requests.length-1].starts_on)} label="Load older leave requests"/>}
     </section>
   </div>;
