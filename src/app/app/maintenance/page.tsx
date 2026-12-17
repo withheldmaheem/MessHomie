@@ -1,3 +1,4 @@
+import { LoadMoreLink } from "@/components/load-more-link";
 import { EmptyState } from "@/components/empty-state";
 import { PageNotice } from "@/components/page-notice";
 import { ActionStateForm } from "@/components/action-state-form";
@@ -7,15 +8,18 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
 import { createMaintenanceTicket, updateMaintenanceTicket } from "./actions";
 
-export default async function MaintenancePage({ searchParams }: { searchParams: Promise<{ saved?: string; updated?: string; error?: string }> }) {
+export default async function MaintenancePage({ searchParams }: { searchParams: Promise<{ saved?: string; updated?: string; error?: string; before?: string }> }) {
   const mess = await getCurrentMess();
   if (!mess) redirect("/app/setup");
   const supabase = await createClient();
-  const { data: tickets, error } = await supabase.from("maintenance_tickets")
-    .select("id,title,description,category,priority,status,reported_by,assigned_to,due_at,created_at")
-    .eq("mess_id", mess.id).order("created_at", { ascending: false }).limit(100);
-  if (error) throw new Error("Unable to load maintenance requests");
   const params = await searchParams;
+  let ticketQuery = supabase.from("maintenance_tickets").select("id,title,description,category,priority,status,reported_by,assigned_to,due_at,created_at")
+    .eq("mess_id", mess.id).order("created_at", { ascending: false });
+  if (params.before) ticketQuery = ticketQuery.lt("created_at", params.before);
+  const { data: ticketRows, error } = await ticketQuery.limit(101);
+  const tickets = (ticketRows ?? []).slice(0, 100);
+  const hasMoreTickets = (ticketRows ?? []).length > 100;
+  if (error) throw new Error("Unable to load maintenance requests");
   const canManage = ["owner", "first_manager", "second_manager"].includes(mess.role);
   return <div className="page-stack">
     <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · OPERATIONS</span><h1>Maintenance requests</h1><p className="muted">Report repairs and track progress transparently.</p></div><span className="module-icon large" aria-hidden="true">⚒</span></div>

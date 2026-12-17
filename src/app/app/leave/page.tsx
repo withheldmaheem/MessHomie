@@ -1,3 +1,4 @@
+import { LoadMoreLink } from "@/components/load-more-link";
 import { EmptyState } from "@/components/empty-state";
 import { PageNotice } from "@/components/page-notice";
 import { ActionStateForm } from "@/components/action-state-form";
@@ -11,17 +12,21 @@ function dhakaDate(value: string) {
   return new Date(`${value}T12:00:00+06:00`).toLocaleDateString("en-BD", { timeZone: "Asia/Dhaka", dateStyle: "medium" });
 }
 
-export default async function LeavePage({ searchParams }: { searchParams: Promise<{ saved?: string; reviewed?: string; error?: string }> }) {
+export default async function LeavePage({ searchParams }: { searchParams: Promise<{ saved?: string; reviewed?: string; error?: string; before?: string }> }) {
   const mess = await getCurrentMess();
   if (!mess) redirect("/app/setup");
   const supabase = await createClient();
-  const [{ data: requests, error }, { data: { user } }] = await Promise.all([
-    supabase.from("leave_requests").select("id,user_id,starts_on,ends_on,reason,status,created_at,profiles(display_name)")
-      .eq("mess_id", mess.id).order("starts_on", { ascending: false }).limit(100),
+  const params = await searchParams;
+  let leaveQuery = supabase.from("leave_requests").select("id,user_id,starts_on,ends_on,reason,status,created_at,profiles(display_name)")
+    .eq("mess_id", mess.id).order("starts_on", { ascending: false });
+  if (params.before) leaveQuery = leaveQuery.lt("starts_on", params.before);
+  const [{ data: requestRows, error }, { data: { user } }] = await Promise.all([
+    leaveQuery.limit(101),
     supabase.auth.getUser(),
   ]);
   if (error) throw new Error("Unable to load leave requests");
-  const params = await searchParams;
+  const requests = (requestRows ?? []).slice(0, 100);
+  const hasMoreRequests = (requestRows ?? []).length > 100;
   const canReview = ["owner", "first_manager", "second_manager"].includes(mess.role);
   return <div className="page-stack">
     <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · MEAL PLANNING</span><h1>Leave calendar</h1><p className="muted">Tell the mess when you will be away so meal planning stays accurate.</p></div><span className="module-icon large" aria-hidden="true">◫</span></div>
@@ -47,6 +52,7 @@ export default async function LeavePage({ searchParams }: { searchParams: Promis
           </div>
         </article>;
       }) : <EmptyState title="Nothing here yet" description="No leave requests yet." />}
+      {hasMoreRequests&&requests.length>0&&<LoadMoreLink href={"/app/leave?before="+encodeURIComponent(requests[requests.length-1].starts_on)} label="Load older leave requests"/>}
     </section>
   </div>;
 }
