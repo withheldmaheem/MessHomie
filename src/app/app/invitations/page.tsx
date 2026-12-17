@@ -1,3 +1,5 @@
+import { EmptyState } from "@/components/empty-state";
+import { PageNotice } from "@/components/page-notice";
 import { ActionStateForm } from "@/components/action-state-form";
 import { redirect } from "next/navigation";
 import { ConfirmSubmit } from "@/components/confirm-submit";
@@ -17,13 +19,13 @@ export default async function InvitationsPage({searchParams}:{searchParams:Promi
  if(iErr||mErr)throw new Error("Unable to load invitation management");
  const now=Date.now();const status=(i:{expires_at:string;revoked_at:string|null;redeemed_at:string|null})=>i.redeemed_at?"Used":i.revoked_at?"Revoked":new Date(i.expires_at).getTime()<=now?"Expired":"Active";
  return <div className="page-stack">
-  <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · ACCESS CONTROL</span><h1>Invitations & members</h1><p className="muted">Manage one-time invitation links and tenant membership.</p></div><span className="module-icon large">♧</span></div>
-  {params.revoked&&<p className="notice-success" role="status">Invitation revoked.</p>}
-  {params.offboarded&&<p className="notice-success" role="status">Member access removed.</p>}
-  {params.error&&<p className="notice-error" role="alert">Action could not be completed. Check the invitation/member state and your permission.</p>}
+  <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · ACCESS CONTROL</span><h1>Invitations & members</h1><p className="muted">Manage one-time invitation links and tenant membership.</p></div><span className="module-icon large" aria-hidden="true">♧</span></div>
+  {params.revoked&&<PageNotice kind="success">Invitation revoked.</PageNotice>}
+  {params.offboarded&&<PageNotice kind="success">Member access removed.</PageNotice>}
+  {params.error&&<PageNotice kind="error">Action could not be completed. Check the invitation/member state and your permission.</PageNotice>}
   <InvitationCreator/>
   <section className="content-panel"><div className="panel-heading"><div><h2>Invitation history</h2><p>Only token hashes are stored. Raw invitation tokens are never listed.</p></div></div>
-   {(invitations??[]).length?(invitations??[]).map(inv=><article className="notification-item" key={inv.id}><div className="notification-content"><div className="notification-meta"><b>{inv.email_hint||"Any email"} · {inv.intended_role.replaceAll("_"," ")}</b><span>{status(inv)}</span></div><p>Expires {new Date(inv.expires_at).toLocaleString("en-BD",{timeZone:"Asia/Dhaka"})}</p>{status(inv)==="Active"&&<ActionStateForm action={revokeInvitation}><input type="hidden" name="invitation_id" value={inv.id}/><ConfirmSubmit label="Revoke invitation" confirmLabel="Confirm revoke" prompt="Revoke this invitation? Its token will stop working." className="mini-reject"/></ActionStateForm>}</div></article>):<p className="empty-copy">No invitations have been created.</p>}
+   {(invitations??[]).length?(invitations??[]).map(inv=><article className="notification-item" key={inv.id}><div className="notification-content"><div className="notification-meta"><b>{inv.email_hint||"Any email"} · {inv.intended_role.replaceAll("_"," ")}</b><span>{status(inv)}</span></div><p>Expires {new Date(inv.expires_at).toLocaleString("en-BD",{timeZone:"Asia/Dhaka"})}</p>{status(inv)==="Active"&&<ActionStateForm action={revokeInvitation}><input type="hidden" name="invitation_id" value={inv.id}/><ConfirmSubmit label="Revoke invitation" confirmLabel="Confirm revoke" prompt="Revoke this invitation? Its token will stop working." className="mini-reject"/></ActionStateForm>}</div></article>):<EmptyState title="Nothing here yet" description="No invitations have been created." />}
   </section>
   <section className="content-panel"><div className="panel-heading"><div><h2>Member lifecycle</h2><p>Removed members immediately lose access to this mess through membership-based RLS.</p></div></div>
    {(members??[]).map(m=>{const p=Array.isArray(m.profiles)?m.profiles[0]:m.profiles;return <article className="notification-item" key={m.user_id}><div className="notification-content"><div className="notification-meta"><b>{p?.display_name||"Member"} {p?.username?("@"+p.username):""}</b><span>{m.role.replaceAll("_"," ")} · {m.status}</span></div><small>Joined {new Date(m.joined_at).toLocaleDateString("en-BD",{timeZone:"Asia/Dhaka"})}</small>{mess.role==="owner"&&m.status==="active"&&m.role!=="owner"&&<ActionStateForm action={offboardMember} className="data-form compact-form"><input type="hidden" name="user_id" value={m.user_id}/><label>Offboarding reason<input name="reason" required minLength={5} maxLength={300} placeholder="Reason for removal"/></label><ConfirmSubmit label="Offboard member" confirmLabel="Confirm offboarding" prompt="Remove this member’s access to the mess?" className="mini-reject"/></ActionStateForm>}</div></article>})}
