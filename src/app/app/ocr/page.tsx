@@ -1,3 +1,5 @@
+import { EmptyState } from "@/components/empty-state";
+import { PageNotice } from "@/components/page-notice";
 import { ActionStateForm } from "@/components/action-state-form";
 import { redirect } from "next/navigation";
 import { SubmitButton } from "@/components/submit-button";
@@ -17,12 +19,12 @@ export default async function OcrPage({searchParams}:{searchParams:Promise<{save
  if(error)throw new Error("Unable to load receipt drafts");const params=await searchParams;const isManager=["owner","first_manager","second_manager"].includes(mess.role);
  const visible=(drafts??[]).filter(d=>d.uploaded_by===user?.id||isManager);
  const enriched=await Promise.all(visible.map(async d=>{const {data}=await supabase.storage.from("messhub-documents").createSignedUrl(d.storage_path,300);return {...d,receiptUrl:data?.signedUrl??null};}));
- return <div className="page-stack"><div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · EXPENSE EVIDENCE</span><h1>Receipt OCR</h1><p className="muted">OCR suggestions are untrusted drafts. Review and confirm them before they become a pending expense.</p></div><span className="module-icon large">▧</span></div>
- {params.saved&&<p className="notice-success" role="status">Receipt saved as a review draft.</p>}{params.error&&<p className="notice-error" role="alert">Could not process this receipt. Check the image, extracted text and account.</p>}
+ return <div className="page-stack"><div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · EXPENSE EVIDENCE</span><h1>Receipt OCR</h1><p className="muted">OCR suggestions are untrusted drafts. Review and confirm them before they become a pending expense.</p></div><span className="module-icon large" aria-hidden="true">▧</span></div>
+ {params.saved&&<PageNotice kind="success">Receipt saved as a review draft.</PageNotice>}{params.error&&<PageNotice kind="error">Could not process this receipt. Check the image, extracted text and account.</PageNotice>}
  <ReceiptOcr today={todayDhaka()}/>
  <section className="content-panel"><div className="panel-heading"><div><h2>Your receipt drafts</h2><p>Accepted drafts create pending expenses; only a different manager can approve them.</p></div></div>
   {enriched.length?enriched.map(d=>{const fields=(d.extracted_fields??{}) as Record<string,string>;return <article className="notification-item" key={d.id}><div className="notification-content"><div className="notification-meta"><b>{fields.merchant||"Receipt draft"}</b><span>{d.status.replaceAll("_"," ")}</span></div><p>{fields.raw_text?.slice(0,280)||"No OCR text stored."}</p>{d.receiptUrl&&<p><Link href={d.receiptUrl} target="_blank" rel="noreferrer">Open private receipt image</Link></p>}
    {d.status==="needs_review"&&<ActionStateForm action={acceptOcrDraft} className="data-form"><input type="hidden" name="draft_id" value={d.id}/><label>Pay from account<select name="account_id" required>{(accounts??[]).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label><label>Amount (৳)<input name="amount" defaultValue={fields.amount_taka||""} required inputMode="decimal"/></label><label>Category<input name="category" defaultValue="bazar" maxLength={80} required/></label><label>Description<input name="description" defaultValue={fields.merchant||"Receipt expense"} maxLength={300} required/></label><label>Date<input name="incurred_on" type="date" defaultValue={fields.incurred_on||todayDhaka()} required/></label><label>Split policy<select name="split_policy"><option value="meal_weighted">Meal weighted</option><option value="equal">Equal</option></select></label><SubmitButton className="primary-button" type="submit">Confirm and submit expense</SubmitButton></ActionStateForm>}
-  </div></article>}):<p className="empty-copy">No receipt drafts yet.</p>}
+  </div></article>}):<EmptyState title="Nothing here yet" description="No receipt drafts yet." />}
  </section></div>;
 }

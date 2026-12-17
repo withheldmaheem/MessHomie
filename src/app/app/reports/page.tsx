@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/empty-state";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
@@ -21,10 +22,10 @@ export default async function ReportsPage(){
   ...(settlements??[]).map(s=>({date:s.created_at.slice(0,10),type:"Settlement summary",description:"Calculated monthly position · "+formatPaisa(BigInt(s.net_amount_paisa)),category:"Non-cash calculation",amount_paisa:"0"}))
  ].sort((a,b)=>b.date.localeCompare(a.date));
  const total=rows.reduce((sum,r)=>sum+BigInt(r.amount_paisa),0n);
- return <div className="page-stack report-page"><div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · PERSONAL ACCOUNT</span><h1>Reports & personal audit</h1><p className="muted">A statement of approved deposits, allocated expense shares and recorded settlements.</p></div><span className="module-icon large">▥</span></div>
+ return <div className="page-stack report-page"><div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · PERSONAL ACCOUNT</span><h1>Reports & personal audit</h1><p className="muted">A statement of approved deposits, allocated expense shares and recorded settlements.</p></div><span className="module-icon large" aria-hidden="true">▥</span></div>
   <section className="content-panel"><div className="panel-heading"><div><h2>Personal net position</h2><p>Positive means deposits exceed recorded allocations; negative means the reverse.</p></div><strong className={total>=0n?"positive":"negative"}>{formatPaisa(total)}</strong></div><ReportExport rows={rows}/></section>
   <section className="content-panel"><div className="panel-heading"><div><h2>Personal audit statement</h2><p>{rows.length} records · sorted newest first</p></div></div>
-   {rows.length?<div className="data-table"><div className="table-head"><span>Date / description</span><span>Type</span><span>Amount</span></div>{rows.map((r,i)=><div className="table-row" key={r.type+"-"+r.date+"-"+i}><div><b>{r.description}</b><small>{r.date} · {r.category}</small></div><span>{r.type}</span><strong className={BigInt(r.amount_paisa)<0n?"negative":"positive"}>{formatPaisa(BigInt(r.amount_paisa))}</strong></div>)}</div>:<p className="empty-copy">No approved financial records are available for your account yet.</p>}
+   {rows.length?<div className="data-table"><div className="table-head"><span>Date / description</span><span>Type</span><span>Amount</span></div>{rows.map((r,i)=><div className="table-row" key={r.type+"-"+r.date+"-"+i}><div><b>{r.description}</b><small>{r.date} · {r.category}</small></div><span>{r.type}</span><strong className={BigInt(r.amount_paisa)<0n?"negative":"positive"}>{formatPaisa(BigInt(r.amount_paisa))}</strong></div>)}</div>:<EmptyState title="Nothing here yet" description="No approved financial records are available for your account yet." />}
   </section>
   <p className="muted">This statement reflects approved records currently available in the mess ledger and allocation tables. It does not include pending submissions.</p>
  </div>;

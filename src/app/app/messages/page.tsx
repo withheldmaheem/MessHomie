@@ -1,3 +1,5 @@
+import { EmptyState } from "@/components/empty-state";
+import { PageNotice } from "@/components/page-notice";
 import { LoadMoreLink } from "@/components/load-more-link";
 import { ActionStateForm } from "@/components/action-state-form";
 import Link from "next/link";
@@ -70,7 +72,7 @@ export default async function MessagesPage({searchParams}:{searchParams:Promise<
 
  return <div className="page-stack">
   <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · COMMUNICATION</span><h1>Messages</h1><p className="muted">Private and group conversations with live updates, attachments and read receipts.</p></div><span className="module-icon large" aria-hidden="true">▱</span></div>
-  {params.created&&<p className="notice-success" role="status">Conversation created.</p>}{params.sent&&<p className="notice-success" role="status">Message sent.</p>}{params.read&&<p className="notice-success" role="status">Conversation marked as read.</p>}{params.edited&&<p className="notice-success" role="status">Message edited.</p>}{params.deleted&&<p className="notice-success" role="status">Message deleted.</p>}{params.reacted&&<p className="notice-success" role="status">Reaction updated.</p>}{params.error&&<p className="notice-error" role="alert">Could not complete the messaging action. Check the file size, message window and conversation access.</p>}
+  {params.created&&<PageNotice kind="success">Conversation created.</PageNotice>}{params.sent&&<PageNotice kind="success">Message sent.</PageNotice>}{params.read&&<PageNotice kind="success">Conversation marked as read.</PageNotice>}{params.edited&&<PageNotice kind="success">Message edited.</PageNotice>}{params.deleted&&<PageNotice kind="success">Message deleted.</PageNotice>}{params.reacted&&<PageNotice kind="success">Reaction updated.</PageNotice>}{params.error&&<PageNotice kind="error">Could not complete the messaging action. Check the file size, message window and conversation access.</PageNotice>}
   <section className="content-panel"><div className="panel-heading"><div><h2>Start a conversation</h2><p>Private chat requires one other active member. Group chat supports multiple members.</p></div></div>
    <ActionStateForm action={createConversation} className="data-form"><label>Conversation type<select name="kind"><option value="group">Mess group</option><option value="private">Private · one-to-one</option></select></label><label>Group title (optional)<input name="title" maxLength={100} placeholder="Kitchen planning"/></label><label className="form-wide">Add active members<select name="member_ids" multiple required size={Math.min(6,Math.max(3,members?.length??3))}>{(members??[]).filter(m=>m.user_id!==user.id).map(m=>{const p=Array.isArray(m.profiles)?m.profiles[0]:m.profiles;return <option key={m.user_id} value={m.user_id}>{p?.display_name||"Member"}</option>;})}</select></label><SubmitButton className="primary-button" type="submit">Create conversation</SubmitButton></ActionStateForm>
   </section>
@@ -82,7 +84,7 @@ export default async function MessagesPage({searchParams}:{searchParams:Promise<
      <span><b>{title}</b><small>{conversation.kind} · {namesFor(conversation.id).join(", ")||"You"}</small></span>
      {unread>0&&<span className="unread-count" aria-label={unread+" unread messages"}>{unread>99?"99+":unread}</span>}
     </Link>;
-   })}</div>:<p className="empty-copy">No conversations yet. Start a group or private chat.</p>}
+   })}</div>:<EmptyState title="Nothing here yet" description="No conversations yet. Start a group or private chat." />}
    {hasMoreConversations&&conversationPage.length>0&&<LoadMoreLink href={"/app/messages?conversationsBefore="+encodeURIComponent(conversationPage[conversationPage.length-1].created_at)} label="Load older conversations"/>}
   </section>
   {activeConversation&&activeId?<section className="content-panel conversation-card">
@@ -92,6 +94,6 @@ export default async function MessagesPage({searchParams}:{searchParams:Promise<
    <RealtimeThread key={activeId} conversationId={activeId} messId={messId} userId={user.id} initialMessages={prepared} readers={readers}/>
    <OfflineComposer conversationId={activeId} userId={user.id} clearDraft={params.sent==="1"&&params.conversation===activeId}/>
    <small className="muted">Attachments: images, PDF or text · maximum 10 MB</small>
-  </section>:<section className="content-panel"><p className="empty-copy">Choose a conversation to view its messages. Only the selected conversation is loaded and subscribed to in real time.</p></section>}
+  </section>:<section className="content-panel"><EmptyState title="Nothing here yet" description="Choose a conversation to view its messages. Only the selected conversation is loaded and subscribed to in real time." /></section>}
  </div>;
 }

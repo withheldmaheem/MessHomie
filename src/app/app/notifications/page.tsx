@@ -1,3 +1,5 @@
+import { EmptyState } from "@/components/empty-state";
+import { PageNotice } from "@/components/page-notice";
 import { ActionStateForm } from "@/components/action-state-form";
 import Link from "next/link";
 import { SubmitButton } from "@/components/submit-button";
@@ -20,10 +22,10 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   const visible = (notifications ?? []).filter((item) => !item.expires_at || new Date(item.expires_at).getTime() > now);
   const unread = visible.filter((item) => !item.read_at);
   return <div className="page-stack">
-    <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · INBOX</span><h1>Notifications</h1><p className="muted">Your personal activity inbox for this mess.</p></div><span className="module-icon large">♢</span></div>
+    <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · INBOX</span><h1>Notifications</h1><p className="muted">Your personal activity inbox for this mess.</p></div><span className="module-icon large" aria-hidden="true">♢</span></div>
     <PushControls publicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""}/>
-    {params.updated && <p className="notice-success" role="status">Notification status updated.</p>}
-    {params.error && <p className="notice-error" role="alert">Could not update the notification.</p>}
+    {params.updated && <PageNotice kind="success">Notification status updated.</PageNotice>}
+    {params.error && <PageNotice kind="error">Could not update the notification.</PageNotice>}
     <section className="content-panel">
       <div className="panel-heading"><div><h2>Inbox</h2><p>{unread.length} unread · expired items are hidden</p></div>
         {unread.length > 0 && <ActionStateForm action={markAllNotificationsRead}><SubmitButton className="secondary-button" type="submit">Mark all as read</SubmitButton></ActionStateForm>}
@@ -36,7 +38,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
             {!item.read_at && <ActionStateForm action={markNotificationRead}><input type="hidden" name="id" value={item.id}/><SubmitButton className="text-action" type="submit">Mark as read</SubmitButton></ActionStateForm>}
           </div>
         </div>
-      </article>) : <p className="empty-copy">You are all caught up. New mess activity will appear here.</p>}
+      </article>) : <EmptyState title="Nothing here yet" description="You are all caught up. New mess activity will appear here." />}
     </section>
   </div>;
 }

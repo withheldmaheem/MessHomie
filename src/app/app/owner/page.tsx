@@ -1,3 +1,5 @@
+import { EmptyState } from "@/components/empty-state";
+import { PageNotice } from "@/components/page-notice";
 import { ActionStateForm } from "@/components/action-state-form";
 import { redirect } from "next/navigation";
 import { SubmitButton } from "@/components/submit-button";
@@ -31,14 +33,14 @@ export default async function OwnerPage({ searchParams }: { searchParams: Promis
     return profile?.display_name || "Mess member";
   };
   return <div className="page-stack">
-    <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · OWNER ONLY</span><h1>Owner control center</h1><p className="muted">Manage monthly governance and review who holds manager responsibilities.</p></div><span className="module-icon large">◆</span></div>
-    {params.appointed && <p className="notice-success" role="status">Monthly manager appointment saved and audited.</p>}
-    {params.updated && <p className="notice-success" role="status">Mess name updated.</p>}
-    {params.offboarded && <p className="notice-success" role="status">Member access archived. Financial and historical records were preserved.</p>}
-    {params.error === "offboard-self" && <p className="notice-error" role="alert">The Owner cannot offboard their own account.</p>}
-    {params.error?.startsWith("offboard") && params.error !== "offboard-self" && <p className="notice-error" role="alert">Member access could not be archived. Check the reason and active membership.</p>}
+    <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · OWNER ONLY</span><h1>Owner control center</h1><p className="muted">Manage monthly governance and review who holds manager responsibilities.</p></div><span className="module-icon large" aria-hidden="true">◆</span></div>
+    {params.appointed && <PageNotice kind="success">Monthly manager appointment saved and audited.</PageNotice>}
+    {params.updated && <PageNotice kind="success">Mess name updated.</PageNotice>}
+    {params.offboarded && <PageNotice kind="success">Member access archived. Financial and historical records were preserved.</PageNotice>}
+    {params.error === "offboard-self" && <PageNotice kind="error">The Owner cannot offboard their own account.</PageNotice>}
+    {params.error?.startsWith("offboard") && params.error !== "offboard-self" && <PageNotice kind="error">Member access could not be archived. Check the reason and active membership.</PageNotice>}
     <section className="content-panel"><div className="panel-heading"><div><h2>Mess profile</h2><p>Update the shared workspace name. Its unique URL and accounting history remain unchanged.</p></div></div><ActionStateForm action={updateMessName} className="data-form compact-form"><label>Mess name<input name="name" required minLength={2} maxLength={80} defaultValue={mess.name}/></label><SubmitButton className="primary-button" type="submit">Save mess name</SubmitButton></ActionStateForm></section>
-    {params.error && !params.error.startsWith("offboard") && <p className="notice-error" role="alert">Could not save this Owner action. Check the member and current role.</p>}
+    {params.error && !params.error.startsWith("offboard") && <PageNotice kind="error">Could not save this Owner action. Check the member and current role.</PageNotice>}
     <section className="content-panel"><div className="panel-heading"><div><h2>{month} manager appointments</h2><p>The Owner has final appointment authority. Member voting may be recorded as advisory input.</p></div><span className="status-chip">OWNER AUTHORITY</span></div>
       {(["first_manager", "second_manager"] as const).map((role) => {
         const current = appointments?.find((item) => item.appointed_role === role);
@@ -62,7 +64,7 @@ export default async function OwnerPage({ searchParams }: { searchParams: Promis
           <label>Reason for archiving<input name="reason" required minLength={5} maxLength={300} placeholder="Member moved out of the mess"/></label>
           <ConfirmSubmit label="Archive member access" confirmLabel="Confirm archive" prompt="Archive this member’s access? Historical records will remain." className="mini-reject"/>
         </ActionStateForm>;
-      }) : <p className="empty-copy">No active members available to archive.</p>}
+      }) : <EmptyState title="Nothing here yet" description="No active members available to archive." />}
     </section>
     <section className="content-panel"><div className="panel-heading"><div><h2>Governance rules</h2><p>Appointments are recorded in the audit trail.</p></div></div>
       <ul className="owner-rules"><li>Only the Owner can appoint or replace monthly managers.</li><li>Managers must be active, non-owner members of this mess.</li><li>A member cannot hold both manager positions at the same time.</li><li>Manager appointments are stored with the month, role, mode and actor.</li><li>Financial approvals still enforce maker-checker independently.</li></ul>

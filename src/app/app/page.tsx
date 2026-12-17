@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/empty-state";
 import { ActionStateForm } from "@/components/action-state-form";
 import Link from "next/link";
 import { SubmitButton } from "@/components/submit-button";
@@ -73,21 +74,21 @@ export default async function DashboardPage() {
         <div className="today-meals"><div><span>Lunch</span><b className={slotStatus("lunch")==="ON"?"positive":"muted"}>{slotStatus("lunch")}</b></div><div><span>Dinner</span><b className={slotStatus("dinner")==="ON"?"positive":"muted"}>{slotStatus("dinner")}</b></div><div><span>Breakfast</span><b className={slotStatus("breakfast")==="ON"?"positive":"muted"}>{slotStatus("breakfast")}</b></div></div>
       </div>
       <div className="content-panel"><div className="panel-heading"><div><h2>Today’s bazar duty</h2><p>Shopping assignments for today</p></div><Link href="/app/bazar" className="text-action">Open list →</Link></div>
-        {bazarResult.data?.length ? bazarResult.data.map((item) => <div className="table-row" key={item.id}><b>{item.title}</b><span>{item.assigned_to === user.id ? "Assigned to you" : item.assigned_to ? "Assigned member" : "Unassigned"}</span><span>{item.needed_on}</span></div>) : <p className="empty-copy">No bazar duty is scheduled for today.</p>}
+        {bazarResult.data?.length ? bazarResult.data.map((item) => <div className="table-row" key={item.id}><b>{item.title}</b><span>{item.assigned_to === user.id ? "Assigned to you" : item.assigned_to ? "Assigned member" : "Unassigned"}</span><span>{item.needed_on}</span></div>) : <EmptyState title="Nothing here yet" description="No bazar duty is scheduled for today." />}
       </div>
     </section>
     <section className="two-column">
       <div className="content-panel"><div className="panel-heading"><div><h2>Important notices</h2><p>Latest announcements</p></div><Link href="/app/notices" className="text-action">All notices →</Link></div>
-        {noticeResult.data?.length ? noticeResult.data.map((item) => <div className="notice-line" key={item.id}><span className="status-chip">{item.priority}</span><b>{item.title}</b></div>) : <p className="empty-copy">No notices yet.</p>}
+        {noticeResult.data?.length ? noticeResult.data.map((item) => <div className="notice-line" key={item.id}><span className="status-chip">{item.priority}</span><b>{item.title}</b></div>) : <EmptyState title="Nothing here yet" description="No notices yet." />}
       </div>
       <div className="content-panel"><div className="panel-heading"><div><h2>Active polls</h2><p>Member decisions</p></div><Link href="/app/polls" className="text-action">Vote →</Link></div>
-        {activePolls.length ? activePolls.slice(0,4).map((item) => <div className="notice-line" key={item.id}><span className="status-chip">OPEN</span><b>{item.question}</b></div>) : <p className="empty-copy">No active polls.</p>}
+        {activePolls.length ? activePolls.slice(0,4).map((item) => <div className="notice-line" key={item.id}><span className="status-chip">OPEN</span><b>{item.question}</b></div>) : <EmptyState title="Nothing here yet" description="No active polls." />}
       </div>
     </section>
     <section className="content-panel"><div className="panel-heading"><div><h2>Upcoming events</h2><p>Gatherings and shared activities</p></div><Link href="/app/events" className="text-action">View events →</Link></div>
-      {eventResult.data?.length ? eventResult.data.map((event) => <div className="table-row" key={event.id}><b>{event.title}</b><span>{new Date(event.starts_at).toLocaleString("en-BD", { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" })}</span><span>{event.location ?? "—"}</span></div>) : <p className="empty-copy">No upcoming events.</p>}
+      {eventResult.data?.length ? eventResult.data.map((event) => <div className="table-row" key={event.id}><b>{event.title}</b><span>{new Date(event.starts_at).toLocaleString("en-BD", { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" })}</span><span>{event.location ?? "—"}</span></div>) : <EmptyState title="Nothing here yet" description="No upcoming events." />}
     </section>
     <div className="section-heading"><div><span className="eyebrow">WORKSPACE</span><h2>Quick access</h2></div><span className="muted">Your role: {mess.role.replaceAll("_", " ")}</span></div>
-    <section className="module-grid">{getVisibleModules(mess.role).filter((item) => !["overview", "manager", "owner"].includes(item.id)).slice(0,12).map((item) => <Link href={item.href} className="module-card" key={item.id}><span className="module-icon">{item.icon}</span><span className="module-title">{item.en}</span><span className="module-desc">{item.description}</span><span className="module-arrow">↗</span></Link>)}</section>
+    <section className="module-grid">{getVisibleModules(mess.role).filter((item) => !["overview", "manager", "owner"].includes(item.id)).slice(0,12).map((item) => <Link href={item.href} className="module-card" key={item.id}><span className="module-icon" aria-hidden="true">{item.icon}</span><span className="module-title">{item.en}</span><span className="module-desc">{item.description}</span><span className="module-arrow">↗</span></Link>)}</section>
   </div>;
 }
