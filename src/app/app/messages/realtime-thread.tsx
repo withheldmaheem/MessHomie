@@ -18,7 +18,7 @@ export function RealtimeThread({conversationId,messId,userId,initialMessages,rea
   const newest=messages.filter((message)=>!announcedIds.current.has(message.id));
   newest.forEach((message)=>announcedIds.current.add(message.id));
   const incoming=newest.find((message)=>message.sender_id!==userId);
-  if(incoming)setAnnouncement("New message from "+incoming.senderName);
+  if(incoming)setAnnouncement("New message from "+incoming.senderName+": "+incoming.body);
  },[messages,userId]);
  useEffect(()=>{
   setMessages(current=>{

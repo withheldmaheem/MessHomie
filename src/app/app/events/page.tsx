@@ -73,6 +73,6 @@ export default async function EventsPage({
       }) : <section className="content-panel"><EmptyState title="Nothing here yet" description="No upcoming events. Create the first gathering for your mess." actionHref="#create-form" actionLabel="Create an event" /></section>}
     </section>
     {hasMoreEvents&&events.length>0&&<LoadMoreLink href={"/app/events?after="+encodeURIComponent(events[events.length-1].starts_at)} label="Load more events"/>}
-    {past.length > 0 && <section className="content-panel"><div className="panel-heading"><div><h2>Past events</h2><p>Previous gatherings are kept as history.</p></div></div>{past.slice(0,20).map((event) => <div className="table-row" key={event.id}><b>{event.title}</b><span>{formatDhaka(event.starts_at)}</span><span>{event.location ?? "—"}</span></div>)}</section>}
+    {past.length > 0 && <section className="content-panel"><div className="panel-heading"><div><h2>Past events</h2><p>Previous gatherings are kept as history.</p></div></div>{past.map((event) => <div className="table-row" key={event.id}><b>{event.title}</b><span>{formatDhaka(event.starts_at)}</span><span>{event.location ?? "—"}</span></div>)}</section>}
   </div>;
 }

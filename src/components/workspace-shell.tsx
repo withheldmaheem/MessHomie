@@ -51,7 +51,7 @@ export function WorkspaceShell({ children, role }: { children: React.ReactNode; 
       if (event.key !== "Tab" || !sidebarRef.current) return;
       const focusable = Array.from(sidebarRef.current.querySelectorAll<HTMLElement>(
         'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
-      )).filter((element) => element.offsetParent !== null);
+      )).filter((element) => element.getClientRects().length > 0);
       if (!focusable.length) return;
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
