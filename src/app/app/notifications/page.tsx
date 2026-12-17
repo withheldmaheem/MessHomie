@@ -1,3 +1,4 @@
+import { LoadMoreLink } from "@/components/load-more-link";
 import { EmptyState } from "@/components/empty-state";
 import { PageNotice } from "@/components/page-notice";
 import { ActionStateForm } from "@/components/action-state-form";
@@ -9,15 +10,18 @@ import { getCurrentMess } from "@/lib/mess-context";
 import { markAllNotificationsRead, markNotificationRead } from "./actions";
 import { PushControls } from "./push-controls";
 
-export default async function NotificationsPage({ searchParams }: { searchParams: Promise<{ updated?: string; error?: string }> }) {
+export default async function NotificationsPage({ searchParams }: { searchParams: Promise<{ updated?: string; error?: string; before?: string }> }) {
   const mess = await getCurrentMess();
   if (!mess) redirect("/app/setup");
   const supabase = await createClient();
-  const { data: notifications, error } = await supabase.from("notifications")
-    .select("id,kind,title,body,target_path,read_at,expires_at,created_at")
-    .eq("mess_id", mess.id).order("created_at", { ascending: false }).limit(100);
-  if (error) throw new Error("Unable to load notifications");
   const params = await searchParams;
+  let notificationQuery = supabase.from("notifications").select("id,kind,title,body,target_path,read_at,expires_at,created_at")
+    .eq("mess_id", mess.id).order("created_at", { ascending: false });
+  if (params.before) notificationQuery = notificationQuery.lt("created_at", params.before);
+  const { data: notificationRows, error } = await notificationQuery.limit(101);
+  if (error) throw new Error("Unable to load notifications");
+  const notifications = (notificationRows ?? []).slice(0, 100);
+  const hasMoreNotifications = (notificationRows ?? []).length > 100;
   const now = Date.now();
   const visible = (notifications ?? []).filter((item) => !item.expires_at || new Date(item.expires_at).getTime() > now);
   const unread = visible.filter((item) => !item.read_at);
@@ -39,6 +43,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
           </div>
         </div>
       </article>) : <EmptyState title="Nothing here yet" description="You are all caught up. New mess activity will appear here." />}
+      {hasMoreNotifications&&notifications.length>0&&<LoadMoreLink href={"/app/notifications?before="+encodeURIComponent(notifications[notifications.length-1].created_at)} label="Load older notifications"/>}
     </section>
   </div>;
 }

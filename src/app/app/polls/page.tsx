@@ -1,3 +1,4 @@
+import { LoadMoreLink } from "@/components/load-more-link";
 import { EmptyState } from "@/components/empty-state";
 import { PageNotice } from "@/components/page-notice";
 import { ActionStateForm } from "@/components/action-state-form";
@@ -6,14 +7,15 @@ import { SubmitButton } from "@/components/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
 import { createPoll,castVote } from "./actions";
-export default async function PollsPage({searchParams}:{searchParams:Promise<{saved?:string;voted?:string;error?:string}>}){
- const mess=await getCurrentMess();if(!mess)redirect("/app/setup");const supabase=await createClient();
- const [{data:polls,error},{data:votes},{data:{user}}]=await Promise.all([
-  supabase.from("polls").select("id,question,options,allow_multiple,closes_at,created_at").eq("mess_id",mess.id).order("created_at",{ascending:false}).limit(30),
+export default async function PollsPage({searchParams}:{searchParams:Promise<{saved?:string;voted?:string;error?:string;before?:string}>}){
+ const mess=await getCurrentMess();if(!mess)redirect("/app/setup");const supabase=await createClient();const params=await searchParams;
+ let pollQuery=supabase.from("polls").select("id,question,options,allow_multiple,closes_at,created_at").eq("mess_id",mess.id).order("created_at",{ascending:false});if(params.before)pollQuery=pollQuery.lt("created_at",params.before);
+ const [{data:pollRows,error},{data:votes},{data:{user}}]=await Promise.all([
+  pollQuery.limit(31),
   supabase.from("poll_votes").select("poll_id,user_id,selected_options").eq("mess_id",mess.id),
   supabase.auth.getUser()
  ]);
- if(error)throw new Error("Unable to load polls");const params=await searchParams;
+ if(error)throw new Error("Unable to load polls");const polls=(pollRows??[]).slice(0,30);const hasMorePolls=(pollRows??[]).length>30;
  return <div className="page-stack"><div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()}</span><h1>Polls</h1><p className="muted">Make shared decisions with transparent member voting.</p></div><span className="module-icon large" aria-hidden="true">☷</span></div>
  {params.saved&&<PageNotice kind="success">Poll created.</PageNotice>}{params.voted&&<PageNotice kind="success">Your vote has been recorded.</PageNotice>}{params.error==="close-time"&&<PageNotice kind="error">The poll closing time must be a valid future time in Asia/Dhaka.</PageNotice>}{params.error&&params.error!=="close-time"&&<PageNotice kind="error">Could not complete this poll action.</PageNotice>}
  <section className="content-panel"><div className="panel-heading"><div><h2>Create a poll</h2><p>Enter one option per line (2–12 options).</p></div></div><ActionStateForm action={createPoll} className="data-form single-form"><label>Question<input name="question" minLength={5} maxLength={240} required placeholder="What should we cook this Friday?"/></label><label>Options<textarea name="options" rows={4} required placeholder={"Chicken curry

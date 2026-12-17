@@ -1,3 +1,4 @@
+import { LoadMoreLink } from "@/components/load-more-link";
 import { EmptyState } from "@/components/empty-state";
 import { PageNotice } from "@/components/page-notice";
 import { ActionStateForm } from "@/components/action-state-form";
@@ -6,10 +7,11 @@ import { SubmitButton } from "@/components/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
 import { publishNotice,acknowledgeNotice } from "./actions";
-export default async function NoticesPage({searchParams}:{searchParams:Promise<{saved?:string;acknowledged?:string;error?:string}>}){
- const mess=await getCurrentMess();if(!mess)redirect("/app/setup");const supabase=await createClient();
- const [{data:notices,error},{data:acks},{data:{user}}]=await Promise.all([
-  supabase.from("notices").select("id,title,body,priority,published_at").eq("mess_id",mess.id).order("published_at",{ascending:false}).limit(50),
+export default async function NoticesPage({searchParams}:{searchParams:Promise<{saved?:string;acknowledged?:string;error?:string;before?:string}>}){
+ const mess=await getCurrentMess();if(!mess)redirect("/app/setup");const supabase=await createClient();const params=await searchParams;
+ let noticeQuery=supabase.from("notices").select("id,title,body,priority,published_at").eq("mess_id",mess.id).order("published_at",{ascending:false});if(params.before)noticeQuery=noticeQuery.lt("published_at",params.before);
+ const [{data:noticeRows,error},{data:acks},{data:{user}}]=await Promise.all([
+  noticeQuery.limit(51),
   supabase.from("notice_acknowledgements").select("notice_id,user_id,acknowledged_at").eq("mess_id",mess.id),
   supabase.auth.getUser()
  ]);
@@ -17,7 +19,7 @@ export default async function NoticesPage({searchParams}:{searchParams:Promise<{
  const ackUserIds=[...new Set((acks??[]).map(a=>a.user_id))];
  const {data:profiles}=ackUserIds.length?await supabase.from("profiles").select("id,display_name").in("id",ackUserIds):{data:[]};
  const profileName=(id:string)=>profiles?.find(p=>p.id===id)?.display_name||"Member";
- const params=await searchParams;const canPublish=["owner","first_manager","second_manager"].includes(mess.role);const isManager=canPublish;
+ const notices=(noticeRows??[]).slice(0,50);const hasMoreNotices=(noticeRows??[]).length>50;const canPublish=["owner","first_manager","second_manager"].includes(mess.role);const isManager=canPublish;
  return <div className="page-stack"><div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()}</span><h1>Notices</h1><p className="muted">Important information for everyone in the mess.</p></div><span className="module-icon large" aria-hidden="true">⚑</span></div>
  {params.saved&&<PageNotice kind="success">Notice published.</PageNotice>}{params.acknowledged&&<PageNotice kind="success">Notice acknowledgement saved.</PageNotice>}{params.error&&<PageNotice kind="error">Could not complete notice action. Check your role and input.</PageNotice>}
  {canPublish&&<section className="content-panel"><div className="panel-heading"><div><h2>Publish a notice</h2><p>Only Owners and Managers can publish official notices.</p></div></div><ActionStateForm action={publishNotice} className="data-form single-form"><label>Title<input name="title" required maxLength={120}/></label><label>Details<textarea name="body" rows={4} required maxLength={5000}/></label><label>Priority<select name="priority"><option value="normal">Normal</option><option value="important">Important</option><option value="urgent">Urgent</option></select></label><SubmitButton className="primary-button" type="submit">Publish notice</SubmitButton></ActionStateForm></section>}

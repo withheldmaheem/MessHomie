@@ -1,4 +1,7 @@
-import { PageNotice } from "@/components/page-notice";\nimport { EmptyState } from "@/components/empty-state";\nimport { ActionStateForm } from "@/components/action-state-form";
+import { LoadMoreLink } from "@/components/load-more-link";
+import { PageNotice } from "@/components/page-notice";
+import { EmptyState } from "@/components/empty-state";
+import { ActionStateForm } from "@/components/action-state-form";
 import { redirect } from "next/navigation";
 import { SubmitButton } from "@/components/submit-button";
 import { createClient } from "@/lib/supabase/server";
@@ -16,19 +19,23 @@ function formatDhaka(value: string) {
 export default async function EventsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ saved?: string; responded?: string; error?: string }>;
+  searchParams: Promise<{ saved?: string; responded?: string; error?: string; after?: string }>;
 }) {
   const mess = await getCurrentMess();
   if (!mess) redirect("/app/setup");
   const supabase = await createClient();
-  const [{ data: events, error }, { data: rsvps }, { data: { user } }] = await Promise.all([
-    supabase.from("events").select("id,title,description,starts_at,ends_at,location,created_by")
-      .eq("mess_id", mess.id).order("starts_at", { ascending: true }).limit(100),
+  const params = await searchParams;
+  let eventQuery = supabase.from("events").select("id,title,description,starts_at,ends_at,location,created_by")
+    .eq("mess_id", mess.id).order("starts_at", { ascending: true });
+  if (params.after) eventQuery = eventQuery.gt("starts_at", params.after);
+  const [{ data: eventRows, error }, { data: rsvps }, { data: { user } }] = await Promise.all([
+    eventQuery.limit(101),
     supabase.from("event_rsvps").select("event_id,user_id,response").eq("mess_id", mess.id),
     supabase.auth.getUser(),
   ]);
   if (error) throw new Error("Unable to load mess events");
-  const params = await searchParams;
+  const events = (eventRows ?? []).slice(0, 100);
+  const hasMoreEvents = (eventRows ?? []).length > 100;
   const now = Date.now();
   const upcoming = (events ?? []).filter((event) => new Date(event.starts_at).getTime() >= now);
   const past = (events ?? []).filter((event) => new Date(event.starts_at).getTime() < now).reverse();
