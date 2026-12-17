@@ -304,7 +304,7 @@ button,.primary-button,.secondary-button{font-size:13px}
 .text-action:hover,.mini-approve:hover,.mini-reject:hover,.reaction-button:hover,.document-row .secondary-button:hover,.load-older:hover,.summary:hover{filter:brightness(.94)}
 summary{cursor:pointer}
 summary:hover{color:var(--purple-dark)}
-.mini-approve,.mini-reject,.reaction-button,.secondary-button,.load-older,.top-action,.signout{transition:color var(--dur-fast) var(--ease),background-color var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease)}
+.primary-button,.preference-button,.mini-approve,.mini-reject,.reaction-button,.secondary-button,.load-older,.top-action,.signout{transition:color var(--dur-fast) var(--ease),background-color var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease),box-shadow var(--dur-fast) var(--ease)}
 .primary-button,.module-card,.auth-card,.content-panel{box-shadow:var(--shadow-sm)}
 .module-card:hover,.auth-card:focus-within{box-shadow:var(--shadow-md)}
 .public-preferences .locale-floating,.public-preferences .theme-floating{box-shadow:var(--shadow-lg)}
