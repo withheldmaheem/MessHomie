@@ -34,6 +34,7 @@ const iconShapes: Record<string, ReactNode> = {
   sun: <><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"/></>,
   moon: <><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 8.5 8.5 0 1 0 20.5 14.5Z"/></>,
   "arrow-up-right": <><path d="M7 17 17 7M7 7h10v10"/></>,
+  "arrow-right": <><path d="M5 12h14M13 6l6 6-6 6"/></>,
 };
 
 export function ModuleIcon({ name, size = 18, className }: { name: string; size?: number; className?: string }) {
