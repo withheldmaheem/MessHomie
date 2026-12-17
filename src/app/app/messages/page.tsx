@@ -1,3 +1,4 @@
+import { LoadMoreLink } from "@/components/load-more-link";
 import { ActionStateForm } from "@/components/action-state-form";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -9,23 +10,27 @@ import { OfflineComposer } from "./offline-composer";
 import { RealtimeThread } from "./realtime-thread";
 import { REACTIONS } from "@/lib/messages";
 
-type SearchParams={created?:string;sent?:string;conversation?:string;before?:string;read?:string;edited?:string;deleted?:string;reacted?:string;error?:string};
+type SearchParams={created?:string;sent?:string;conversation?:string;before?:string;conversationsBefore?:string;read?:string;edited?:string;deleted?:string;reacted?:string;error?:string};
 export default async function MessagesPage({searchParams}:{searchParams:Promise<SearchParams>}){
  const params=await searchParams;
  const mess=await getCurrentMess();if(!mess)redirect("/app/setup");const messId=mess.id;
  const supabase=await createClient();
- const [{data:conversations,error},{data:members,error:memberError},{data:{user}}]=await Promise.all([
-  supabase.from("conversations").select("id,kind,title,created_at").eq("mess_id",messId).order("created_at",{ascending:false}).limit(50),
+ let conversationQuery=supabase.from("conversations").select("id,kind,title,created_at").eq("mess_id",messId).order("created_at",{ascending:false});
+ if(params.conversationsBefore)conversationQuery=conversationQuery.lt("created_at",params.conversationsBefore);
+ const [{data:conversationRows,error},{data:members,error:memberError},{data:{user}}]=await Promise.all([
+  conversationQuery.limit(51),
   supabase.from("mess_memberships").select("user_id,profiles(display_name)").eq("mess_id",messId).eq("status","active"),
   supabase.auth.getUser()
  ]);
  if(error||memberError)throw new Error("Unable to load conversations");if(!user)redirect("/auth/sign-in");
- const ids=(conversations??[]).map(c=>c.id);
+ const hasMoreConversations=(conversationRows??[]).length>50;
+ const conversationPage=(conversationRows??[]).slice(0,50);
+ const ids=conversationPage.map(c=>c.id);
  const {data:participants}=ids.length?await supabase.from("conversation_members").select("conversation_id,user_id,last_read_at,profiles(display_name)").eq("mess_id",messId).in("conversation_id",ids):{data:[]};
- const activeConversation=(conversations??[]).find(c=>c.id===params.conversation);
+ const activeConversation=conversationPage.find(c=>c.id===params.conversation);
  const activeId=activeConversation?.id;
  const activeParticipants=(participants??[]).filter(p=>p.conversation_id===activeId);
- const unreadCounts=await Promise.all((conversations??[]).map(async conversation=>{
+ const unreadCounts=await Promise.all(conversationPage.map(async conversation=>{
   const own=(participants??[]).find(p=>p.conversation_id===conversation.id&&p.user_id===user.id);
   let query=supabase.from("messages").select("id",{count:"exact",head:true}).eq("mess_id",messId).eq("conversation_id",conversation.id);
   if(own?.last_read_at)query=query.gt("created_at",own.last_read_at);
@@ -71,13 +76,14 @@ export default async function MessagesPage({searchParams}:{searchParams:Promise<
   </section>
   <section className="content-panel">
    <div className="panel-heading"><div><span className="eyebrow">YOUR INBOX</span><h2>Conversations</h2></div><span className="muted">{conversations?.length??0} threads</span></div>
-   {conversations?.length?<div className="conversation-list">{conversations.map(conversation=>{
+   {conversationPage.length?<div className="conversation-list">{conversationPage.map(conversation=>{
     const title=titleFor(conversation,conversation.id);const unread=unreadByConversation.get(conversation.id)??0;
     return <Link className={activeId===conversation.id?"conversation-link active":"conversation-link"} href={"/app/messages?conversation="+conversation.id} key={conversation.id}>
      <span><b>{title}</b><small>{conversation.kind} · {namesFor(conversation.id).join(", ")||"You"}</small></span>
      {unread>0&&<span className="unread-count" aria-label={unread+" unread messages"}>{unread>99?"99+":unread}</span>}
     </Link>;
    })}</div>:<p className="empty-copy">No conversations yet. Start a group or private chat.</p>}
+   {hasMoreConversations&&conversationPage.length>0&&<LoadMoreLink href={"/app/messages?conversationsBefore="+encodeURIComponent(conversationPage[conversationPage.length-1].created_at)} label="Load older conversations"/>}
   </section>
   {activeConversation&&activeId?<section className="content-panel conversation-card">
    <div className="panel-heading"><div><h2>{titleFor(activeConversation,activeId)}</h2><p>{activeConversation.kind} · {namesFor(activeId).join(", ")}</p></div><ActionStateForm action={markConversationRead}><input type="hidden" name="conversation_id" value={activeId}/><SubmitButton className="text-action" type="submit">Mark read</SubmitButton></ActionStateForm></div>
