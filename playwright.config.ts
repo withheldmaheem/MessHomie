@@ -11,7 +11,19 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    {
+      name: "tablet",
+      testMatch: "**/responsive.spec.ts",
+      use: { ...devices["iPad (gen 7)"] },
+    },
+    {
+      name: "mobile",
+      testMatch: "**/responsive.spec.ts",
+      use: { ...devices["Pixel 7"] },
+    },
+  ],
   webServer: {
     command: "npm run start -- --hostname 127.0.0.1",
     url: "http://127.0.0.1:3000",
