@@ -1,3 +1,4 @@
+import { LoadMoreLink } from "@/components/load-more-link";
 import { EmptyState } from "@/components/empty-state";
 import { PageNotice } from "@/components/page-notice";
 import { ActionStateForm } from "@/components/action-state-form";
@@ -11,17 +12,23 @@ import { createAccount, submitExpense, submitDeposit, reviewExpense, reviewDepos
 
 function todayDhaka(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Dhaka",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const v=(k:string)=>p.find(x=>x.type===k)?.value??"";return `${v("year")}-${v("month")}-${v("day")}`;}
 function taka(paisa:string|number|bigint){return formatPaisa(BigInt(paisa));}
-export default async function FinancePage({searchParams}:{searchParams:Promise<{saved?:string;reviewed?:string;weightsSaved?:string;error?:string}>}){
+export default async function FinancePage({searchParams}:{searchParams:Promise<{saved?:string;reviewed?:string;weightsSaved?:string;error?:string;expensesBefore?:string;depositsBefore?:string;ledgerBefore?:string}>}){
  const mess=await getCurrentMess();if(!mess)redirect("/app/setup");
- const supabase=await createClient();
- const [{data:accounts,error:aErr},{data:expenses,error:eErr},{data:deposits,error:dErr},{data:ledger,error:lErr},{data:{user}}]=await Promise.all([
+ const supabase=await createClient();const params=await searchParams;
+ let expenseQuery=supabase.from("expenses").select("id,amount_paisa,category,description,incurred_on,status,submitted_by,split_policy,created_at").eq("mess_id",mess.id).order("created_at",{ascending:false});if(params.expensesBefore)expenseQuery=expenseQuery.lt("created_at",params.expensesBefore);
+ let depositQuery=supabase.from("deposits").select("id,amount_paisa,received_on,status,member_user_id,reference,submitted_by,created_at").eq("mess_id",mess.id).order("created_at",{ascending:false});if(params.depositsBefore)depositQuery=depositQuery.lt("created_at",params.depositsBefore);
+ let ledgerQuery=supabase.from("ledger_entries").select("id,kind,amount_paisa,description,period_month,created_at").eq("mess_id",mess.id).order("created_at",{ascending:false});if(params.ledgerBefore)ledgerQuery=ledgerQuery.lt("created_at",params.ledgerBefore);
+ const [{data:accounts,error:aErr},{data:expenseRows,error:eErr},{data:depositRows,error:dErr},{data:ledgerRows,error:lErr},{data:{user}}]=await Promise.all([
   supabase.from("mess_accounts").select("id,name,kind,is_reserve").eq("mess_id",mess.id).order("created_at"),
-  supabase.from("expenses").select("id,amount_paisa,category,description,incurred_on,status,submitted_by,split_policy").eq("mess_id",mess.id).order("created_at",{ascending:false}).limit(30),
-  supabase.from("deposits").select("id,amount_paisa,received_on,status,member_user_id,reference,submitted_by").eq("mess_id",mess.id).order("created_at",{ascending:false}).limit(30),
-  supabase.from("ledger_entries").select("id,kind,amount_paisa,description,period_month,created_at").eq("mess_id",mess.id).order("created_at",{ascending:false}).limit(30),
+  expenseQuery.limit(31),
+  depositQuery.limit(31),
+  ledgerQuery.limit(31),
   supabase.auth.getUser()
  ]);
  if(aErr||eErr||dErr||lErr)throw new Error("Unable to load finance records");
+ const expenses=(expenseRows??[]).slice(0,30);const hasMoreExpenses=(expenseRows??[]).length>30;
+ const deposits=(depositRows??[]).slice(0,30);const hasMoreDeposits=(depositRows??[]).length>30;
+ const ledger=(ledgerRows??[]).slice(0,30);const hasMoreLedger=(ledgerRows??[]).length>30;
  const month=todayDhaka().slice(0,7)+"-01";
  const {data:period}=await supabase.from("month_periods").select("id,status").eq("mess_id",mess.id).eq("month_start",month).maybeSingle();
  const [{data:settlements},{data:transfers}]=period?await Promise.all([
@@ -31,7 +38,7 @@ export default async function FinancePage({searchParams}:{searchParams:Promise<{
  const transferUsers=[...new Set((transfers??[]).flatMap(t=>[t.from_user_id,t.to_user_id].filter((id):id is string=>Boolean(id))))];
  const {data:transferProfiles}=transferUsers.length?await supabase.from("profiles").select("id,display_name").in("id",transferUsers):{data:[]};
  const transferName=(id:string|null)=>id===null?"Common fund":transferProfiles?.find(p=>p.id===id)?.display_name||"Member";
- const params=await searchParams;const canManage=["owner","first_manager","second_manager"].includes(mess.role);
+ const canManage=["owner","first_manager","second_manager"].includes(mess.role);
  const {data:activeMembers}=canManage?await supabase.from("mess_memberships").select("user_id,profiles(display_name)").eq("mess_id",mess.id).eq("status","active").order("joined_at"):{data:[]};
  const customExpenseIds=(expenses??[]).filter(x=>x.status==="pending"&&x.submitted_by!==user?.id&&x.split_policy==="custom").map(x=>x.id);
  const {error:customSchemaError}=await supabase.from("expense_custom_weights").select("expense_id").eq("mess_id",mess.id).limit(1);
@@ -61,11 +68,14 @@ export default async function FinancePage({searchParams}:{searchParams:Promise<{
    </div>
   </section>
   {canManage&&<section className="content-panel"><div className="panel-heading"><div><h2>Pending approvals</h2><p>Maker-checker: you cannot approve your own submission.</p></div></div>
-   {[...pendingExpenses.map(x=>({...x,kind:"Expense"})),...pendingDeposits.map(x=>({...x,kind:"Deposit"}))].length===0?<p className="empty-copy">No items awaiting your review.</p>:
+   {[...pendingExpenses.map(x=>({...x,kind:"Expense"})),...pendingDeposits.map(x=>({...x,kind:"Deposit"}))].length===0?<EmptyState title="Nothing here yet" description="No items awaiting your review." />:
    <div className="approval-list">{pendingExpenses.map(x=><article className="approval-item" key={x.id}><div><b>{x.description}</b><small>{x.category} · {x.incurred_on} · {taka(x.amount_paisa)}</small></div>{x.split_policy==="custom"&&customAllocationAvailable&&<ActionStateForm action={saveExpenseCustomWeights} className="data-form compact-form"><input type="hidden" name="id" value={x.id}/><p>Custom split: enter positive integer weights. Leave a member blank to exclude them.</p>{(activeMembers??[]).map(m=>{const profile=Array.isArray(m.profiles)?m.profiles[0]:m.profiles;return <label key={m.user_id}>{profile?.display_name||"Member"}<input name={`weight_${m.user_id}`} type="number" min="1" max="1000000000" step="1" defaultValue={weightFor(x.id,m.user_id)} placeholder="Weight"/></label>;})}<SubmitButton className="secondary-button" type="submit">Save allocation weights</SubmitButton></ActionStateForm>}{x.split_policy==="custom"&&!customAllocationAvailable&&<PageNotice kind="error">Cannot approve this custom split until the database update is applied.</PageNotice>}<ActionStateForm action={reviewExpense}><input type="hidden" name="id" value={x.id}/>{(x.split_policy!=="custom"||customAllocationAvailable)&&<SubmitButton name="approve" value="yes" className="mini-approve">Approve</SubmitButton>}<ConfirmSubmit label="Reject" confirmLabel="Confirm rejection" prompt="Reject this expense? The submitter will need to correct and resubmit it." className="mini-reject" name="approve" value="no"/></ActionStateForm></article>)}{pendingDeposits.map(x=><article className="approval-item" key={x.id}><div><b>Member deposit</b><small>{x.received_on} · {taka(x.amount_paisa)}</small></div><ActionStateForm action={reviewDeposit}><input type="hidden" name="id" value={x.id}/><SubmitButton name="approve" value="yes" className="mini-approve">Approve</SubmitButton><ConfirmSubmit label="Reject" confirmLabel="Confirm rejection" prompt="Reject this deposit?" className="mini-reject" name="approve" value="no"/></ActionStateForm></article>)}</div>}
+   {hasMoreExpenses&&expenses.length>0&&<LoadMoreLink href={"/app/finance?expensesBefore="+encodeURIComponent(expenses[expenses.length-1].created_at)} label="Load older expenses"/>}
+   {hasMoreDeposits&&deposits.length>0&&<LoadMoreLink href={"/app/finance?depositsBefore="+encodeURIComponent(deposits[deposits.length-1].created_at)} label="Load older deposits"/>}
   </section>}
   <section className="content-panel"><div className="panel-heading"><div><h2>Ledger</h2><p>Latest posted transactions · immutable entries</p></div></div>
-   {ledger?.length?<div className="data-table"><div className="table-head"><span>Transaction</span><span>Month</span><span>Amount</span></div>{ledger.map(x=><div className="table-row" key={x.id}><b>{x.description}</b><span>{x.period_month}</span><strong className={Number(x.amount_paisa)<0?"negative":"positive"}>{taka(x.amount_paisa)}</strong></div>)}</div>:<p className="empty-copy">No approved transactions have been posted yet.</p>}
+   {ledger?.length?<div className="data-table"><div className="table-head"><span>Transaction</span><span>Month</span><span>Amount</span></div>{ledger.map(x=><div className="table-row" key={x.id}><b>{x.description}</b><span>{x.period_month}</span><strong className={Number(x.amount_paisa)<0?"negative":"positive"}>{taka(x.amount_paisa)}</strong></div>)}</div>:<EmptyState title="Nothing here yet" description="No approved transactions have been posted yet." />}
+   {hasMoreLedger&&ledger.length>0&&<LoadMoreLink href={"/app/finance?ledgerBefore="+encodeURIComponent(ledger[ledger.length-1].created_at)} label="Load older ledger entries"/>}
   </section>
 
   <section className="content-panel"><div className="panel-heading"><div><h2>Monthly reconciliation · {month}</h2><p>Freeze stops new meal edits and finance approvals. Settlement is generated from approved deposits and expense allocations.</p></div><span className="status-chip">{period?.status??"open"}</span></div>
