@@ -16,12 +16,17 @@ export default defineConfig({
     {
       name: "tablet",
       testMatch: "**/responsive.spec.ts",
-      use: { ...devices["iPad (gen 7)"] },
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 810, height: 1080 },
+        isMobile: true,
+        hasTouch: true,
+      },
     },
     {
       name: "mobile",
       testMatch: "**/responsive.spec.ts",
-      use: { ...devices["Pixel 7"] },
+      use: { ...devices["Pixel 7"], browserName: "chromium" },
     },
   ],
   webServer: {
