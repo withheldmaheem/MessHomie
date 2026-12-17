@@ -7,6 +7,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getVisibleModules } from "@/lib/modules";
 import { signOut } from "@/app/auth/actions";
+import { ModuleIcon } from "@/components/module-icon";
+import { BrandMark } from "@/components/brand-mark";
 
 export function WorkspaceShell({ children, role }: { children: React.ReactNode; role: string }) {
   const pathname = usePathname();
@@ -99,7 +101,7 @@ export function WorkspaceShell({ children, role }: { children: React.ReactNode; 
       <a className="skip-link" href="#main-content">Skip to content</a>
       <aside ref={sidebarRef} id="workspace-navigation" className={open ? "sidebar sidebar-open" : "sidebar"} role={open ? "dialog" : undefined} aria-modal={open ? true : undefined} aria-label="Workspace navigation">
         <Link className="brand" href="/app">
-          <span className="brand-mark">M</span>
+          <span className="brand-mark"><BrandMark size={28} /></span>
           <span><b>MessHomie</b><small>Smart shared living</small></span>
         </Link>
         <div className="side-label">WORKSPACE</div>
@@ -112,7 +114,7 @@ export function WorkspaceShell({ children, role }: { children: React.ReactNode; 
               className={pathname === item.href ? "nav-link active" : "nav-link"}
               aria-current={pathname === item.href ? "page" : undefined}
             >
-              <span className="nav-icon" aria-hidden="true">{item.icon}</span>
+              <span className="nav-icon"><ModuleIcon name={item.icon} size={18} /></span>
               <span>{locale === "bn" ? item.bn : item.en}</span>
             </Link>
           ))}
@@ -120,7 +122,7 @@ export function WorkspaceShell({ children, role }: { children: React.ReactNode; 
         <div className="sidebar-bottom">
           <span className="avatar" aria-hidden="true">M</span>
           <span className="profile-label"><b>My account</b><small>Mess member</small></span>
-          <ActionStateForm action={signOut}><button className="signout" type="submit" aria-label="Sign out">↗</button></ActionStateForm>
+          <ActionStateForm action={signOut}><button className="signout" type="submit" aria-label="Sign out"><ModuleIcon name="logout" size={18} /></button></ActionStateForm>
         </div>
       </aside>
 
@@ -137,7 +139,7 @@ export function WorkspaceShell({ children, role }: { children: React.ReactNode; 
             aria-controls="workspace-navigation"
             aria-expanded={open}
           >
-            {open ? "×" : "☰"}
+            <ModuleIcon name={open ? "close" : "menu"} size={19} />
           </button>
           <div className="topbar-copy">
             <span className="eyebrow">MESSHOMIE WORKSPACE</span>
@@ -149,9 +151,9 @@ export function WorkspaceShell({ children, role }: { children: React.ReactNode; 
               {locale === "en" ? "বাংলা" : "English"}
             </button>
             <button type="button" className="preference-button" onClick={toggleTheme} aria-label="Toggle color theme" aria-pressed={theme === "dark"}>
-              {theme === "dark" ? "☀" : "☾"}
+              <ModuleIcon name={theme === "dark" ? "sun" : "moon"} size={18} />
             </button>
-            <Link href="/app/notifications" className="top-action" aria-label="Notifications">♢</Link>
+            <Link href="/app/notifications" className="top-action" aria-label="Notifications"><ModuleIcon name="notifications" size={18} /></Link>
           </div>
         </header>
         <div className="page-content">{children}</div>

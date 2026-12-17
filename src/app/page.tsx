@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ModuleIcon } from "@/components/module-icon";
+import { BrandMark } from "@/components/brand-mark";
 
 const highlights = [
-  { title: "Meals", description: "Daily meal planning, meal units and shared meal records.", icon: "◷" },
-  { title: "Transparent finance", description: "Deposits, expense reviews and fair month-end allocation.", icon: "৳" },
-  { title: "Community", description: "Notices, polls, events and private conversations.", icon: "▤" },
-  { title: "Owner controls", description: "Invitations, roles, governance and operational oversight.", icon: "◆" },
+  { title: "Meals", description: "Daily meal planning, meal units and shared meal records.", icon: "meals" },
+  { title: "Transparent finance", description: "Deposits, expense reviews and fair month-end allocation.", icon: "finance" },
+  { title: "Community", description: "Notices, polls, events and private conversations.", icon: "feed" },
+  { title: "Owner controls", description: "Invitations, roles, governance and operational oversight.", icon: "owner" },
 ];
 
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://messhomie.vercel.app").replace(/\/$/, "");
@@ -35,9 +37,9 @@ const structuredData = {
 export default function HomePage() {
   return <main className="landing">
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
-    <nav className="landing-nav"><Link className="brand" href="/"><span className="brand-mark">M</span><span><b>MessHomie</b><small>Smart shared living</small></span></Link><div className="landing-links"><Link href="/features">Features</Link><Link href="/help">Help</Link><Link href="/auth/sign-in">Sign in</Link><Link href="/auth/sign-up" className="landing-cta">Join with invitation ↗</Link></div></nav>
+    <nav className="landing-nav"><Link className="brand" href="/"><span className="brand-mark"><BrandMark size={28} /></span><span><b>MessHomie</b><small>Smart shared living</small></span></Link><div className="landing-links"><Link href="/features">Features</Link><Link href="/help">Help</Link><Link href="/auth/sign-in">Sign in</Link><Link href="/auth/sign-up" className="landing-cta">Join with invitation <ModuleIcon name="arrow-up-right" size={14} /></Link></div></nav>
     <section className="landing-hero"><span className="eyebrow">THE SMARTER WAY TO LIVE TOGETHER</span><h1>One home.<br/><span>Everything in sync.</span></h1><p>Meals, money, responsibilities and everyday moments — organized in one calm, transparent space for shared living.</p><div className="landing-actions"><Link href="/auth/sign-in" className="primary-button">Open your workspace <span>→</span></Link><span className="invite-note">Private by design · Invite only</span></div><div className="landing-stats"><div><b>Multi-mess</b><span>One account, many homes</span></div><div><b>Fair accounting</b><span>Integer paisa ledger</span></div><div><b>Built for Bangladesh</b><span>Asia/Dhaka timezone</span></div></div></section>
-    <section className="landing-modules"><div className="section-heading"><div><span className="eyebrow">A SHARED SPACE THAT WORKS</span><h2>Everything has its place.</h2></div></div><div className="module-grid">{highlights.map((item)=><article className="module-card" key={item.title}><span className="module-icon">{item.icon}</span><span className="module-title">{item.title}</span><span className="module-desc">{item.description}</span></article>)}</div></section>
+    <section className="landing-modules"><div className="section-heading"><div><span className="eyebrow">A SHARED SPACE THAT WORKS</span><h2>Everything has its place.</h2></div></div><div className="module-grid">{highlights.map((item)=><article className="module-card" key={item.title}><span className="module-icon"><ModuleIcon name={item.icon} size={21} /></span><span className="module-title">{item.title}</span><span className="module-desc">{item.description}</span></article>)}</div></section>
     <section className="landing-modules" aria-labelledby="mess-management-heading">
       <div className="section-heading"><div><span className="eyebrow">MADE FOR SHARED LIVING</span><h2 id="mess-management-heading">Mess management with clear, shared records.</h2></div></div>
       <div className="content-panel">

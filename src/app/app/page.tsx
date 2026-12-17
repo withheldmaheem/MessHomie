@@ -8,6 +8,7 @@ import { getCurrentMess, getUserMesses } from "@/lib/mess-context";
 import { setActiveMess } from "./actions";
 import { getVisibleModules } from "@/lib/modules";
 import { formatPaisa } from "@/lib/finance";
+import { ModuleIcon } from "@/components/module-icon";
 
 function dhakaDateParts() {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
@@ -89,6 +90,6 @@ export default async function DashboardPage() {
       {eventResult.data?.length ? eventResult.data.map((event) => <div className="table-row" key={event.id}><b>{event.title}</b><span>{new Date(event.starts_at).toLocaleString("en-BD", { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" })}</span><span>{event.location ?? "—"}</span></div>) : <EmptyState title="Nothing here yet" description="No upcoming events." />}
     </section>
     <div className="section-heading"><div><span className="eyebrow">WORKSPACE</span><h2>Quick access</h2></div><span className="muted">Your role: {mess.role.replaceAll("_", " ")}</span></div>
-    <section className="module-grid">{getVisibleModules(mess.role).filter((item) => !["overview", "manager", "owner"].includes(item.id)).slice(0,12).map((item) => <Link href={item.href} className="module-card" key={item.id}><span className="module-icon" aria-hidden="true">{item.icon}</span><span className="module-title">{item.en}</span><span className="module-desc">{item.description}</span><span className="module-arrow">↗</span></Link>)}</section>
+    <section className="module-grid">{getVisibleModules(mess.role).filter((item) => !["overview", "manager", "owner"].includes(item.id)).slice(0,12).map((item) => <Link href={item.href} className="module-card" key={item.id}><span className="module-icon"><ModuleIcon name={item.icon} size={21} /></span><span className="module-title">{item.en}</span><span className="module-desc">{item.description}</span><span className="module-arrow" aria-hidden="true"><ModuleIcon name="arrow-up-right" size={16} /></span></Link>)}</section>
   </div>;
 }
