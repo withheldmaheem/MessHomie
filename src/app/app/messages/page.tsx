@@ -77,7 +77,7 @@ export default async function MessagesPage({searchParams}:{searchParams:Promise<
    <ActionStateForm id="create-form" action={createConversation} className="data-form"><label>Conversation type<select name="kind"><option value="group">Mess group</option><option value="private">Private · one-to-one</option></select></label><label>Group title (optional)<input name="title" maxLength={100} placeholder="Kitchen planning"/></label><label className="form-wide">Add active members<select name="member_ids" multiple required size={Math.min(6,Math.max(3,members?.length??3))}>{(members??[]).filter(m=>m.user_id!==user.id).map(m=>{const p=Array.isArray(m.profiles)?m.profiles[0]:m.profiles;return <option key={m.user_id} value={m.user_id}>{p?.display_name||"Member"}</option>;})}</select></label><SubmitButton className="primary-button" type="submit">Create conversation</SubmitButton></ActionStateForm>
   </section>
   <section className="content-panel">
-   <div className="panel-heading"><div><span className="eyebrow">YOUR INBOX</span><h2>Conversations</h2></div><span className="muted">{conversations?.length??0} threads</span></div>
+   <div className="panel-heading"><div><span className="eyebrow">YOUR INBOX</span><h2>Conversations</h2></div><span className="muted">{conversationPage.length} threads</span></div>
    {conversationPage.length?<div className="conversation-list">{conversationPage.map(conversation=>{
     const title=titleFor(conversation,conversation.id);const unread=unreadByConversation.get(conversation.id)??0;
     return <Link className={activeId===conversation.id?"conversation-link active":"conversation-link"} href={"/app/messages?conversation="+conversation.id} key={conversation.id}>
