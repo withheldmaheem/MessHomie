@@ -1,7 +1,6 @@
 import { EmptyState } from "@/components/empty-state";
 import { PageNotice } from "@/components/page-notice";
 import { LoadMoreLink } from "@/components/load-more-link";
-import { EmptyState } from "@/components/empty-state";
 import { ActionStateForm } from "@/components/action-state-form";
 import { formatPaisa } from "@/lib/finance";
 import { SubmitButton } from "@/components/submit-button";
