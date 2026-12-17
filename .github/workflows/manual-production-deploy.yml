@@ -1,8 +1,8 @@
 name: Manual Production Deploy
 
 on:
-  # Select the main branch and click "Run workflow" to start deployment.
-  workflow_dispatch: {}
+  # Manual, one-click production deployment from the main branch.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -14,7 +14,6 @@ concurrency:
 
 jobs:
   deploy:
-    # Never deploy from feature branches, even if manually selected in the UI.
     if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
