@@ -15,7 +15,13 @@ export function WorkspaceShell({ children, role }: { children: React.ReactNode; 
   const [open, setOpen] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [locale, setLocale] = useState<"bn" | "en">("en");
-  const menuButtonRef = useRef<HTMLButtonElement>(null);\n  const sidebarRef = useRef<HTMLElement>(null);\n  const activeModule = visibleModules.find((item) => item.href === pathname);\n  const closeNavigation = useCallback(() => {\n    setOpen(false);\n    menuButtonRef.current?.focus();\n  }, []);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const sidebarRef = useRef<HTMLElement>(null);
+  const activeModule = visibleModules.find((item) => item.href === pathname);
+  const closeNavigation = useCallback(() => {
+    setOpen(false);
+    menuButtonRef.current?.focus();
+  }, []);
 
   useEffect(() => {
     const savedTheme = localStorage.getItem("messhub-theme");
@@ -135,7 +141,8 @@ export function WorkspaceShell({ children, role }: { children: React.ReactNode; 
           </button>
           <div className="topbar-copy">
             <span className="eyebrow">MESSHOMIE WORKSPACE</span>
-            <strong>Manage your shared living, simply.</strong>\n            <span className="topbar-page-label">{activeModule ? (locale === "bn" ? activeModule.bn : activeModule.en) : "Overview"}</span>
+            <strong>Manage your shared living, simply.</strong>
+            <span className="topbar-page-label">{activeModule ? (locale === "bn" ? activeModule.bn : activeModule.en) : "Overview"}</span>
           </div>
           <div className="preference-actions">
             <button type="button" className="preference-button" onClick={toggleLocale} aria-label="Change language">

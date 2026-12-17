@@ -41,6 +41,7 @@ export default async function MaintenancePage({ searchParams }: { searchParams: 
         {ticket.description && <p className="muted">{ticket.description}</p>}
         {canManage && <ActionStateForm action={updateMaintenanceTicket} className="ticket-update"><input type="hidden" name="id" value={ticket.id}/><label>Update status<select name="status" defaultValue={ticket.status}><option value="open">Open</option><option value="in_progress">In progress</option><option value="blocked">Blocked</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select></label><SubmitButton className="secondary-button" type="submit">Save status</SubmitButton></ActionStateForm>}
       </article>) : <EmptyState title="Nothing here yet" description="No maintenance requests. The home is all good for now." />}
+      {hasMoreTickets&&tickets.length>0&&<LoadMoreLink href={"/app/maintenance?before="+encodeURIComponent(tickets[tickets.length-1].created_at)} label="Load older requests"/>}
     </section>
   </div>;
 }

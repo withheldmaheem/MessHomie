@@ -1,4 +1,7 @@
-import { PageNotice } from "@/components/page-notice";\nimport { EmptyState } from "@/components/empty-state";\nimport { ActionStateForm } from "@/components/action-state-form";
+import { LoadMoreLink } from "@/components/load-more-link";
+import { PageNotice } from "@/components/page-notice";
+import { EmptyState } from "@/components/empty-state";
+import { ActionStateForm } from "@/components/action-state-form";
 import { formatPaisa } from "@/lib/finance";
 import { SubmitButton } from "@/components/submit-button";
 import { redirect } from "next/navigation";
@@ -10,10 +13,11 @@ function taka(value: string | number | bigint | null) {
   if (value === null) return "Amount not specified";
   return formatPaisa(BigInt(value));
 }
-export default async function BillsPage({ searchParams }: { searchParams: Promise<{ saved?: string; updated?: string; error?: string }> }) {
+export default async function BillsPage({ searchParams }: { searchParams: Promise<{ saved?: string; updated?: string; error?: string; after?: string }> }) {
   const mess = await getCurrentMess();
   if (!mess) redirect("/app/setup");
   const supabase = await createClient();
+  const params = await searchParams;
   type BillRow = {
     id: string; title: string; amount_paisa: string | number | null;
     due_at: string; assigned_to: string | null; status: string; created_at: string;
@@ -23,20 +27,25 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
   let recurrenceAvailable = true;
   let bills: BillRow[] | null = null;
   let error: { code: string; message: string } | null = null;
-  const initial = await supabase.from("bill_reminders")
-    .select(baseBillColumns + ",recurrence_frequency,recurrence_until")
-    .eq("mess_id", mess.id).order("due_at", { ascending: true }).limit(100);
+  let billQuery = supabase.from("bill_reminders").select(baseBillColumns + ",recurrence_frequency,recurrence_until")
+    .eq("mess_id", mess.id).order("due_at", { ascending: true });
+  if (params.after) billQuery = billQuery.gt("due_at", params.after);
+  const initial = await billQuery.limit(101);
   bills = initial.data as BillRow[] | null;
+  let hasMoreBills = (bills?.length ?? 0) > 100;
+  bills = bills?.slice(0, 100) ?? null;
   error = initial.error;
   if (error && ["PGRST204", "42703"].includes(error.code) && /recurrence_frequency|recurrence_until/i.test(error.message)) {
     recurrenceAvailable = false;
-    const fallback = await supabase.from("bill_reminders").select(baseBillColumns)
-      .eq("mess_id", mess.id).order("due_at", { ascending: true }).limit(100);
+    let fallbackQuery = supabase.from("bill_reminders").select(baseBillColumns).eq("mess_id", mess.id).order("due_at", { ascending: true });
+    if (params.after) fallbackQuery = fallbackQuery.gt("due_at", params.after);
+    const fallback = await fallbackQuery.limit(101);
     bills = fallback.data as BillRow[] | null;
+    hasMoreBills = (bills?.length ?? 0) > 100;
+    bills = bills?.slice(0, 100) ?? null;
     error = fallback.error;
   }
   if (error) throw new Error("Unable to load bill reminders");
-  const params = await searchParams;
   const canManage = ["owner", "first_manager", "second_manager"].includes(mess.role);
   const {data:members}=canManage?await supabase.from("mess_memberships").select("user_id,profiles(display_name)")
     .eq("mess_id",mess.id).eq("status","active").order("joined_at"):{data:[]};
@@ -62,6 +71,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
         <div className="ticket-heading"><div><b>{bill.title}</b><p>{new Date(bill.due_at).toLocaleString("en-BD", { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" })} · {taka(bill.amount_paisa)}</p></div><span className="status-chip">{bill.status}{recurrenceAvailable && bill.recurrence_frequency!=="none"?` · ${bill.recurrence_frequency}`:""}</span></div>
         {canManage && <ActionStateForm action={updateBillStatus} className="ticket-update"><input type="hidden" name="id" value={bill.id}/><label>Status<select name="status" defaultValue={bill.status}><option value="pending">Pending</option><option value="paid">Paid</option><option value="dismissed">Dismissed</option></select></label><SubmitButton className="secondary-button" type="submit">Update</SubmitButton></ActionStateForm>}
       </article>) : <EmptyState title="Nothing here yet" description="No bills scheduled yet." />}
+      {hasMoreBills&&bills?.length&&<LoadMoreLink href={"/app/bills?after="+encodeURIComponent(bills[bills.length-1].due_at)} label="Load more bills"/>}
     </section>
   </div>;
 }

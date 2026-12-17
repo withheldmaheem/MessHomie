@@ -9,7 +9,8 @@ function download(name:string,content:BlobPart,type:string){
 function xml(value:unknown){
  return String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
 }
-export function ReportExport({rows}:{rows:AuditRow[]}){\n const hasRows=rows.length>0;
+export function ReportExport({rows}:{rows:AuditRow[]}){
+ const hasRows=rows.length>0;
  function exportCsv(){
   const headers=["Date","Type","Description","Category","Amount (paisa)"];
   const lines=[headers,...rows.map(r=>[r.date,r.type,r.description,r.category,r.amount_paisa])].map(row=>row.map((value,index)=>csvCell(value,index!==4)).join(","));

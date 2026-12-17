@@ -11,7 +11,15 @@ type ChatMessage={id:string;sender_id:string;body:string;created_at:string;edite
 type Reader={user_id:string;display_name:string;last_read_at:string|null};
 export function RealtimeThread({conversationId,messId,userId,initialMessages,readers}:{conversationId:string;messId:string;userId:string;initialMessages:ChatMessage[];readers:Reader[]}){
  const [messages,setMessages]=useState(initialMessages);
- const [readerState,setReaderState]=useState(readers);\n const [announcement,setAnnouncement]=useState("");\n const announcedIds=useRef(new Set(initialMessages.map((message)=>message.id)));\n useEffect(()=>{\n  const newest=messages.filter((message)=>!announcedIds.current.has(message.id));\n  newest.forEach((message)=>announcedIds.current.add(message.id));\n  const incoming=newest.find((message)=>message.sender_id!==userId);\n  if(incoming)setAnnouncement("New message from "+incoming.senderName);\n },[messages,userId]);
+ const [readerState,setReaderState]=useState(readers);
+ const [announcement,setAnnouncement]=useState("");
+ const announcedIds=useRef(new Set(initialMessages.map((message)=>message.id)));
+ useEffect(()=>{
+  const newest=messages.filter((message)=>!announcedIds.current.has(message.id));
+  newest.forEach((message)=>announcedIds.current.add(message.id));
+  const incoming=newest.find((message)=>message.sender_id!==userId);
+  if(incoming)setAnnouncement("New message from "+incoming.senderName);
+ },[messages,userId]);
  useEffect(()=>{
   setMessages(current=>{
    const merged=new Map(initialMessages.map(message=>[message.id,message]));
@@ -83,5 +91,5 @@ export function RealtimeThread({conversationId,messId,userId,initialMessages,rea
    </div>;
   })}
   {messages.length===0&&<p className="empty-copy">No messages yet. Start the conversation.</p>}
- </div>;
+ </div></>;
 }
