@@ -1,3 +1,6 @@
+import { PageNotice } from "@/components/page-notice";
+import { EmptyState } from "@/components/empty-state";
+import { ActionStateForm } from "@/components/action-state-form";
 import { formatPaisa } from "@/lib/finance";
 import { SubmitButton } from "@/components/submit-button";
 import { redirect } from "next/navigation";
@@ -33,21 +36,21 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
   const budgetedCategories=new Set((budgets??[]).map(item=>item.category));
   const unbudgetedActuals=[...actualByCategory.entries()].filter(([category])=>!budgetedCategories.has(category));
   return <div className="page-stack">
-    <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · FINANCIAL PLANNING</span><h1>Budget planner</h1><p className="muted">Compare planned category limits with approved expenses, using integer paisa.</p></div><span className="module-icon large">▥</span></div>
-    {params.saved && <p className="notice-success" role="status">Budget saved.</p>}
-    {params.error && <p className="notice-error" role="alert">Could not save this budget. Check your role and amount.</p>}
+    <div className="section-heading"><div><span className="eyebrow">{mess.name.toUpperCase()} · FINANCIAL PLANNING</span><h1>Budget planner</h1><p className="muted">Compare planned category limits with approved expenses, using integer paisa.</p></div><span className="module-icon large" aria-hidden="true">▥</span></div>
+    {params.saved && <PageNotice kind="success">Budget saved.</PageNotice>}
+    {params.error && <PageNotice kind="error">Could not save this budget. Check your role and amount.</PageNotice>}
     <form method="get" className="data-form compact-form"><label>View month<input type="month" name="month" defaultValue={month.slice(0,7)} required/></label><SubmitButton className="secondary-button" type="submit">View budget</SubmitButton></form>
     {canManage && <section className="content-panel"><div className="panel-heading"><div><h2>Plan a category</h2><p>Budget month: {month}</p></div></div>
       
-      <form action={saveBudget} className="data-form">
+      <ActionStateForm id="create-form" action={saveBudget} className="data-form">
         <input type="hidden" name="month_start" value={month}/>
         <label>Category<input name="category" required maxLength={60} placeholder="Groceries"/></label>
         <label>Planned amount (৳)<input name="amount" inputMode="decimal" required placeholder="12000.00"/></label>
         <SubmitButton className="primary-button" type="submit">Save budget</SubmitButton>
-      </form>
+      </ActionStateForm>
     </section>}
     <section className="content-panel"><div className="panel-heading"><div><h2>This month’s plan</h2><p>{budgets?.length ?? 0} categories</p></div><span className="status-chip">Plan {taka(total)} · Actual {taka(actualTotal)}</span></div>
-      {budgets?.length ? budgets.map((item) => <div className="table-row" key={item.id}><b>{item.category}</b><span>Plan {taka(item.planned_amount_paisa)} · Actual {taka(actualByCategory.get(item.category)??0n)}</span><strong className={(BigInt(item.planned_amount_paisa)-(actualByCategory.get(item.category)??0n))<0n?"negative":"positive"}>{(BigInt(item.planned_amount_paisa)-(actualByCategory.get(item.category)??0n))<0n?"Over ":"Remaining "}{taka(BigInt(item.planned_amount_paisa)-(actualByCategory.get(item.category)??0n))}</strong></div>) : <p className="empty-copy">No category budgets have been set for this month.</p>}
+      {budgets?.length ? budgets.map((item) => <div className="table-row" key={item.id}><b>{item.category}</b><span>Plan {taka(item.planned_amount_paisa)} · Actual {taka(actualByCategory.get(item.category)??0n)}</span><strong className={(BigInt(item.planned_amount_paisa)-(actualByCategory.get(item.category)??0n))<0n?"negative":"positive"}>{(BigInt(item.planned_amount_paisa)-(actualByCategory.get(item.category)??0n))<0n?"Over ":"Remaining "}{taka(BigInt(item.planned_amount_paisa)-(actualByCategory.get(item.category)??0n))}</strong></div>) : <EmptyState title="Nothing here yet" description="No category budgets have been set for this month." actionHref="#create-form" actionLabel="Set a category budget" />}
       {unbudgetedActuals.length>0&&<><h3>Approved spending without a budget</h3>{unbudgetedActuals.map(([category,actual])=><div className="table-row" key={category}><b>{category}</b><span>Unbudgeted actual</span><strong>{taka(actual)}</strong></div>)}</>}
     </section>
   </div>;

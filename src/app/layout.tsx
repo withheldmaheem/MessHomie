@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DM_Sans, Plus_Jakarta_Sans } from "next/font/google";
+import { DM_Sans, Noto_Sans_Bengali, Plus_Jakarta_Sans } from "next/font/google";
 import { PwaRegister } from "@/components/pwa-register";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { cookies } from "next/headers";
@@ -7,6 +7,7 @@ import "./globals.css";
 
 const dmSans = DM_Sans({ subsets: ["latin"], display: "swap", variable: "--font-dm-sans" });
 const plusJakartaSans = Plus_Jakarta_Sans({ subsets: ["latin"], display: "swap", variable: "--font-plus-jakarta" });
+const notoSansBengali = Noto_Sans_Bengali({ subsets: ["bengali"], display: "swap", variable: "--font-noto-sans-bengali" });
 
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://messhomie.vercel.app").replace(/\/$/, "");
 const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
@@ -54,6 +55,16 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const locale = (await cookies()).get("messhub-locale")?.value === "bn" ? "bn" : "en";
-  return <html lang={locale}><body className={`${dmSans.variable} ${plusJakartaSans.variable}`}><PwaRegister /><LocaleSwitcher initialLocale={locale} />{children}</body></html>;
+  const cookieStore = await cookies();
+  const locale = cookieStore.get("messhub-locale")?.value === "bn" ? "bn" : "en";
+  const initialTheme = cookieStore.get("messhub-theme")?.value === "dark" ? "dark" : "light";
+  const themeBootstrap = `(function(){var saved=null;try{saved=localStorage.getItem("messhub-theme");}catch(e){}var cookie=document.cookie.match(/(?:^|; )messhub-theme=(dark|light)(?:;|$)/);var theme=saved==="dark"||saved==="light"?saved:cookie?cookie[1]:(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=theme;})();`;
+  return <html lang={locale} data-theme={initialTheme} suppressHydrationWarning>
+    <head><script dangerouslySetInnerHTML={{ __html: themeBootstrap }} /></head>
+    <body className={`${dmSans.variable} ${plusJakartaSans.variable} ${notoSansBengali.variable}`}>
+      <PwaRegister />
+      <LocaleSwitcher initialLocale={locale} initialTheme={initialTheme} />
+      {children}
+    </body>
+  </html>;
 }

@@ -10,6 +10,7 @@ function xml(value:unknown){
  return String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
 }
 export function ReportExport({rows}:{rows:AuditRow[]}){
+ const hasRows=rows.length>0;
  function exportCsv(){
   const headers=["Date","Type","Description","Category","Amount (paisa)"];
   const lines=[headers,...rows.map(r=>[r.date,r.type,r.description,r.category,r.amount_paisa])].map(row=>row.map((value,index)=>csvCell(value,index!==4)).join(","));
@@ -36,9 +37,9 @@ export function ReportExport({rows}:{rows:AuditRow[]}){
 </Workbook>`;
   download("messhomie-personal-audit.xls",workbook,"application/vnd.ms-excel;charset=utf-8");
  }
- return <div className="report-export-actions" aria-label="Export personal audit statement">
-  <button type="button" className="secondary-button" onClick={exportCsv}>Export CSV</button>
-  <button type="button" className="secondary-button" onClick={exportExcel}>Export Excel</button>
-  <button type="button" className="primary-button" onClick={()=>window.print()}>Print / Save as PDF</button>
+ return <div className="report-export-actions" aria-label="Export personal audit statement">\n  {!hasRows&&<p className="empty-copy" role="status">No approved records to export yet.</p>}
+  <button type="button" className="secondary-button" onClick={exportCsv} disabled={!hasRows}>Export CSV</button>
+  <button type="button" className="secondary-button" onClick={exportExcel} disabled={!hasRows}>Export Excel</button>
+  <button type="button" className="primary-button" onClick={()=>window.print()} disabled={!hasRows}>Print / Save as PDF</button>
  </div>;
 }

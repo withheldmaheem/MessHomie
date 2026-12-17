@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentMess } from "@/lib/mess-context";
 import { parseTakaToPaisa } from "@/lib/finance";
 import { isoDateSchema } from "@/lib/validation";
+import { formError, zodFieldErrors, type FormActionState } from "@/lib/action-state";
 
 function vaultKey() {
   const raw = process.env.MESSHUB_VAULT_KEY;
@@ -38,43 +39,17 @@ const schema = z.object({
   renewal_date: isoDateSchema.optional(),
   secret: z.string().max(500).optional(),
 });
-export async function createUtility(formData: FormData) {
-  const parsed = schema.safeParse({
-    utility_type: formData.get("utility_type"), label: formData.get("label"),
-    provider: formData.get("provider") || undefined,
-    account_reference: formData.get("account_reference") || undefined,
-    monthly_cost: formData.get("monthly_cost") || undefined,
-    renewal_date: formData.get("renewal_date") || undefined,
-    secret: formData.get("secret") || undefined,
-  });
-  if (!parsed.success) redirect("/app/utilities?error=invalid");
-  const mess = await getCurrentMess();
-  if (!mess || !["owner", "first_manager", "second_manager"].includes(mess.role)) redirect("/app/utilities?error=forbidden");
-  let amount: string | null = null;
-  if (parsed.data.monthly_cost) {
-    try { const value = parseTakaToPaisa(parsed.data.monthly_cost); if (value < 0n || value > 9223372036854775807n) throw new Error(); amount = value.toString(); }
-    catch { redirect("/app/utilities?error=amount"); }
-  }
-  if (parsed.data.secret && parsed.data.utility_type !== "wifi") redirect("/app/utilities?error=secret-type");
-  let encrypted: string | null = null;
-  if (parsed.data.secret) {
-    try { encrypted = encryptSecret(parsed.data.secret); }
-    catch { redirect("/app/utilities?error=vault"); }
-  }
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/auth/sign-in");
-  const { error } = await supabase.from("utilities").insert({
-    mess_id: mess.id, created_by: user.id,
-    utility_type: parsed.data.utility_type, label: parsed.data.label,
-    provider: parsed.data.provider ?? null,
-    account_reference: parsed.data.account_reference ?? null,
-    monthly_cost_paisa: amount,
-    renewal_date: parsed.data.renewal_date ?? null,
-    secret_value_encrypted: encrypted,
-  });
-  if (error) redirect("/app/utilities?error=create");
-  redirect("/app/utilities?saved=1");
+export async function createUtility(_previous:FormActionState,formData:FormData):Promise<FormActionState>{
+ const parsed=schema.safeParse({utility_type:formData.get("utility_type"),label:formData.get("label"),provider:formData.get("provider")||undefined,account_reference:formData.get("account_reference")||undefined,monthly_cost:formData.get("monthly_cost")||undefined,renewal_date:formData.get("renewal_date")||undefined,secret:formData.get("secret")||undefined});
+ if(!parsed.success)return zodFieldErrors(parsed.error);
+ const mess=await getCurrentMess();if(!mess||!["owner","first_manager","second_manager"].includes(mess.role))return formError("Only an owner or manager can add a utility.");
+ let amount:string|null=null;if(parsed.data.monthly_cost){try{const value=parseTakaToPaisa(parsed.data.monthly_cost);if(value<0n||value>9223372036854775807n)throw new Error();amount=value.toString();}catch{return {ok:false,fieldErrors:{monthly_cost:"Enter a valid non-negative amount."},message:"Please correct the monthly cost."};}}
+ if(parsed.data.secret&&parsed.data.utility_type!=="wifi")return {ok:false,fieldErrors:{secret:"A password can only be saved for Wi-Fi."},message:"Please correct the secret field."};
+ let encrypted:string|null=null;if(parsed.data.secret){try{encrypted=encryptSecret(parsed.data.secret)}catch{return formError("The secure vault is not configured correctly. Contact the owner.");}}
+ const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/auth/sign-in");
+ const {error}=await supabase.from("utilities").insert({mess_id:mess.id,created_by:user.id,utility_type:parsed.data.utility_type,label:parsed.data.label,provider:parsed.data.provider??null,account_reference:parsed.data.account_reference??null,monthly_cost_paisa:amount,renewal_date:parsed.data.renewal_date??null,secret_value_encrypted:encrypted});
+ if(error)return formError("The utility could not be saved. Please try again.");
+ redirect("/app/utilities?saved=1");
 }
 
 export async function revealWifiPassword(utilityId: string): Promise<string | null> {
